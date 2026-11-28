@@ -21,7 +21,8 @@ pub use crate::session_dotfile_backup::{
 
 pub use layout::AgentDirs;
 pub use md_request::{
-    is_existing_md_file_path, looks_like_md_file_path_arg, resolve_user_md_request,
+    is_existing_md_file_path, looks_like_md_file_path_arg, refused_md_request,
+    resolve_user_md_request,
 };
 pub use startup_tag::startup_request_tag_label;
 

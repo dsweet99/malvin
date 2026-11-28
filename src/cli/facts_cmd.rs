@@ -1,9 +1,10 @@
 use clap::{Args, Subcommand};
 
 #[derive(Args, Debug, Clone)]
+#[command(subcommand_required = true, arg_required_else_help = true)]
 pub struct FactsArgs {
     #[command(subcommand)]
-    pub command: FactsCommand,
+    pub command: Option<FactsCommand>,
 }
 
 #[derive(Subcommand, Debug, Clone)]
@@ -19,8 +20,8 @@ pub enum FactsCommand {
 #[derive(Args, Debug, Clone)]
 pub struct RemoveFactArgs {
     /// The `fact_id` of the fact to remove
-    #[arg(value_name = "FACT_ID")]
-    pub fact_id: String,
+    #[arg(value_name = "FACT_ID", required = true)]
+    pub fact_id: Option<String>,
 }
 
 #[derive(Args, Debug, Clone)]

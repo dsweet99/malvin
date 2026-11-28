@@ -107,6 +107,58 @@ fn merged_subcommand_doc_embeds_have_malvin_heading() {
     malvin_doc_embeds_name_section();
 }
 
+/// Every `admin` subcommand, and every subcommand below it, accepts `--doc` before or after
+/// it without its required arguments, and selects the admin documentation.
+#[test]
+fn doc_parses_for_every_admin_subcommand_without_required_arguments() {
+    use clap::CommandFactory;
+    let cmd = Cli::command();
+    let admin = cmd.find_subcommand("admin").expect("admin");
+    let mut paths: Vec<Vec<String>> = Vec::new();
+    for sub in admin.get_subcommands() {
+        paths.push(vec![sub.get_name().to_string()]);
+        for leaf in sub.get_subcommands() {
+            paths.push(vec![
+                sub.get_name().to_string(),
+                leaf.get_name().to_string(),
+            ]);
+        }
+    }
+    assert!(paths.contains(&vec!["facts".to_string(), "remove".to_string()]));
+    malvin::test_support::test_utils::with_isolated_home(|_| {
+        for path in paths {
+            let mut after = vec!["malvin".to_string(), "admin".to_string()];
+            after.extend(path.iter().cloned());
+            after.push("--doc".into());
+            let mut before = vec!["malvin".to_string(), "--doc".into(), "admin".into()];
+            before.extend(path.iter().cloned());
+            for argv in [after, before] {
+                let (cli, _) = crate::cli::config_defaults::parse_cli_with_config_defaults(&argv)
+                    .unwrap_or_else(|e| panic!("{argv:?}: {e}"));
+                let mut buf = Vec::new();
+                super::print_doc_for_cli_to_writer(&cli, &mut buf).expect("write");
+                assert!(buf.starts_with(b"# malvin admin"), "{argv:?}");
+            }
+        }
+    });
+}
+
+#[test]
+fn admin_facts_without_doc_still_requires_its_subcommand_and_arguments() {
+    malvin::test_support::test_utils::with_isolated_home(|_| {
+        for argv in [
+            &["malvin", "admin", "facts"][..],
+            &["malvin", "admin", "facts", "add"],
+            &["malvin", "admin", "facts", "remove"],
+        ] {
+            assert!(
+                crate::cli::config_defaults::parse_cli_with_config_defaults(argv).is_err(),
+                "{argv:?}"
+            );
+        }
+    });
+}
+
 #[cfg(test)]
 #[allow(unused_imports)]
 mod kiss_cov_gate_refs {

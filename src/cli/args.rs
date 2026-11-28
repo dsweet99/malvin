@@ -20,7 +20,7 @@ pub struct Cli {
     pub router: RouterOpts,
     #[command(subcommand)]
     pub command: Option<Commands>,
-    /// Existing `.md` path or literal text.
+    /// Existing `.md` path inside the current directory, or literal text.
     /// Multiple values each run as an independent invocation.
     #[arg(value_name = "REQUEST")]
     pub requests: Vec<String>,

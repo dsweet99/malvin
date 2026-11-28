@@ -97,16 +97,27 @@ fn spawn_bridge_process(
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
-    for param in &args.model.params {
-        match param.id.as_str() {
-            "effort" => command.env("MALVIN_CLAUDE_EFFORT", &param.value),
-            "fast" => command.env("MALVIN_CLAUDE_FAST", &param.value),
-            _ => &mut command,
-        };
-    }
+    apply_claude_param_env(command.as_std_mut(), &args.model.params);
     command
         .spawn()
         .map_err(|error| AgentError(format!("spawn claude-sdk-bridge: {error}")))
+}
+
+const CLAUDE_PARAM_ENV: [(&str, &str); 2] = [
+    ("effort", "MALVIN_CLAUDE_EFFORT"),
+    ("fast", "MALVIN_CLAUDE_FAST"),
+];
+
+fn apply_claude_param_env(
+    command: &mut std::process::Command,
+    params: &[crate::config::model_id::ModelParam],
+) {
+    for (id, var) in CLAUDE_PARAM_ENV {
+        command.env_remove(var);
+        if let Some(param) = params.iter().find(|p| p.id == id) {
+            command.env(var, &param.value);
+        }
+    }
 }
 
 async fn initialize_session(
@@ -123,4 +134,34 @@ async fn initialize_session(
         },
     )
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::apply_claude_param_env;
+    use crate::config::model_id::parse_model_id;
+
+    fn env_of(command: &std::process::Command, key: &str) -> Option<Option<String>> {
+        command
+            .get_envs()
+            .find(|(k, _)| *k == key)
+            .map(|(_, v)| v.map(|v| v.to_string_lossy().into_owned()))
+    }
+
+    #[test]
+    fn bridge_env_never_inherits_outer_claude_params() {
+        let mut bare = std::process::Command::new("true");
+        apply_claude_param_env(&mut bare, &parse_model_id("claude:opus").unwrap().params);
+        assert_eq!(env_of(&bare, "MALVIN_CLAUDE_EFFORT"), Some(None));
+        assert_eq!(env_of(&bare, "MALVIN_CLAUDE_FAST"), Some(None));
+
+        let mut effort = std::process::Command::new("true");
+        let model = parse_model_id("claude:opus[effort=high]").unwrap();
+        apply_claude_param_env(&mut effort, &model.params);
+        assert_eq!(
+            env_of(&effort, "MALVIN_CLAUDE_EFFORT"),
+            Some(Some("high".into()))
+        );
+        assert_eq!(env_of(&effort, "MALVIN_CLAUDE_FAST"), Some(None));
+    }
 }

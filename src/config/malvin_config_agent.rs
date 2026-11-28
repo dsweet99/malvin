@@ -35,8 +35,12 @@ fn agent_config_base(
                 parse_config_models(Some(value), &defaults.model, model_aliases, "model_lite")
             })
             .transpose()?,
-        max_acp_retries: super::read_u32(agent.get("max_acp_retries"))
-            .unwrap_or(defaults.max_acp_retries),
+        max_acp_retries: super::read_whole_number_or_warn(
+            agent.get("max_acp_retries"),
+            "[agent].max_acp_retries",
+            "max_acp_retries must be a non-negative whole number",
+        )
+        .unwrap_or(defaults.max_acp_retries),
     })
 }
 

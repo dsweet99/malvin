@@ -15,7 +15,7 @@ fn read_on_disk_config_value_rejects_invalid_toml() {
 
 #[test]
 fn parse_malvin_config_falls_back_when_values_invalid_or_missing() {
-    use super::{MalvinConfig, parse_malvin_config, read_string, read_u32};
+    use super::{MalvinConfig, parse_malvin_config, read_string, read_whole_number};
     let cfg = parse_malvin_config("mem_limit_gb = 0\n");
     assert!(cfg.mem_limit_gb >= 1);
     assert_eq!(cfg.context_size, super::DEFAULT_CONTEXT_SIZE);
@@ -39,7 +39,7 @@ fn parse_malvin_config_falls_back_when_values_invalid_or_missing() {
     };
     assert_eq!(full.agent, cfg.agent);
     assert_eq!(read_string(None), None);
-    assert_eq!(read_u32(None), None);
+    assert_eq!(read_whole_number::<u32>(None, "n"), Ok(None));
 }
 
 #[test]
@@ -184,4 +184,35 @@ fn time_since_last_call_seconds_is_parsed_and_invalid_values_fall_back() {
             DEFAULT_TIME_SINCE_LAST_CALL_SECONDS
         );
     }
+}
+
+#[test]
+fn read_whole_number_tells_a_missing_key_from_an_invalid_value() {
+    use super::read_whole_number;
+    let v = |text: &str| text.parse::<toml::Value>().expect("toml")["k"].clone();
+    assert_eq!(read_whole_number::<u64>(None, "k bad"), Ok(None));
+    assert_eq!(
+        read_whole_number::<u64>(Some(&v("k = 3")), "k bad"),
+        Ok(Some(3))
+    );
+    assert_eq!(
+        read_whole_number::<u64>(Some(&v("k = \"3\"")), "k bad"),
+        Ok(Some(3))
+    );
+    for raw in ["1.5", "-1", "\"2GB\"", "true", "[]"] {
+        let err =
+            read_whole_number::<u32>(Some(&v(&format!("k = {raw}"))), "k bad").expect_err(raw);
+        assert_eq!(err, format!("k bad (got {raw})"));
+    }
+}
+
+#[test]
+fn invalid_max_acp_retries_keeps_the_other_agent_settings() {
+    let cfg =
+        super::parse_malvin_config("[agent]\nmodel = \"claude:haiku\"\nmax_acp_retries = 1.5\n");
+    assert_eq!(cfg.agent.model.first().canonical(), "claude:haiku");
+    assert_eq!(
+        cfg.agent.max_acp_retries,
+        super::AgentConfig::default().max_acp_retries
+    );
 }

@@ -58,15 +58,19 @@ pub fn load_agent_config_strict() -> Result<AgentConfig, String> {
     parse_agent_config_text(&merged)
 }
 
-#[must_use]
-pub fn load_agent_config_lenient() -> AgentConfig {
+pub fn load_agent_config_lenient() -> Result<AgentConfig, String> {
     if let Ok(agent) = load_agent_config_strict() {
-        return agent;
+        return Ok(agent);
     }
     let path = malvin_home_config_path();
     let Ok(text) = std::fs::read_to_string(&path) else {
-        return AgentConfig::default();
+        return Ok(AgentConfig::default());
     };
+    let _ = parse_model_aliases(&text)?;
+    Ok(load_agent_config_repaired(&text, &path))
+}
+
+fn load_agent_config_repaired(text: &str, path: &Path) -> AgentConfig {
     let Ok(template) = parse_template_value() else {
         return AgentConfig::default();
     };
@@ -83,7 +87,7 @@ pub fn load_agent_config_lenient() -> AgentConfig {
     let Ok(merged) = toml::to_string(&on_disk) else {
         return AgentConfig::default();
     };
-    parse_agent_config_or_warn(&merged, &path)
+    parse_agent_config_or_warn(&merged, path)
 }
 
 fn parse_agent_config_or_warn(text: &str, path: &Path) -> AgentConfig {

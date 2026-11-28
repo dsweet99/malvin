@@ -25,12 +25,32 @@ fn parse_toml_integer(value: Option<&toml::Value>) -> Option<i64> {
     v.as_str()?.parse().ok()
 }
 
-pub(crate) fn read_u32(value: Option<&toml::Value>) -> Option<u32> {
-    parse_toml_integer(value).and_then(|i| u32::try_from(i).ok())
-}
-
 pub(crate) fn read_u64(value: Option<&toml::Value>) -> Option<u64> {
     parse_toml_integer(value).and_then(|i| u64::try_from(i).ok())
+}
+
+pub(crate) fn read_whole_number<T: TryFrom<i64>>(
+    value: Option<&toml::Value>,
+    expected: &str,
+) -> Result<Option<T>, String> {
+    let Some(raw) = value else {
+        return Ok(None);
+    };
+    parse_toml_integer(Some(raw))
+        .and_then(|i| T::try_from(i).ok())
+        .map(Some)
+        .ok_or_else(|| format!("{expected} (got {raw})"))
+}
+
+pub(crate) fn read_whole_number_or_warn<T: TryFrom<i64>>(
+    value: Option<&toml::Value>,
+    label: &str,
+    expected: &str,
+) -> Option<T> {
+    read_whole_number(value, expected).unwrap_or_else(|msg| {
+        warn_config_once(&format!("could not parse {label}: {msg}"));
+        None
+    })
 }
 
 pub(crate) fn read_f64(value: Option<&toml::Value>) -> Option<f64> {

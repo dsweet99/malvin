@@ -62,3 +62,20 @@ fn format_memory_gib_rounds_near_whole_gib_and_system_total_memory_bytes_positiv
         }
     }
 }
+
+#[test]
+fn parse_mem_limit_gb_reports_every_value_that_is_not_a_positive_whole_number() {
+    for (raw, shown) in [
+        ("1.5", "1.5"),
+        ("2.5", "2.5"),
+        ("-1", "-1"),
+        ("\"2GB\"", "\"2GB\""),
+        ("true", "true"),
+        ("0", "0"),
+    ] {
+        let err = parse_mem_limit_gb(&format!("mem_limit_gb = {raw}\n")).expect_err(raw);
+        assert!(err.contains("positive whole number of GiB"), "{raw}: {err}");
+        assert!(err.contains(&format!("(got {shown})")), "{raw}: {err}");
+    }
+    assert_eq!(parse_mem_limit_gb("mem_limit_gb = \"2\"\n"), Ok(2));
+}

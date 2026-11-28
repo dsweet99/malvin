@@ -2,8 +2,8 @@ use std::sync::MutexGuard;
 use std::time::Duration;
 
 use super::{
-    dm_on_emit_command_for_test, notify_completed_direct_messages, render_on_emit, store_command,
-    with_config_lock, with_dm_on_emit,
+    dm_on_emit_command_for_test, notify_completed_direct_messages, store_command, with_config_lock,
+    with_dm_on_emit,
 };
 use crate::output::dm_attachment::completed_direct_messages;
 use crate::output::{
@@ -35,41 +35,6 @@ fn blank_on_emit_is_unset_and_a_command_is_kept() {
             Some("printf %s {body}")
         );
     });
-}
-
-fn render_replaces_quoted_placeholder_and_escapes_apostrophes() {
-    let template = "curl -H 'Title: malvin' -d '{body}' 'https://example.test/topic'";
-    let rendered = render_on_emit(template, "it's\nline", "report.pdf");
-    assert_eq!(
-        rendered,
-        "curl -H 'Title: malvin' -d 'it'\\''s\nline' 'https://example.test/topic'"
-    );
-    assert_eq!(render_on_emit("echo {body}", "a b", ""), "echo 'a b'");
-    assert_eq!(render_on_emit("echo \"{body}\"", "a b", ""), "echo 'a b'");
-    assert_eq!(
-        render_on_emit("send '{attachment}'", "ignored", "a report.pdf"),
-        "send 'a report.pdf'"
-    );
-    assert_eq!(
-        render_on_emit(
-            "send {body} {attachment}",
-            "literal {attachment}",
-            "report.pdf"
-        ),
-        "send 'literal {attachment}' 'report.pdf'"
-    );
-    assert_eq!(
-        render_on_emit(
-            "curl -d '{body}\n{attachment}' 'https://example.test/topic'",
-            "first line\nsecond line",
-            "/tmp/report.pdf",
-        ),
-        "curl -d 'first line\nsecond line\n/tmp/report.pdf' 'https://example.test/topic'"
-    );
-    assert_eq!(
-        render_on_emit("echo \"prefix {body}\"", "$HOME\\`\"", ""),
-        "echo \"prefix \\$HOME\\\\\\`\\\"\""
-    );
 }
 
 fn completed_message_separates_only_a_final_attachment_marker() {
@@ -264,15 +229,9 @@ fn notify_warns_when_command_fails_or_times_out() {
     );
 }
 
-fn render_escapes_apostrophe_inside_larger_single_quoted_word() {
-    let rendered = render_on_emit("echo 'x {body} y'", "it's ✓", "");
-    assert_eq!(rendered, "echo 'x it'\\''s ✓ y'");
-}
-
 #[test]
 fn merged_blank_on_emit_is_unset_and_a_command_is_kept() {
     blank_on_emit_is_unset_and_a_command_is_kept();
-    render_replaces_quoted_placeholder_and_escapes_apostrophes();
     completed_message_separates_only_a_final_attachment_marker();
     attachment_marker_tolerates_sloppy_separators();
     notify_writes_one_body_per_completed_message();
@@ -281,5 +240,4 @@ fn merged_blank_on_emit_is_unset_and_a_command_is_kept() {
     notify_ignores_an_attachment_when_template_does_not_use_it();
     notify_body_starts_with_the_run_log_directory();
     notify_runs_when_stdout_dm_mode_is_off();
-    render_escapes_apostrophe_inside_larger_single_quoted_word();
 }

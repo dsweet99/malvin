@@ -1,6 +1,6 @@
 pub use crate::config::malvin_config_file::load_logs_gc_config;
 
-use crate::config::malvin_config_file::read_u64;
+use crate::config::malvin_config_file::read_whole_number_or_warn;
 
 const DEFAULT_MAX_COUNT: u64 = 1000;
 const DEFAULT_MAX_AGE_DAYS: u64 = 90;
@@ -29,8 +29,8 @@ pub(crate) fn parse_logs_gc_config(text: &str) -> Result<LogsGcConfig, String> {
     let logs = value
         .get("logs")
         .ok_or_else(|| "missing [logs] section".to_string())?;
-    let max_count = stored_cap(read_u64(logs.get("max_count")), DEFAULT_MAX_COUNT);
-    let max_age_days = stored_cap(read_u64(logs.get("max_age_days")), DEFAULT_MAX_AGE_DAYS);
+    let max_count = stored_cap(read_logs_count(logs, "max_count"), DEFAULT_MAX_COUNT);
+    let max_age_days = stored_cap(read_logs_count(logs, "max_age_days"), DEFAULT_MAX_AGE_DAYS);
     let max_bytes = match logs.get("max_bytes") {
         Some(v) => parse_max_bytes_value(v)?,
         None => parse_byte_size(DEFAULT_MAX_BYTES),
@@ -40,6 +40,14 @@ pub(crate) fn parse_logs_gc_config(text: &str) -> Result<LogsGcConfig, String> {
         max_age_days,
         max_bytes,
     })
+}
+
+fn read_logs_count(logs: &toml::Value, key: &str) -> Option<u64> {
+    read_whole_number_or_warn(
+        logs.get(key),
+        &format!("[logs].{key}"),
+        &format!("{key} must be a non-negative whole number (0 = unlimited)"),
+    )
 }
 
 const fn stored_cap(parsed: Option<u64>, default_cap: u64) -> Option<u64> {

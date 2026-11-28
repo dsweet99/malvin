@@ -21,13 +21,13 @@ Read the user request (on disk as `plan_*.md` / `{{ user_request_path }}`). `rou
 malvin [OPTION]... [REQUEST]...
 ```
 
-There is no `router` subcommand. Bare `malvin REQUEST` is the default autonomous routing workflow. Multiple `REQUEST` args each run as an independent invocation (new run directory under `~/.malvinconf/logs/`, its own router run, exit `router_summarize`). If `REQUEST` is omitted (and no subcommand is given), malvin prints the command catalog on stdout and exits 0.
+There is no `router` subcommand. Bare `malvin REQUEST` is the default autonomous routing workflow. Multiple `REQUEST` args each run as an independent invocation (new run directory under `~/.malvinconf/logs/`, its own router run, exit `router_summarize`). A failed REQUEST does not skip the ones after it: every REQUEST runs, then malvin prints `e|REQUEST k of N failed: ...` for each failed one and exits 1 (with `--ml`, that failed pass ends the meta-loop). If `REQUEST` is omitted (and no subcommand is given), malvin prints the command catalog on stdout and exits 0.
 
 ## Arguments
 
 ### `[REQUEST]...`
 
-Required to run the default route. One or more shell arguments; each is a separate request (quote any argument that contains spaces). Literal text, or an existing `.md` file path.
+Required to run the default route. One or more shell arguments; each is a separate request (quote any argument that contains spaces). Literal text, or an existing `.md` file path inside the current directory (`./plan.md` and `sub/../plan.md` work). An existing `.md` file that resolves outside the current directory is refused with an error (exit 1); it is never sent as literal text.
 
 | Form | Work directory | Stored as |
 |------|----------------|-----------|

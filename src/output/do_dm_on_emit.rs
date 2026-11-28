@@ -67,7 +67,8 @@ fn deliver(template: &str, body: &str, attachment: &str) {
     let body = body_with_logspath(body);
     let stdin = (!template.contains(PLACEHOLDER)).then_some(body.as_str());
     run_shell_command(
-        &render_on_emit(template, &body, attachment),
+        &render_on_emit(template),
+        &[body.as_str(), attachment],
         stdin,
         timeout_limit(),
     );

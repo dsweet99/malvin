@@ -15,8 +15,16 @@ pub fn run_admin(args: AdminArgs, current_model: &str) -> Result<(), String> {
         }
         AdminCommand::Facts(facts) => {
             let msg = match facts.command {
-                FactsCommand::Add(add) => super::add_fact::add_fact(&add.fields)?,
-                FactsCommand::Remove(rm) => super::add_fact::remove_fact(&rm.fact_id)?,
+                Some(FactsCommand::Add(add)) => super::add_fact::add_fact(&add.fields)?,
+                Some(FactsCommand::Remove(rm)) => {
+                    let fact_id = rm
+                        .fact_id
+                        .ok_or("malvin admin facts remove: FACT_ID is required")?;
+                    super::add_fact::remove_fact(&fact_id)?
+                }
+                None => {
+                    return Err("'malvin admin facts' requires a subcommand: add or remove".into());
+                }
             };
             println!("{msg}");
             Ok(())
@@ -66,7 +74,7 @@ mod tests {
             Some(Commands::Admin(AdminArgs {
                 command:
                     Some(AdminCommand::Facts(FactsArgs {
-                        command: FactsCommand::Add(args),
+                        command: Some(FactsCommand::Add(args)),
                     })),
             })) => assert_eq!(args.fields, vec!["fact_id=a", "fact=b"]),
             other => panic!("expected Facts::Add, got {other:?}"),
@@ -76,9 +84,9 @@ mod tests {
             Some(Commands::Admin(AdminArgs {
                 command:
                     Some(AdminCommand::Facts(FactsArgs {
-                        command: FactsCommand::Remove(args),
+                        command: Some(FactsCommand::Remove(args)),
                     })),
-            })) => assert_eq!(args.fact_id, "a"),
+            })) => assert_eq!(args.fact_id.as_deref(), Some("a")),
             other => panic!("expected Facts::Remove, got {other:?}"),
         }
         assert!(Cli::try_parse_from(["malvin", "admin", "add-fact", "fact_id=a"]).is_err());

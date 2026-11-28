@@ -80,9 +80,10 @@ pub(crate) fn parse_time_since_last_call_seconds(text: &str) -> Result<u64, Stri
 
 pub(crate) fn parse_context_size(text: &str) -> Result<u32, String> {
     let value: toml::Value = text.parse().map_err(|e| format!("invalid TOML: {e}"))?;
-    match super::read_u32(value.get("context_size")) {
+    let expected = "context_size must be a positive whole number";
+    match super::read_whole_number::<u32>(value.get("context_size"), expected)? {
         None => Ok(DEFAULT_CONTEXT_SIZE),
-        Some(0) => Err("context_size must be positive".to_string()),
+        Some(0) => Err(format!("{expected} (got 0)")),
         Some(n) => Ok(n),
     }
 }

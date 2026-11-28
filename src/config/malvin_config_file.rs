@@ -22,7 +22,7 @@ pub use super::malvin_config_loaders::{
 };
 pub use super::malvin_config_types::{AgentConfig, MalvinConfig};
 pub(crate) use super::malvin_config_values::{
-    read_f64, read_string, read_u32, read_u64, warn_config_once,
+    read_f64, read_string, read_u64, read_whole_number, read_whole_number_or_warn, warn_config_once,
 };
 pub(crate) use malvin_config_agent::parse_agent_config;
 #[cfg(test)]

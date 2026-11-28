@@ -348,3 +348,19 @@ fn every_registered_backend_spec_is_self_consistent() {
         assert_eq!(backend.bridge_wire_model(&parsed), "openai/gpt-5");
     }
 }
+
+#[test]
+fn repeated_bracket_key_is_rejected_for_every_backend() {
+    for id in [
+        "claude:opus[effort=high,effort=low]",
+        "claude:opus[fast=true,fast=false]",
+        "pi:openai/gpt-4o[thinking=high,thinking=low]",
+        "cursor:claude-opus-5[effort=high,fast=true,effort=low]",
+    ] {
+        let err = parse_model_id(id).expect_err(id);
+        assert!(err.contains("is given more than once"), "{id}: {err}");
+        let unprefixed = id.split_once(':').map_or(id, |(_, rest)| rest);
+        assert!(err.contains(unprefixed), "{id}: {err}");
+    }
+    assert!(parse_model_id("claude:opus[effort=high,fast=true]").is_ok());
+}

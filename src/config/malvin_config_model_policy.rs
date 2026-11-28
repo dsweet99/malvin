@@ -15,7 +15,8 @@ pub(crate) fn parse_model_aliases(text: &str) -> Result<BTreeMap<String, String>
             "[nicknames] was renamed to [aliases.models]; move its entries there".to_string(),
         );
     }
-    model_alias_entries(&value)?.into_iter().collect()
+    let entries = model_alias_entries(&value)?;
+    Ok(keep_valid_aliases(Ok(entries), "[aliases.models]"))
 }
 
 #[cfg(test)]

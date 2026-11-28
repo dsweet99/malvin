@@ -84,8 +84,76 @@ mod tests {
             "--model=cursor:opus",
             "b.md",
             "--model=cursor:sonnet",
+            "c.md",
         ]);
         assert_eq!(got[0], got[1]);
+        assert_ne!(got[1], got[2]);
+    }
+
+    fn parse_error(argv: &[&str]) -> String {
+        crate::cli::config_defaults::parse_cli_with_config_defaults(argv.iter().copied())
+            .err()
+            .unwrap_or_else(|| panic!("{argv:?} should be rejected"))
+            .to_string()
+    }
+
+    #[test]
+    fn every_later_model_is_validated_even_when_no_request_follows_it() {
+        for argv in [
+            &[
+                "malvin",
+                "a",
+                "--model=claude:haiku",
+                "--model=foo:bar",
+                "--doc",
+            ][..],
+            &[
+                "malvin",
+                "a",
+                "--model",
+                "claude:haiku",
+                "--model",
+                "foo:bar",
+                "--doc",
+            ],
+            &["malvin", "a", "--model=claude:haiku", "--model=", "--doc"],
+            &["malvin", "--model=claude:haiku", "a", "--model=foo:bar"],
+        ] {
+            let err = parse_error(argv);
+            assert!(err.contains("prefix") || err.contains("empty"), "{argv:?}: {err}");
+        }
+    }
+
+    #[test]
+    fn a_later_model_that_applies_to_no_request_is_rejected() {
+        for argv in [
+            &[
+                "malvin",
+                "a",
+                "--model=claude:haiku",
+                "--model=claude:sonnet",
+            ][..],
+            &[
+                "malvin",
+                "--model=claude:haiku",
+                "a",
+                "--model=claude:sonnet",
+            ],
+            &[
+                "malvin",
+                "--model=claude:haiku",
+                "a",
+                "--model=claude:sonnet",
+                "--model=claude:opus",
+                "b",
+            ],
+        ] {
+            let err = parse_error(argv);
+            assert!(
+                err.contains("`--model claude:sonnet` applies to no REQUEST"),
+                "{argv:?}: {err}"
+            );
+        }
     }
 
     fn gates(argv: &[&str]) -> Vec<Option<bool>> {

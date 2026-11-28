@@ -1,4 +1,4 @@
-use crate::config::malvin_config_file::read_u64;
+use crate::config::malvin_config_file::read_whole_number;
 pub use crate::config::malvin_config_file::{load_mem_limit_bytes, load_mem_limit_gb};
 
 const GIB: u64 = 1024 * 1024 * 1024;
@@ -6,9 +6,10 @@ const DEFAULT_CAP_GB: u64 = 4;
 
 pub(crate) fn parse_mem_limit_gb(text: &str) -> Result<u64, String> {
     let value: toml::Value = text.parse().map_err(|e| format!("invalid TOML: {e}"))?;
-    match read_u64(value.get("mem_limit_gb")) {
+    let expected = "mem_limit_gb must be a positive whole number of GiB";
+    match read_whole_number::<u64>(value.get("mem_limit_gb"), expected)? {
         None => Ok(default_mem_limit_gb()),
-        Some(0) => Err("mem_limit_gb must be positive".to_string()),
+        Some(0) => Err(format!("{expected} (got 0)")),
         Some(gb) => Ok(gb),
     }
 }

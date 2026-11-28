@@ -32,7 +32,9 @@ usd_per_megatoken_cache_read = 0
 usd_per_megatoken_cache_write = 0
 
 # Run a shell command (sh -c) after each finished direct message.
-# {body} becomes the DM text and {attachment} the optional attachment path; both are shell-quoted.
+# {body} stands for the DM text and {attachment} for the optional attachment path. They are passed
+# to sh as separate arguments, never as shell source, so they arrive intact anywhere in the command
+# (bare, inside quotes, or inside "$(...)").
 # The attachment comes from a final DM line of the form `__ATTACH__: path/to/file`.
 # The separator after __ATTACH__ may vary. A missing file is logged and left out.
 # With no {body} placeholder, the text is written to the command's standard input.

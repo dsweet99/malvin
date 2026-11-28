@@ -32,7 +32,21 @@ pub fn split_bracket_params(raw: &str) -> Result<(String, Vec<ModelParam>), Stri
             "model id bracket overrides must not nest brackets (got `{raw}`)"
         ));
     }
-    Ok((base.to_string(), parse_bracket_inner(inner)?))
+    let params = parse_bracket_inner(inner)?;
+    reject_repeated_params(&params, raw)?;
+    Ok((base.to_string(), params))
+}
+
+fn reject_repeated_params(params: &[ModelParam], raw: &str) -> Result<(), String> {
+    for (i, p) in params.iter().enumerate() {
+        if params[..i].iter().any(|q| q.id == p.id) {
+            return Err(format!(
+                "model id bracket override `{}` is given more than once (got `{raw}`)",
+                p.id
+            ));
+        }
+    }
+    Ok(())
 }
 
 fn bare_slug_without_open_bracket(raw: &str) -> Result<(String, Vec<ModelParam>), String> {

@@ -32,10 +32,17 @@ pub(super) fn reset_dm_index_for_test() {
     TEST_INDEX.with(|index| index.set(0));
 }
 
-pub(super) fn run_shell_command(command: &str, stdin_body: Option<&str>, timeout: Duration) {
+pub(super) fn run_shell_command(
+    script: &str,
+    params: &[&str],
+    stdin_body: Option<&str>,
+    timeout: Duration,
+) {
     let mut cmd = Command::new("sh");
     cmd.arg("-c")
-        .arg(command)
+        .arg(script)
+        .arg("malvin-dm")
+        .args(params)
         .stdin(if stdin_body.is_some() {
             Stdio::piped()
         } else {
