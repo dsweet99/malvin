@@ -10,7 +10,7 @@ Popper, K. (1959). The logic of scientific discovery. Hutchinson. (Original work
 
 pws_writing
 
-Frankfurt, H. G. (2005). On bullshit. Princeton University Press. (Original work published 1986)
+Frankfurt, H. G. (2005). On bulls--t. Princeton University Press. (Original work published 1986)
 
 scholar
 

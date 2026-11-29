@@ -24,7 +24,7 @@ mod tests {
         assert!(text.contains("kpop\n"));
         assert!(text.contains("pws_writing\n"));
         assert!(text.contains(
-            "Frankfurt, H. G. (2005). On bullshit. Princeton University Press."
+            "Frankfurt, H. G. (2005). On bulls--t. Princeton University Press."
         ));
         assert!(text.contains("scholar\n"));
         assert!(text.contains("tech_explain\n"));
