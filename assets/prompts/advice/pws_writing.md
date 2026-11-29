@@ -25,6 +25,8 @@ description: Problems Worth Solving for writing
 - **Bulls--t**: You make a claim that is unsupported. Even if it's true, that's not enough. You need to show evidence. Cite a source or report your own supporting observations/experiments, or, at least, make a
     solid argument from evidence. But don't just say things as if they're fact and move on.  [kpop is your friend here.]
     Example: "Switching to quicksort would speed up this process by 20%."  (Really? Who says? Where'd you get 20%?)
+- **Fact Fraud**: You include a reference to non-existent source or to a real source that doesn't actually support your claim.
+    Example: None needed. Don't do this.
 - **Condescending fantasy**: You invent a situation where a character does something stupid, when you liken the reader to that character, then you chide them and tell them to do something else instead.
     Instead, just tell them the right thing to do, in plain (and respectful, always!) language.
     Example: Bad: "This isn't going to work just by typing one magic prompt. You need to develop a controller."  Good: "To make productive use of a noisy signal like the one that comes from LLMs, you need to develop a controller."
