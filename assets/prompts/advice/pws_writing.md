@@ -22,8 +22,8 @@ description: Problems Worth Solving for writing
     Example: "We set num_axniks=3 for this study.  ... talk about the study ...  The parameter num_axniks controls [explain now]."
 - **Wrong lexicon**: You write with terminology is unfamiliar to the literature of the field and/or you avoid terminology that is.
     Example: "The focused gate certified the sampled actor string" instead of "The new function passed the unit test."
-- **Bullshit**: You make a claim that is unsupported. Even if it's true, that's not enough. You need to show evidence. Cite a source, report your own supporting observations, make a
-    solid argument, etc. but don't just say things as if they're fact and move on.
+- **Bulls--t**: You make a claim that is unsupported. Even if it's true, that's not enough. You need to show evidence. Cite a source or report your own supporting observations/experiments, or, at least, make a
+    solid argument from evidence. But don't just say things as if they're fact and move on.
     Example: "Switching to quicksort would speed up this process by 20%."  (Really? Who says? Where'd you get 20%?)
 - **Condescending Fantasy**: You invent a situation where a character does something stupid, when you liken the reader to that character, then you chide them and tell them to do something else instead.
     Instead, just tell them the right thing to do, in plain (and respectful, always!) language.
