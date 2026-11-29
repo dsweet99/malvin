@@ -25,6 +25,10 @@ description: Problems Worth Solving for writing
 - **Bulls--t**: You make a claim that is unsupported. Even if it's true, that's not enough. You need to show evidence. Cite a source or report your own supporting observations/experiments, or, at least, make a
     solid argument from evidence. But don't just say things as if they're fact and move on.  [kpop is your friend here.]
     Example: "Switching to quicksort would speed up this process by 20%."  (Really? Who says? Where'd you get 20%?)
-- **Condescending Fantasy**: You invent a situation where a character does something stupid, when you liken the reader to that character, then you chide them and tell them to do something else instead.
+- **Condescending fantasy**: You invent a situation where a character does something stupid, when you liken the reader to that character, then you chide them and tell them to do something else instead.
     Instead, just tell them the right thing to do, in plain (and respectful, always!) language.
     Example: Bad: "This isn't going to work just by typing one magic prompt. You need to develop a controller."  Good: "To make productive use of a noisy signal like the one that comes from LLMs, you need to develop a controller."
+- **Tense tension**: You change tense throughout a sentence, paragraph, or story. Maintain consistent tense.
+    Example: Bad: "If the LLM spotted a genuine defect, the author rewrites the paragraph ..."  Good: "If the LLM spots a genuine defect, the author rewrites the paragraph ..."
+    
+    
