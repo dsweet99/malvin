@@ -18,6 +18,7 @@ pub mod process_group_rss;
 pub mod sandbox_command;
 pub(crate) mod sandbox_oom;
 pub(crate) mod sandbox_probe;
+pub mod scope_health;
 pub mod scope_target;
 
 mod billing;

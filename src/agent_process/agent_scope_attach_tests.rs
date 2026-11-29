@@ -6,7 +6,7 @@ fn attach_waits_for_the_agent_and_matches_units() {
     assert!(cgroup_dir_is_unit_scope(dir, "malvin-agent-1-0"));
     assert!(!cgroup_dir_is_unit_scope(dir, "malvin-agent-1-1"));
     assert!(wait_for_agent_cgroup(u32::MAX, &ScopeTarget::Unit("x".into())).is_none());
-    attach_agent_scope(Some(ScopeTarget::Unit("malvin-agent-never".into())), None);
+    assert!(attach_agent_scope(Some(ScopeTarget::Unit("malvin-agent-never".into())), None).is_ok());
     assert_eq!(without_stalling_runtime(|| 7), 7);
     let tmp = tempfile::tempdir().expect("tmp");
     let leaf = AgentCgroup::with_leaf(1, tmp.path().join("malvin-agent-1-0.scope"), false);
@@ -32,4 +32,34 @@ fn leaf_and_root_cgroups_match_their_targets() {
     );
     assert!(root_cgroup(5, scope.join(LEAF_NAME), &unit).is_none());
     assert!(root_cgroup(5, scope, &nested).is_none());
+}
+
+fn exited_child() -> std::process::Child {
+    let child = std::process::Command::new("true").spawn().expect("spawn");
+    let start = Instant::now();
+    while !pid_has_exited(child.id()) {
+        assert!(
+            start.elapsed() < Duration::from_secs(3),
+            "child did not exit"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    child
+}
+
+#[test]
+fn dead_scope_wrapper_ends_the_wait_and_reports_the_real_failure() {
+    let mut child = exited_child();
+    let pid = child.id();
+    let unit = ScopeTarget::Unit("malvin-agent-dead".into());
+    let start = Instant::now();
+    assert!(wait_for_agent_cgroup(pid, &unit).is_none());
+    assert!(start.elapsed() < ATTACH_WAIT / 2, "waited on a zombie");
+    let err = attach_agent_scope_with(Some(unit.clone()), Some(pid), |_| true).expect_err("dead");
+    assert!(err.contains(SCOPE_WRAPPER_DIED), "{err}");
+    assert!(attach_agent_scope_with(Some(unit), Some(pid), |_| false).is_ok());
+    assert!(!scope_manager_gone(&ScopeTarget::Nested(PathBuf::from(
+        "/nonexistent"
+    ))));
+    child.wait().expect("reap");
 }

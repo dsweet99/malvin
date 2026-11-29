@@ -75,7 +75,12 @@ pub fn note_active_sandbox_session(
 ) -> Result<(), String> {
     let acp_lock_slot = crate::agent_process::acp_spawn_lock::active_acp_lock_slot();
     acquire_acp_spawn_lock(work_dir)?;
-    crate::agent_process::agent_scope_attach::attach_agent_scope(ticket.scope_unit, pgid);
+    if let Err(error) =
+        crate::agent_process::agent_scope_attach::attach_agent_scope(ticket.scope_unit, pgid)
+    {
+        release_acp_spawn_lock(work_dir, &acp_lock_slot);
+        return Err(error);
+    }
     *ACTIVE_SANDBOX_SESSION
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(ActiveSandboxSession {

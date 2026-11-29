@@ -88,9 +88,12 @@ fn nested_and_scope_commands_route_through_the_leaf_shim() {
         .is_none()
     );
     std::fs::remove_file(group.join("memory.max")).expect("rm");
-    super::super::agent_scope_attach::attach_agent_scope(
-        Some(ScopeTarget::Nested(group.clone())),
-        Some(u32::MAX),
+    assert!(
+        super::super::agent_scope_attach::attach_agent_scope(
+            Some(ScopeTarget::Nested(group.clone())),
+            Some(u32::MAX),
+        )
+        .is_ok()
     );
     assert!(!group.exists());
     let scope = scope_command(OsStr::new("node"), 4096, &mut ticket);

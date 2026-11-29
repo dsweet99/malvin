@@ -9,6 +9,7 @@ use super::agent_cgroup::{
 };
 use super::agent_cgroup_nest::{LEAF_NAME, remove_cgroup_tree};
 use super::agent_scope::ScopeTarget;
+use super::scope_health::pid_has_exited;
 
 const ATTACH_WAIT: Duration = Duration::from_secs(5);
 const ATTACH_POLL: Duration = Duration::from_millis(10);
@@ -60,6 +61,9 @@ fn wait_for_agent_cgroup(pid: u32, target: &ScopeTarget) -> Option<AgentCgroup> 
             sweep_stale_sibling_scopes(&cgroup, target);
             return Some(cgroup);
         }
+        if pid_has_exited(pid) {
+            return None;
+        }
         if start.elapsed() >= ATTACH_WAIT {
             return root_cgroup(pid, dir, target);
         }
@@ -67,12 +71,30 @@ fn wait_for_agent_cgroup(pid: u32, target: &ScopeTarget) -> Option<AgentCgroup> 
     }
 }
 
-pub(crate) fn attach_agent_scope(target: Option<ScopeTarget>, agent_pid: Option<u32>) {
+pub(crate) const SCOPE_WRAPPER_DIED: &str = "agent scope wrapper (systemd-run) exited before the agent started; \
+     the systemd user manager is unreachable; retrying without systemd scopes";
+
+pub(crate) fn attach_agent_scope(
+    target: Option<ScopeTarget>,
+    agent_pid: Option<u32>,
+) -> Result<(), String> {
+    attach_agent_scope_with(target, agent_pid, scope_manager_gone)
+}
+
+pub(crate) fn attach_agent_scope_with(
+    target: Option<ScopeTarget>,
+    agent_pid: Option<u32>,
+    manager_gone: impl FnOnce(&ScopeTarget) -> bool,
+) -> Result<(), String> {
     let (Some(target), Some(pid)) = (target, agent_pid) else {
         set_active_agent_cgroup(None);
-        return;
+        return Ok(());
     };
     let cgroup = without_stalling_runtime(|| wait_for_agent_cgroup(pid, &target));
+    if cgroup.is_none() && pid_has_exited(pid) && manager_gone(&target) {
+        set_active_agent_cgroup(None);
+        return Err(format!("{SCOPE_WRAPPER_DIED} (target={target:?})"));
+    }
     if cgroup.is_none() {
         warn!(
             ?target,
@@ -83,6 +105,11 @@ pub(crate) fn attach_agent_scope(target: Option<ScopeTarget>, agent_pid: Option<
         }
     }
     set_active_agent_cgroup(cgroup);
+    Ok(())
+}
+
+fn scope_manager_gone(target: &ScopeTarget) -> bool {
+    matches!(target, ScopeTarget::Unit(_)) && !super::agent_scope::scope_manager_alive()
 }
 
 #[cfg(test)]

@@ -52,7 +52,7 @@ pub(crate) fn scope_args(unit: &str, mem_limit_bytes: u64, oom_policy: bool) -> 
     args
 }
 
-fn run_scope_probe(oom_policy: bool) -> Result<(), String> {
+pub(crate) fn run_scope_probe(oom_policy: bool) -> Result<(), String> {
     let unit = next_scope_unit();
     let output = std::process::Command::new(SYSTEMD_RUN)
         .args(scope_args(&unit, 1 << 40, oom_policy))
@@ -104,7 +104,16 @@ pub(crate) fn classify_scope_probe(probe: impl Fn(bool) -> Result<(), String>) -
 }
 
 fn scope_support() -> ScopeSupport {
+    if super::scope_health::scope_support_demoted() {
+        return ScopeSupport::Unavailable;
+    }
     *SCOPE_PROBE.get_or_init(probe_systemd_scope)
+}
+
+pub(crate) fn scope_manager_alive() -> bool {
+    super::scope_health::scope_manager_alive_with(super::scope_health::user_manager_answers, || {
+        run_scope_probe(false)
+    })
 }
 
 fn cgroups_disabled() -> bool {
@@ -211,7 +220,12 @@ pub fn malvin_agent_tokio_command(
     let cmd = match own_enclosure() {
         Enclosure::MalvinLeaf(parent) => nested_command(program, &parent, limit, ticket)
             .unwrap_or_else(|| super::malvin_sandbox::malvin_std_command(program)),
-        Enclosure::InsideMalvin | Enclosure::Outside => scope_command(program, limit, ticket),
+        Enclosure::InsideMalvin | Enclosure::Outside if scope_manager_alive() => {
+            scope_command(program, limit, ticket)
+        }
+        Enclosure::InsideMalvin | Enclosure::Outside => {
+            super::malvin_sandbox::malvin_std_command(program)
+        }
     };
     tokio::process::Command::from(cmd)
 }
