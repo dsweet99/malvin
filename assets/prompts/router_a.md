@@ -7,7 +7,7 @@ See also trace.jsonl, which contains your work up to this point (which may or ma
 
 Check `malvin --advice` for a relevant advice.
 
-- If there is a pws_* advice document relevant to the user request, please read it and add, "Solve all non-trivial PWS (from that list) that are associated with the user request." to your requirements.
+- If there is a pws_* document in --advice that is relevant to the user request, please read it and add, "Solve all non-trivial PWS (from that list) that are associated with the user request." to your requirements.
 
 - If you find that you're stuck, either b/c the problem is hard or b/c your logs show that you've tried several times (to no avail or
 even to only mild improvement), be creative (`malvin --advice creativity`).
