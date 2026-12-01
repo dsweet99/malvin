@@ -36,5 +36,10 @@ __MALVIN_DM_START__
 Your summary
 __MALVIN_DM_END__
 
+and, optionally, if you want to attach a file:
+__MALVIN_DM_START__
+Your summary
+__ATTACH__: path/to/file
+__MALVIN_DM_END__
 
-and optionally `__ATTACH__` a file.
+
