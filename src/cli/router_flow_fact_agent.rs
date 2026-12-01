@@ -51,6 +51,14 @@ fn fact_agent_prompt(
     build_fact_agent_prompt(store, artifacts, model, name)
 }
 
+pub(crate) fn start_fact_agent_watch_if_enabled(
+    spec: &FactAgentSpec<'_>,
+    flag: &WatchedPromptFlag,
+    facts_enabled: bool,
+) -> Option<SlowTaskWatch> {
+    facts_enabled.then(|| start_fact_agent_watch(spec, flag))
+}
+
 pub(crate) fn start_fact_agent_watch(
     spec: &FactAgentSpec<'_>,
     flag: &WatchedPromptFlag,

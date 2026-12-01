@@ -117,6 +117,16 @@ impl<'a> PromptModelOpts<'a> {
 }
 
 pub const PI_HEADER_MD: &str = include_str!("../assets/prompts/pi_header.md");
+pub const FACTS_HEADER_MD: &str = include_str!("../assets/prompts/facts_header.md");
+
+#[must_use]
+pub fn format_facts_insert(facts_enabled: bool) -> String {
+    if facts_enabled {
+        FACTS_HEADER_MD.trim_end().to_string()
+    } else {
+        String::new()
+    }
+}
 
 #[must_use]
 pub fn format_pi_extra(model: &str) -> String {
@@ -142,17 +152,35 @@ pub fn format_agents_md_insert(work_dir: &Path) -> String {
     format!("## Workspace `{AGENTS_MD_FILENAME}`\n\n{body}\n")
 }
 
+fn insert_header_inserts(
+    context: &mut HashMap<String, String>,
+    artifacts: &RunArtifacts,
+    model: &str,
+) {
+    context.insert("malvin_command".to_string(), format_malvin_command(model));
+    context.insert("pi_extra".to_string(), format_pi_extra(model));
+    context.insert(
+        "malvin_advice".to_string(),
+        crate::advice_registry::advice_list_text()
+            .trim_end()
+            .to_string(),
+    );
+    context.insert(
+        "facts_insert".to_string(),
+        format_facts_insert(crate::config::malvin_config_file::facts_enabled()),
+    );
+    context.insert(
+        "agents_insert".to_string(),
+        format_agents_md_insert(&artifacts.work_dir),
+    );
+}
+
 #[must_use]
 pub fn workflow_context_paths_only(artifacts: &RunArtifacts, model: &str) -> WorkflowRenderContext {
     let mut context = HashMap::new();
     insert_artifact_paths(&mut context, artifacts);
     insert_current_state(&mut context, artifacts);
-    context.insert("malvin_command".to_string(), format_malvin_command(model));
-    context.insert("pi_extra".to_string(), format_pi_extra(model));
-    context.insert(
-        "agents_insert".to_string(),
-        format_agents_md_insert(&artifacts.work_dir),
-    );
+    insert_header_inserts(&mut context, artifacts, model);
     WorkflowRenderContext::new(context)
 }
 

@@ -17,7 +17,7 @@ pub(crate) use super::malvin_config_io::{
 };
 pub(crate) use super::malvin_config_loaders::load_model_aliases;
 pub use super::malvin_config_loaders::{
-    load_logs_gc_config, load_mem_limit_bytes, load_mem_limit_gb, load_remote_aliases,
+    facts_enabled, load_logs_gc_config, load_mem_limit_bytes, load_mem_limit_gb, load_remote_aliases,
     parse_model_cli_arg, parse_model_list_cli_arg,
 };
 pub use super::malvin_config_types::{AgentConfig, MalvinConfig};

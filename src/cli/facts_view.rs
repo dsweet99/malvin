@@ -2,7 +2,7 @@ use std::io::{self, Write};
 use std::path::Path;
 
 use super::fact_record::{FactRecord, facts_path, parse_facts};
-use super::tag_list::{limit_words, list_line, write_body, write_list};
+use crate::tag_list::{limit_words, list_line, write_body, write_list};
 
 const NO_FACTS_MESSAGE: &str = "No facts saved yet.";
 

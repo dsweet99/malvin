@@ -31,6 +31,7 @@ pub(crate) fn parse_malvin_config(text: &str) -> MalvinConfig {
             "time_since_last_call_seconds",
             DEFAULT_TIME_SINCE_LAST_CALL_SECONDS,
         ),
+        experimental: crate::config::experimental_config::parse_experimental_features(text),
     }
 }
 

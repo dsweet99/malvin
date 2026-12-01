@@ -3,7 +3,7 @@ description: Problems Worth Solving for writing
 - **Mystifying synonymy**: Confusing the reader by referring to the same thing by two different terms.
     Example: "Dog is man's best friend. You should take good care of your canine."  Just say "dog" twice.
 - **Non-local reference**: An offset (e.g., parenthetical) definition that isn't right next to the noun it defines.
-    Example: "A pound of prevention (an imperial measure of weight) is worth a pound of cure." should be "A pound (an imperial measure of weight) of prevention is worth a pound of cure."
+    Example: "An ounce of prevention (an imperial measure of weight) is worth a pound of cure." should be "An ounce (an imperial measure of weight) of prevention is worth a pound of cure."
 - **Misinterpretable "this"** (or "that", "these", "those") are uses of these pronouns where it may be unclear what the antecedent is. It's better to reference it explicitly.
     Example: "blah blah pretzels. These are making me thirsty." should be "...blah blah pretzels. These pretzels are making me thirsty."
 - **Unnecessary intro**: It is not necessary to say "X matters because" or "X is important because". We can just tell the reader about the importance directly.

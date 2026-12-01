@@ -36,6 +36,7 @@ fn parse_malvin_config_falls_back_when_values_invalid_or_missing() {
         agent: cfg.agent.clone(),
         dm_on_emit: cfg.dm_on_emit.clone(),
         time_since_last_call_seconds: cfg.time_since_last_call_seconds,
+        experimental: cfg.experimental,
     };
     assert_eq!(full.agent, cfg.agent);
     assert_eq!(read_string(None), None);

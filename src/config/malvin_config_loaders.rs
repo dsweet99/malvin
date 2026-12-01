@@ -22,6 +22,11 @@ pub fn load_mem_limit_gb() -> u64 {
     load_malvin_config().mem_limit_gb
 }
 
+#[must_use]
+pub fn facts_enabled() -> bool {
+    load_malvin_config().experimental.facts
+}
+
 pub fn parse_model_cli_arg(raw: &str) -> Result<ParsedModel, String> {
     load_malvin_config().resolve_model(raw)
 }

@@ -13,7 +13,7 @@ use super::router_flow_coder_prompts::{
     RouterInitialCoderPrompt, run_router_b_coder_prompt, run_router_followup_coder_prompt,
     run_router_initial_coder_prompt,
 };
-use super::router_flow_fact_agent::{FactAgentSpec, start_fact_agent_watch};
+use super::router_flow_fact_agent::{FactAgentSpec, start_fact_agent_watch_if_enabled};
 
 pub(crate) struct RouterAcpIterationInput<'a> {
     pub client: &'a mut SdkClient,
@@ -75,13 +75,14 @@ pub(crate) async fn run_router_turns(
         .await
         .map_err(|e| e.to_string())?;
     let flag = WatchedPromptFlag::default();
-    let _fact_watch = start_fact_agent_watch(
+    let _fact_watch = start_fact_agent_watch_if_enabled(
         &FactAgentSpec {
             store: input.prompt_store,
             artifacts: input.artifacts,
             models: &input.shared.model,
         },
         &flag,
+        malvin::config::malvin_config_file::facts_enabled(),
     );
     flag.set(true);
     let initial = deliver_router_initial_turn(input, log_path).await;

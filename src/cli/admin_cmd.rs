@@ -1,5 +1,4 @@
 use super::admin_args::{AdminArgs, AdminCommand};
-use super::facts_cmd::FactsCommand;
 #[cfg(test)]
 use super::remotes_cmd::RemotesArgs;
 
@@ -14,18 +13,7 @@ pub fn run_admin(args: AdminArgs, current_model: &str) -> Result<(), String> {
             Ok(())
         }
         AdminCommand::Facts(facts) => {
-            let msg = match facts.command {
-                Some(FactsCommand::Add(add)) => super::add_fact::add_fact(&add.fields)?,
-                Some(FactsCommand::Remove(rm)) => {
-                    let fact_id = rm
-                        .fact_id
-                        .ok_or("malvin admin facts remove: FACT_ID is required")?;
-                    super::add_fact::remove_fact(&fact_id)?
-                }
-                None => {
-                    return Err("'malvin admin facts' requires a subcommand: add or remove".into());
-                }
-            };
+            let msg = super::facts_cmd::run_facts_admin(facts.command)?;
             println!("{msg}");
             Ok(())
         }

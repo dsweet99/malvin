@@ -40,6 +40,7 @@ pub struct MalvinConfig {
     pub agent: AgentConfig,
     pub dm_on_emit: Option<String>,
     pub time_since_last_call_seconds: u64,
+    pub experimental: crate::config::experimental_config::ExperimentalFeatures,
 }
 
 impl MalvinConfig {

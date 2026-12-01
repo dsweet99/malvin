@@ -1,6 +1,6 @@
 use super::{
     FactAgentSpec, build_fact_agent_prompt, fact_agent_prompt, pick_fact_prompt,
-    start_fact_agent_watch_with,
+    start_fact_agent_watch_if_enabled, start_fact_agent_watch_with,
 };
 use malvin::artifacts::RunArtifacts;
 use malvin::prompts::PromptStore;
@@ -65,4 +65,23 @@ async fn watch_can_be_started_and_dropped() {
         &flag,
         (Duration::from_secs(60), Duration::from_secs(1)),
     );
+}
+
+#[tokio::test]
+async fn watch_starts_only_when_facts_flag_is_on() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = PromptStore::default_store();
+    let artifacts = artifacts(dir.path());
+    let models = malvin::config::model_list::ModelList::new(vec![
+        malvin::config::model_id::parse_model_id(malvin::config::DEFAULT_CLI_MODEL).unwrap(),
+    ])
+    .unwrap();
+    let spec = FactAgentSpec {
+        store: &store,
+        artifacts: &artifacts,
+        models: &models,
+    };
+    let flag = WatchedPromptFlag::default();
+    assert!(start_fact_agent_watch_if_enabled(&spec, &flag, false).is_none());
+    assert!(start_fact_agent_watch_if_enabled(&spec, &flag, true).is_some());
 }

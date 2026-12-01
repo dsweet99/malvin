@@ -95,6 +95,7 @@ mod tracing_init;
 pub mod worker_dispatch;
 pub use agent_process::active_agent_heartbeat::active_agent_heartbeat_stats;
 pub use workspace::user_home::user_home_dir;
+pub(crate) mod advice_registry;
 #[cfg(test)]
 #[allow(dead_code)]
 #[path = "advice_registry_build.rs"]
@@ -109,6 +110,7 @@ mod npm_bridge_install;
 pub mod pricing;
 #[cfg(test)]
 pub(crate) mod sdk_bridge_build;
+pub(crate) mod tag_list;
 pub mod tool_summary;
 pub use agent_process::{AgentError, AgentFault, AgentIoOptions, AuthError, CoderPromptOptions};
 #[cfg(unix)]

@@ -163,6 +163,7 @@ mod tests {
         cli.tagged_requests.iter().map(|t| t.gates).collect()
     }
 
+    #[test]
     fn gates_apply_only_to_prompts_after_the_flag() {
         let argv = [
             "malvin",
@@ -191,6 +192,7 @@ mod tests {
         assert!(Cli::try_parse_from(["malvin", "--ml=2", "--ml=3", "a.md"]).is_err());
     }
 
+    #[test]
     fn short_clusters_and_double_dash_keep_assignments() {
         let got = models(&[
             "malvin",
@@ -227,8 +229,6 @@ mod tests {
 
     #[test]
     fn single_model_leaves_requests_untagged() {
-        gates_apply_only_to_prompts_after_the_flag();
-        short_clusters_and_double_dash_keep_assignments();
         let got = models(&["malvin", "--model=cursor:opus", "a.md", "b.md"]);
         assert_eq!(got, vec![None, None]);
         assert!(Cli::try_parse_from(["malvin", "--model=cursor:opus", "a.md"]).is_ok());

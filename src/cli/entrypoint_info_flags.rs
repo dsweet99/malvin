@@ -36,12 +36,7 @@ fn entrypoint_advice_list_exit() -> Exit {
 }
 
 fn entrypoint_facts_exit(tag: &str) -> Exit {
-    let result = if tag.is_empty() {
-        crate::cli::facts_view::print_facts_list()
-    } else {
-        crate::cli::facts_view::print_fact(tag)
-    };
-    match result {
+    match crate::cli::facts_cmd::run_facts_view(tag) {
         Ok(()) => Exit::Success,
         Err(e) => {
             print_command_error(&e);

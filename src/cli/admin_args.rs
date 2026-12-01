@@ -23,6 +23,6 @@ pub enum AdminCommand {
     #[command(name = "reset-herdr", visible_alias = "rh")]
     ResetHerdr,
     /// Add or remove facts in ~/.malvinconf/facts.jsonl
-    #[command(override_usage = "malvin admin facts <add|remove> ...")]
+    #[command(override_usage = "malvin admin facts <add|remove> ...", hide = true)]
     Facts(FactsArgs),
 }

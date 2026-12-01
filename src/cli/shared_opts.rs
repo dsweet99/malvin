@@ -87,7 +87,7 @@ pub struct SharedOpts {
     #[arg(long, value_name = "TAG", num_args = 0..=1, default_missing_value = "")]
     pub advice: Option<String>,
     /// Print the fact with id TAG from ~/.malvinconf/facts.jsonl, or list facts if TAG is omitted (no run logs)
-    #[arg(long, value_name = "TAG", num_args = 0..=1, default_missing_value = "")]
+    #[arg(long, value_name = "TAG", num_args = 0..=1, default_missing_value = "", hide = true)]
     pub facts: Option<String>,
     /// Print credits for ideas malvin builds on and exit (no run logs)
     #[arg(long, default_value_t = false)]
