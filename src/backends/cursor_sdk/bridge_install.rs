@@ -59,10 +59,13 @@ pub(crate) fn npm_deps_current(dest: &Path) -> bool {
 
 #[must_use]
 pub fn install_failed_message(reason: &str) -> String {
-    format!(
-        "Cursor SDK bridge is not installed and could not be installed: {reason}\n\
-         cursor: models need Node.js >= 22.13 with npm. Install them and retry \
-         (or set MALVIN_CURSOR_SDK_BRIDGE). \
-         codex: models do not need Node."
+    crate::agent_process::backend_not_installed_message(
+        "cursor",
+        &format!(
+            "the Cursor SDK bridge is missing and could not be installed: {reason}\n\
+             cursor: models need Node.js >= 22.13 with npm. Install them and retry \
+             (or set MALVIN_CURSOR_SDK_BRIDGE). \
+             codex: models do not need Node."
+        ),
     )
 }

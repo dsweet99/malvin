@@ -66,7 +66,7 @@ pub(crate) fn parse_meta_loop_count(s: &str) -> Result<MetaLoopCount, String> {
 #[derive(Args, Debug, Clone)]
 #[allow(clippy::struct_excessive_bools)]
 pub struct SharedOpts {
-    /// Model ids or aliases, comma-separated; try the next model on insufficient funds, including a usage limit or plan upgrade. May be repeated; each use applies to the prompts that follow it
+    /// Model ids or aliases, comma-separated; try the next model on insufficient funds (including a usage limit or plan upgrade) or a backend that is not installed, which blacklists that model for the rest of the run. May be repeated; each use applies to the prompts that follow it
     #[arg(
         long,
         default_value = DEFAULT_CLI_MODEL,

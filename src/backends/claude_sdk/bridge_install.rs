@@ -51,7 +51,10 @@ pub fn install_into(dest: &Path) -> Result<PathBuf, String> {
 }
 
 pub fn install_failed_message(reason: &str) -> String {
-    format!(
-        "Claude Agent SDK bridge is not installed and could not be installed: {reason}\nclaude: models need Node.js >= 22.13 with npm. Install them and retry (or set MALVIN_CLAUDE_SDK_BRIDGE)."
+    crate::agent_process::backend_not_installed_message(
+        "claude",
+        &format!(
+            "the Claude Agent SDK bridge is missing and could not be installed: {reason}\nclaude: models need Node.js >= 22.13 with npm. Install them and retry (or set MALVIN_CLAUDE_SDK_BRIDGE)."
+        ),
     )
 }

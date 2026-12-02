@@ -1,4 +1,4 @@
-use super::{fallback_denial, run_router_models};
+use super::run_router_models;
 use crate::cli::router_flow::{new_router_client, prepare_router_prompt_store};
 use crate::cli::router_flow_loop::RouterAgentLoopInput;
 use crate::cli::{RouterOpts, SharedOpts};
@@ -122,6 +122,13 @@ fn exhausted_models_return_last_error() {
             "poor\npoor-again\n"
         );
     });
+}
+
+fn fallback_denial(error: &str) -> Option<malvin::agent_process::AccountDenial> {
+    match malvin::agent_process::model_fallback_reason(error) {
+        Some(malvin::agent_process::ModelFallbackReason::Account(denial)) => Some(denial),
+        _ => None,
+    }
 }
 
 fn should_fallback(error: &str) -> bool {
@@ -252,6 +259,31 @@ fn gate_failure_control_does_not_switch_models() {
             std::fs::read_to_string(work.join("attempts")).unwrap(),
             "good\n"
         );
+    });
+}
+
+#[test]
+fn missing_backend_is_blacklisted_for_the_rest_of_the_run() {
+    with_bridge(|work| {
+        let _env = SavedEnvVars::capture(&["MALVIN_PI"]);
+        #[allow(unsafe_code)]
+        unsafe {
+            std::env::set_var("MALVIN_PI", work.join("no-such-pi.js"));
+        }
+        malvin::model_blacklist::clear_for_test();
+        run_models(work, "pi:openai/gpt-5,cursor:good").unwrap();
+        let pi = malvin::config::malvin_config_file::parse_model_list_cli_arg("pi:openai/gpt-5");
+        assert!(malvin::model_blacklist::is_blacklisted(pi.unwrap().first()));
+        let err = run_models(work, "pi:openai/gpt-5").unwrap_err();
+        assert!(
+            err.starts_with("ABORT: every model in `pi:openai/gpt-5`"),
+            "{err}"
+        );
+        assert_eq!(
+            std::fs::read_to_string(work.join("attempts")).unwrap(),
+            "good\n"
+        );
+        malvin::model_blacklist::clear_for_test();
     });
 }
 

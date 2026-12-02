@@ -1,8 +1,8 @@
 use super::router_flow_loop::{RouterAgentLoopInput, run_router_agent_loops};
 use crate::artifacts::AgentDirs;
 use crate::cli::{CliError, SharedOpts};
-use malvin::agent_process::{AccountDenial, account_denial};
 use malvin::backends::agent_backend::{SdkClient, build_agent_backend};
+use malvin::model_fallback::ModelFallback;
 use malvin::run_timing::RunTiming;
 use std::sync::{Arc, Mutex};
 
@@ -21,10 +21,10 @@ enum RouterModelError {
 
 pub(super) async fn run_router_models(input: RouterAgentLoopInput<'_>) -> Result<(), CliError> {
     let mut prior_timing = None;
-    let mut models = input.shared.model.iter().peekable();
-    while let Some(model) = models.next() {
+    let mut fallback = ModelFallback::start(&input.shared.model)?;
+    loop {
         let mut shared = input.shared.clone();
-        shared.model = model.clone().into();
+        shared.model = fallback.current().clone().into();
         let result = run_selected_model(
             &mut RouterAgentLoopInput {
                 client: input.client,
@@ -38,35 +38,11 @@ pub(super) async fn run_router_models(input: RouterAgentLoopInput<'_>) -> Result
         )
         .await;
         match result {
-            Err(RouterModelError::Model(error)) => {
-                let Some(next) = models.peek() else {
-                    return Err(error.into());
-                };
-                let Some(denial) = fallback_denial(&error) else {
-                    return Err(error.into());
-                };
-                malvin::output::print_log_warning(&format!(
-                    "{} failed due to {}; switching to {}: {error}",
-                    model.canonical(),
-                    denial.reason(),
-                    next.canonical(),
-                ));
-            }
             Ok(()) => return Ok(()),
             Err(RouterModelError::Workflow(error)) => return Err(error),
+            Err(RouterModelError::Model(error)) => fallback.after_failure(error)?,
         }
     }
-    unreachable!("ModelList is nonempty")
-}
-
-fn fallback_denial(error: &str) -> Option<AccountDenial> {
-    let run_was_aborted = error.contains(" restore:")
-        || error.starts_with("ABORT:")
-        || error.contains("workspace session restore failed");
-    if run_was_aborted {
-        return None;
-    }
-    account_denial(error)
 }
 
 async fn run_selected_model(

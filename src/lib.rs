@@ -106,6 +106,8 @@ pub(crate) mod desc_limit;
 pub(crate) mod http_fetch;
 pub mod local_llm;
 pub mod modal_run;
+pub mod model_blacklist;
+pub mod model_fallback;
 mod npm_bridge_install;
 pub mod pricing;
 #[cfg(test)]

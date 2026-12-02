@@ -54,7 +54,15 @@ fn spawn_ollama_serve() -> Result<Child, String> {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|e| format!("failed to start `ollama serve`: {e}"))
+        .map_err(|e| serve_spawn_error(&e))
+}
+
+fn serve_spawn_error(error: &std::io::Error) -> String {
+    let detail = format!("failed to start `ollama serve`: {error}");
+    if error.kind() == std::io::ErrorKind::NotFound {
+        return crate::agent_process::backend_not_installed_message("ollama", &detail);
+    }
+    detail
 }
 
 fn wait_until_listening(provider: &str, child: &mut Child) -> Result<(), String> {
@@ -190,6 +198,15 @@ mod tests {
         };
         let err = ensure_provider_running(provider).expect_err("down");
         assert!(err.contains("auto-start only `ollama`"), "{err}");
+    }
+
+    #[test]
+    fn missing_ollama_binary_is_a_backend_install_failure() {
+        let missing = std::io::Error::from(std::io::ErrorKind::NotFound);
+        let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
+        let installed = crate::agent_process::agent_string_is_backend_not_installed;
+        assert!(installed(&serve_spawn_error(&missing)));
+        assert!(!installed(&serve_spawn_error(&denied)));
     }
 
     #[test]

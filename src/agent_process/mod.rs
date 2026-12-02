@@ -21,11 +21,15 @@ pub(crate) mod sandbox_probe;
 pub mod scope_health;
 pub mod scope_target;
 
-mod billing;
-pub use billing::agent_string_is_insufficient_funds;
-pub(crate) use billing::{
-    AccountDenial, account_denial, agent_string_is_upgrade_plan, agent_string_is_usage_limit,
+mod backend_install;
+pub use backend_install::{
+    agent_string_is_backend_not_installed, backend_not_installed_message,
 };
+mod billing;
+mod model_fallback_reason;
+pub use billing::{AccountDenial, agent_string_is_insufficient_funds};
+pub(crate) use billing::{agent_string_is_upgrade_plan, agent_string_is_usage_limit};
+pub use model_fallback_reason::{ModelFallbackReason, model_fallback_reason};
 
 mod jsonl_trace;
 mod outgoing_prompt_trace;

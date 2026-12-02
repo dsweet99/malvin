@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use crate::workspace::support_paths::{OverrideKind, env_path_override};
 
-pub const CODEX_MISSING_HINT: &str = "codex backend requires the codex binary on PATH (or MALVIN_CODEX); install Codex CLI separately.";
+pub const CODEX_MISSING_HINT: &str = "codex backend not installed: malvin needs the codex binary on PATH (or MALVIN_CODEX); install Codex CLI separately.";
 pub const DEFAULT_CODEX_LIST_MODELS_TIMEOUT_MS: u64 = 30_000;
 
 #[must_use]
