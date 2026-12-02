@@ -61,7 +61,6 @@ fn kiss_witness_cli_and_artifacts_d() {
     let _ = stringify!(router_workflow_context_with_gates);
     let _ = stringify!(router_workflow_context);
     let _ = stringify!(router_workflow_context_without_gates);
-    let _ = stringify!(write_checks_do_not_pass_for_artifacts);
     let _ = stringify!(gate_iteration_context);
     let _ = stringify!(router_render_fixture);
     let _ = stringify!(gate_failure_fixture);

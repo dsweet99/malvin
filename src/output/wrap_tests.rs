@@ -1,5 +1,3 @@
-use std::sync::Mutex;
-
 use super::{
     LineWrapStyle, char_display_cell, columns_from_env, columns_from_tty, line_wrap_for_prefix_len,
     line_wrap_meta_tagged_plain, line_wrap_meta_tagged_stdout, stderr_allows_log_word_wrap,
@@ -7,7 +5,6 @@ use super::{
     wrap_words_bounded, wrap_words_single_line_no_newlines,
 };
 
-static COLUMNS_TEST_LOCK: Mutex<()> = Mutex::new(());
 #[test]
 fn wrap_fits_short_line_single_segment_and_wrap_does_not_merge_words_across_line_breaks() {
     {
@@ -75,10 +72,8 @@ fn wrap_splits_wide_emoji_by_display_width() {
 #[allow(unsafe_code)]
 #[test]
 fn terminal_columns_env_override() {
-    let _guard = COLUMNS_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let prev = std::env::var("COLUMNS").ok();
+    let _env_lock = crate::test_support::test_utils::test_env_lock();
+    let _saved_prev = crate::test_support::test_utils::SavedEnvVars::capture(&["COLUMNS"]);
     unsafe {
         std::env::set_var("COLUMNS", "100");
     }
@@ -86,21 +81,13 @@ fn terminal_columns_env_override() {
     assert_eq!(terminal_columns(), 100);
     assert!(stdout_allows_log_word_wrap());
     assert!(stderr_allows_log_word_wrap());
-    unsafe {
-        match prev {
-            Some(v) => std::env::set_var("COLUMNS", v),
-            None => std::env::remove_var("COLUMNS"),
-        }
-    }
 }
 
 #[test]
 #[allow(unsafe_code)]
 fn long_line_wraps_when_valid_columns_env_set() {
-    let _guard = COLUMNS_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let prev = std::env::var("COLUMNS").ok();
+    let _env_lock = crate::test_support::test_utils::test_env_lock();
+    let _saved_prev = crate::test_support::test_utils::SavedEnvVars::capture(&["COLUMNS"]);
     let long = "x".repeat(400);
     unsafe {
         std::env::set_var("COLUMNS", "40");
@@ -110,12 +97,6 @@ fn long_line_wraps_when_valid_columns_env_set() {
         stdout_allows_log_word_wrap() && wrap,
         "COLUMNS set should allow wrapping a long line even when stdout is not a TTY"
     );
-    unsafe {
-        match prev {
-            Some(v) => std::env::set_var("COLUMNS", v),
-            None => std::env::remove_var("COLUMNS"),
-        }
-    }
 }
 
 #[test]

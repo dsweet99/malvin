@@ -95,19 +95,14 @@ mod stderr_log_tests {
     #[test]
     #[allow(unsafe_code)]
     fn multiline_log_error_tags_every_physical_line() {
-        let prev_cols = std::env::var("COLUMNS").ok();
+        let _env_lock = crate::test_support::test_utils::test_env_lock();
+        let _saved_prev_cols = crate::test_support::test_utils::SavedEnvVars::capture(&["COLUMNS"]);
         unsafe {
             std::env::set_var("COLUMNS", "500");
         }
         crate::output::clear_captured_stderr_lines();
         super::print_log_error("first\nsecond\nthird");
         let lines = crate::output::take_captured_stderr_lines();
-        unsafe {
-            match prev_cols {
-                Some(v) => std::env::set_var("COLUMNS", v),
-                None => std::env::remove_var("COLUMNS"),
-            }
-        }
         assert_eq!(
             lines.len(),
             3,

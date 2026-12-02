@@ -9,6 +9,7 @@ use malvin::prompts::{
 use super::router_flow::router_flow_prompt::{RouterCodeExtraInput, render_router_code_extra};
 
 pub(crate) struct RouterHeaderPromptInput<'a> {
+    pub iteration: Option<usize>,
     pub store: &'a PromptStore,
     pub artifacts: &'a RunArtifacts,
     pub model: &'a str,
@@ -17,7 +18,11 @@ pub(crate) struct RouterHeaderPromptInput<'a> {
 pub(crate) fn build_router_header_prompt(
     input: RouterHeaderPromptInput<'_>,
 ) -> Result<String, String> {
-    let ctx = workflow_context_paths_only(input.artifacts, input.model);
+    let ctx = crate::workflow_context::workflow_context_for_iteration(
+        input.artifacts,
+        input.model,
+        input.iteration,
+    );
     let body = input
         .store
         .render_prompt_only(header_prompt_file(), ctx.as_map())

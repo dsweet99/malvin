@@ -20,6 +20,7 @@ fn build_router_header_prompt_renders_without_unresolved_braces() {
     let artifacts = flow_test_artifacts(&tmp);
     let store = prepare_router_prompt_store().expect("store");
     let body = build_router_header_prompt(RouterHeaderPromptInput {
+        iteration: None,
         store: &store,
         artifacts: &artifacts,
         model: DEFAULT_CLI_MODEL,
@@ -36,6 +37,7 @@ fn build_router_header_prompt_embeds_workspace_agents_md() {
     std::fs::write(tmp.path().join("AGENTS.md"), "Record the map scale.\n").expect("agents");
     let store = prepare_router_prompt_store().expect("store");
     let body = build_router_header_prompt(RouterHeaderPromptInput {
+        iteration: None,
         store: &store,
         artifacts: &artifacts,
         model: DEFAULT_CLI_MODEL,

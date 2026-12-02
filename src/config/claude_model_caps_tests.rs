@@ -19,11 +19,18 @@ fn model(slug: &str) -> ClaudeModelCaps {
 
 #[test]
 fn listed_models_accept_only_their_levels() {
-    assert!(model("claude-opus-4-6").check_effort(ThinkingLevel::Max).is_ok());
+    assert!(
+        model("claude-opus-4-6")
+            .check_effort(ThinkingLevel::Max)
+            .is_ok()
+    );
     let err = model("claude-opus-4-6")
         .check_effort(ThinkingLevel::Xhigh)
         .expect_err("opus 4.6 lacks xhigh");
-    assert!(err.contains("low|medium|high|max") && err.contains("`xhigh`"), "{err}");
+    assert!(
+        err.contains("low|medium|high|max") && err.contains("`xhigh`"),
+        "{err}"
+    );
     assert!(model("opus").check_effort(ThinkingLevel::Xhigh).is_ok());
 }
 
@@ -44,7 +51,10 @@ fn a_listed_model_without_effort_support_rejects_any_effort() {
 
 #[test]
 fn effort_follows_one_rule_whichever_key_is_present() {
-    assert_eq!(model("listed-only").effort, [ThinkingLevel::Low, ThinkingLevel::Max]);
+    assert_eq!(
+        model("listed-only").effort,
+        [ThinkingLevel::Low, ThinkingLevel::Max]
+    );
     assert_eq!(model("declared-only").effort, ThinkingLevel::CLAUDE_EFFORT);
 }
 
@@ -52,7 +62,9 @@ fn effort_follows_one_rule_whichever_key_is_present() {
 fn fast_true_needs_fast_mode_support() {
     assert!(model("opus").check_fast(true).is_ok());
     assert!(model("claude-opus-4-6").check_fast(false).is_ok());
-    let err = model("claude-opus-4-6").check_fast(true).expect_err("no fast mode");
+    let err = model("claude-opus-4-6")
+        .check_fast(true)
+        .expect_err("no fast mode");
     assert!(err.contains("does not support `fast=true`"), "{err}");
 }
 

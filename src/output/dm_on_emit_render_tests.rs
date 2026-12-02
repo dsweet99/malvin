@@ -44,7 +44,10 @@ fn the_body_reaches_the_command_as_one_argument_whatever_its_quoting_context() {
         ("printf '%s|' don\\'t {body}", format!("don't|{body}|")),
         ("printf '[%s]' \"a\\\"b\" {body}", format!("[a\"b]{one}")),
         ("printf '[%s]' \"$((1 + 1))\" {body}", format!("[2]{one}")),
-        ("printf '[%s]' {body} {attachment}", format!("{one}[a report.pdf]")),
+        (
+            "printf '[%s]' {body} {attachment}",
+            format!("{one}[a report.pdf]"),
+        ),
         ("printf '[%s]' '{attachment}'", "[a report.pdf]".to_string()),
     ];
     for (template, want) in cases {

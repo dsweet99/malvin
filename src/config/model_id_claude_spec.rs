@@ -1,6 +1,6 @@
 use super::model_id_spec::{BackendSpec, split_slug};
-use crate::config::model_param::claude_params;
 use super::{CLAUDE_PREFIX, ModelBackend, ParsedModel};
+use crate::config::model_param::claude_params;
 
 pub(super) struct ClaudeSpec;
 

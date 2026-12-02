@@ -138,7 +138,7 @@ async fn finish_router_loop_step(
             outcome: RouterLoopStepOutcome::ClosedEarly,
         });
     };
-    let decision = decide_router_loop_exit(RouterLoopExitInput {
+    let policy = decide_router_loop_exit(RouterLoopExitInput {
         artifacts: input.artifacts,
         backups: &last_backups,
         completion,
@@ -146,6 +146,7 @@ async fn finish_router_loop_step(
         agent_loop,
         max_loops,
     });
+    let decision = policy.decision;
     let last_acp = finalize_router_acp_iteration(
         &mut RouterAcpIterationInput {
             client: input.client,
@@ -158,6 +159,7 @@ async fn finish_router_loop_step(
         },
         Arc::clone(&timing),
         router_exit_summarize_for(&decision),
+        policy.state,
     )
     .await;
     Ok(RouterLoopStepResult {

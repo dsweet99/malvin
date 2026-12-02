@@ -197,7 +197,8 @@ impl RunTiming {
             let (cost_in, cost_out, cost_read, cost_write) = self
                 .token_cost_rates
                 .estimate_components(input_n, output_n, cache_read_n, cache_write_n);
-            let estimated = CostBreakdown::from_components(cost_in, cost_out, cost_read, cost_write);
+            let estimated =
+                CostBreakdown::from_components(cost_in, cost_out, cost_read, cost_write);
             CostBreakdown::accumulate(&mut self.estimated_cost, estimated);
             self.tx_count = self.tx_count.saturating_add(1);
         } else if matches!(self.cost_policy, CostPolicy::Zero) {

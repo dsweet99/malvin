@@ -13,10 +13,8 @@ pub(crate) enum RouterState {
     Summarizing {
         outcome: RunOutcome,
     },
-    Closing {
-        next: Option<Iteration>,
-        outcome: RunOutcome,
-    },
+    ClosingThenStart(Iteration),
+    ClosingThenFinish(RunOutcome),
     Finished(RunOutcome),
 }
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -31,13 +29,6 @@ pub(crate) enum Effect {
     CloseSession,
 }
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the driver currently enters the reducer after file restoration"
-    )
-)]
 pub(crate) enum RouterEvent {
     SessionStarted,
     AuditFoundImpasse,

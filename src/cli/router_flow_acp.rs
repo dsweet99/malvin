@@ -1,5 +1,5 @@
 use crate::cli::router_flow::router_flow_prompt;
-use crate::cli::router_machine::Completion;
+use crate::cli::router_machine::{Completion, RouterState, after_session_closed, after_summary};
 use malvin::artifacts::SessionDotfileBackups;
 use malvin::backends::agent_backend::{SdkClient, set_implement_display_name};
 use malvin::run_timing::acp_post_run::RunTimingSessionEnd;
@@ -70,6 +70,7 @@ pub(crate) async fn finalize_router_acp_iteration(
     input: &mut RouterAcpIterationInput<'_>,
     timing: Arc<Mutex<malvin::run_timing::RunTiming>>,
     exit_summarize: RouterExitSummarize,
+    phase: RouterState,
 ) -> Result<(), String> {
     let log_path = router_iteration_log_path(input.artifacts, input.agent_loop);
     let summary_result = match exit_summarize {
@@ -78,11 +79,26 @@ pub(crate) async fn finalize_router_acp_iteration(
         }
         RouterExitSummarize::Skip => Ok(()),
     };
+    let phase = summary_phase(input, exit_summarize, phase, summary_result.is_ok());
     let run_dir = input.artifacts.run_dir.clone();
     let parts: SessionEndParts<'_> = (input.client, run_dir.as_path(), &timing, input.session_end);
-    match exit_summarize {
+    let closed = match exit_summarize {
         RouterExitSummarize::Run => end_router_acp_session(parts, summary_result).await,
         RouterExitSummarize::Skip => emit_router_acp_timing(parts, summary_result),
+    };
+    let _finished = after_session_closed(input.artifacts, phase, closed.is_ok());
+    closed
+}
+
+fn summary_phase(
+    input: &RouterAcpIterationInput<'_>,
+    exit_summarize: RouterExitSummarize,
+    phase: RouterState,
+    summary_ok: bool,
+) -> RouterState {
+    match exit_summarize {
+        RouterExitSummarize::Run => after_summary(input.artifacts, phase, summary_ok),
+        RouterExitSummarize::Skip => phase,
     }
 }
 

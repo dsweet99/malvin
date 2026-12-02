@@ -104,7 +104,10 @@ pub(crate) fn cached_codex_model_caps() -> Vec<CodexModelCaps> {
     let Ok(Value::Array(items)) = serde_json::from_str::<Value>(&body) else {
         return Vec::new();
     };
-    items.iter().filter_map(CodexModelCaps::from_cache_item).collect()
+    items
+        .iter()
+        .filter_map(CodexModelCaps::from_cache_item)
+        .collect()
 }
 
 #[cfg(test)]

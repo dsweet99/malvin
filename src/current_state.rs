@@ -200,29 +200,10 @@ fn append_oom_reason(reasons: &mut Vec<String>, artifacts: &RunArtifacts, prev: 
     }
 }
 
-fn append_gates_reason(reasons: &mut Vec<String>, artifacts: &RunArtifacts, _prev: usize) {
-    if previous_quality_gates_failed(artifacts) {
+fn append_gates_reason(reasons: &mut Vec<String>, artifacts: &RunArtifacts, prev: usize) {
+    if crate::artifacts::gate_result(artifacts, prev) == Some(false) {
         reasons.push("quality gates did not pass after previous router session".to_string());
     }
-}
-
-fn previous_quality_gates_failed(artifacts: &RunArtifacts) -> bool {
-    review_marks_checks_failed(artifacts) || quality_gates_log_has_nonzero_exit(artifacts)
-}
-
-fn review_marks_checks_failed(artifacts: &RunArtifacts) -> bool {
-    std::fs::read_to_string(artifacts.artifact_review_md())
-        .is_ok_and(|text| text.contains("Checks do not pass"))
-}
-
-fn quality_gates_log_has_nonzero_exit(artifacts: &RunArtifacts) -> bool {
-    let Ok(log) = std::fs::read_to_string(artifacts.quality_gates_log_path()) else {
-        return false;
-    };
-    log.lines().any(|line| {
-        line.strip_prefix("exit code: ")
-            .is_some_and(|code| code.trim() != "0")
-    })
 }
 
 #[cfg(test)]

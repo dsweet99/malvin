@@ -167,7 +167,9 @@ fn cursor_list_models_timeout_honors_env() {
     use malvin::test_support::test_utils::test_env_lock;
 
     let _lock = test_env_lock();
-    let prior = std::env::var_os("MALVIN_CURSOR_LIST_MODELS_TIMEOUT_MS");
+    let _saved_prior = malvin::test_support::test_utils::SavedEnvVars::capture(&[
+        "MALVIN_CURSOR_LIST_MODELS_TIMEOUT_MS",
+    ]);
     #[allow(unsafe_code)]
     unsafe {
         std::env::set_var("MALVIN_CURSOR_LIST_MODELS_TIMEOUT_MS", "123");
@@ -176,13 +178,6 @@ fn cursor_list_models_timeout_honors_env() {
         cursor_list_models_timeout(),
         std::time::Duration::from_millis(123)
     );
-    #[allow(unsafe_code)]
-    unsafe {
-        match prior {
-            Some(v) => std::env::set_var("MALVIN_CURSOR_LIST_MODELS_TIMEOUT_MS", v),
-            None => std::env::remove_var("MALVIN_CURSOR_LIST_MODELS_TIMEOUT_MS"),
-        }
-    }
 }
 
 fn sdk_catalog_empty_is_detected_even_when_auto_would_be_injected() {

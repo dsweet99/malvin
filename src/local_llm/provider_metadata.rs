@@ -28,16 +28,16 @@ const LOCAL_PROVIDERS: &[LocalProvider] = &[
     },
 ];
 
+pub(crate) const ANTHROPIC_ENV_KEYS: &[&str] = &[
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_OAUTH_TOKEN",
+    "ANTHROPIC_AUTH_TOKEN",
+];
+pub(crate) const OPENAI_API_KEY: &str = "OPENAI_API_KEY";
+
 const PROVIDER_ENV_KEYS: &[(&str, &[&str])] = &[
-    (
-        "anthropic",
-        &[
-            "ANTHROPIC_API_KEY",
-            "ANTHROPIC_OAUTH_TOKEN",
-            "ANTHROPIC_AUTH_TOKEN",
-        ],
-    ),
-    ("openai", &["OPENAI_API_KEY"]),
+    ("anthropic", ANTHROPIC_ENV_KEYS),
+    ("openai", &[OPENAI_API_KEY]),
     ("deepseek", &["DEEPSEEK_API_KEY"]),
     ("google", &["GEMINI_API_KEY"]),
     ("mistral", &["MISTRAL_API_KEY"]),

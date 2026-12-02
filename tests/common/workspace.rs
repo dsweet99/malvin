@@ -53,20 +53,12 @@ where
     std::fs::create_dir_all(&home).expect("mkdir home");
     let work = root.path().join("work");
     std::fs::create_dir_all(&work).expect("mkdir work");
-    let old_home = std::env::var_os("HOME");
-    let old_home_config_mutation = std::env::var_os(malvin::MALVIN_TEST_ALLOW_HOME_CONFIG_MUTATION);
-    #[allow(unsafe_code)]
-    unsafe {
-        std::env::set_var("HOME", &home);
-        std::env::set_var(malvin::MALVIN_TEST_ALLOW_HOME_CONFIG_MUTATION, "1");
-    }
-    seed_fast_integration_malvin_config();
-    f(&work, &home);
-    restore_env_var("HOME", old_home);
-    restore_env_var(
+    let _env = super::saved_env_vars::SavedEnvVars::capture(&[
+        "HOME",
         malvin::MALVIN_TEST_ALLOW_HOME_CONFIG_MUTATION,
-        old_home_config_mutation,
-    );
+    ]);
+    activate_test_home(&home);
+    f(&work, &home);
 }
 
 pub fn activate_test_home(home: &Path) {
@@ -80,16 +72,6 @@ pub fn activate_test_home(home: &Path) {
 
 pub fn seed_fast_integration_malvin_config() {
     seed_malvin_config("mem_limit_gb = 4\n");
-}
-
-fn restore_env_var(key: &str, value: Option<std::ffi::OsString>) {
-    #[allow(unsafe_code)]
-    unsafe {
-        match value {
-            Some(v) => std::env::set_var(key, v),
-            None => std::env::remove_var(key),
-        }
-    }
 }
 
 pub fn test_home_workspace() -> (tempfile::TempDir, std::path::PathBuf, std::path::PathBuf) {

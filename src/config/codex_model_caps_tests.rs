@@ -11,7 +11,10 @@ fn row(id: &str, efforts: &[&str]) -> Value {
 fn caps() -> Vec<CodexModelCaps> {
     [
         row("gpt-6-luna", &["low", "medium", "high", "xhigh", "max"]),
-        row("gpt-6-sol", &["low", "medium", "high", "xhigh", "max", "ultra"]),
+        row(
+            "gpt-6-sol",
+            &["low", "medium", "high", "xhigh", "max", "ultra"],
+        ),
         serde_json::json!({ "id": "bare" }),
     ]
     .iter()
@@ -23,8 +26,13 @@ fn caps() -> Vec<CodexModelCaps> {
 fn a_model_rejects_levels_its_catalog_row_does_not_list() {
     let caps = caps();
     let luna = find_codex_model(&caps, "gpt-6-luna").expect("luna");
-    let err = luna.check_thinking(ThinkingLevel::Ultra).expect_err("luna lacks ultra");
-    assert!(err.contains("low|medium|high|xhigh|max") && err.contains("`ultra`"), "{err}");
+    let err = luna
+        .check_thinking(ThinkingLevel::Ultra)
+        .expect_err("luna lacks ultra");
+    assert!(
+        err.contains("low|medium|high|xhigh|max") && err.contains("`ultra`"),
+        "{err}"
+    );
     assert!(luna.check_thinking(ThinkingLevel::Max).is_ok());
     let sol = find_codex_model(&caps, "gpt-6-sol").expect("sol");
     assert!(sol.check_thinking(ThinkingLevel::Ultra).is_ok());
@@ -52,7 +60,10 @@ fn family_names_resolve_to_the_first_variant_and_exact_ids_win() {
     assert_eq!(resolve_codex_family("gpt-6", &ids), Some("gpt-6"));
     assert_eq!(resolve_codex_family("gpt-6", &ids[..2]), Some("gpt-6-luna"));
     assert_eq!(resolve_codex_family("gpt-7", &ids), None);
-    assert_eq!(find_codex_model(&caps(), "gpt-6").map(|m| m.id.as_str()), Some("gpt-6-luna"));
+    assert_eq!(
+        find_codex_model(&caps(), "gpt-6").map(|m| m.id.as_str()),
+        Some("gpt-6-luna")
+    );
 }
 
 #[test]

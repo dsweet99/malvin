@@ -123,9 +123,11 @@ fn termimad_text_lines_keep_dim_across_inner_resets() {
 #[test]
 #[allow(unsafe_code)]
 fn acp_tee_markdown_tee_path_omits_wall_clock_prefix_on_live_display() {
+    let _env_lock = crate::test_support::test_utils::test_env_lock();
     use crate::ansi_strip::strip_ansi_escapes;
 
-    let prev_no_color = std::env::var_os("NO_COLOR");
+    let _saved_prev_no_color =
+        crate::test_support::test_utils::SavedEnvVars::capture(&["NO_COLOR"]);
     unsafe {
         std::env::remove_var("NO_COLOR");
     }
@@ -154,12 +156,6 @@ fn acp_tee_markdown_tee_path_omits_wall_clock_prefix_on_live_display() {
         dim_payload: false,
     });
     super::set_stdout_log_path(None);
-    unsafe {
-        match prev_no_color {
-            Some(v) => std::env::set_var("NO_COLOR", v),
-            None => std::env::remove_var("NO_COLOR"),
-        }
-    }
     let log_text = std::fs::read_to_string(path).unwrap();
     let prefix_ctx = AcpTeeLineFmt {
         ts,

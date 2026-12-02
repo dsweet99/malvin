@@ -87,7 +87,7 @@ fn note_active_sandbox_session_cleared_after_end() {
 #[allow(unsafe_code)]
 async fn tokio_sandbox_command_keeps_group_isolation_and_herdr_stripping() {
     let _env_guard = crate::test_support::test_utils::test_env_lock();
-    let prior = std::env::var_os("HERDR_PANE_ID");
+    let _env = crate::test_support::test_utils::SavedEnvVars::capture(&["HERDR_PANE_ID"]);
     unsafe {
         std::env::set_var("HERDR_PANE_ID", "p1");
     }
@@ -97,12 +97,6 @@ async fn tokio_sandbox_command_keeps_group_isolation_and_herdr_stripping() {
         "echo \"$$ $(ps -o pgid= -p $$) [${HERDR_PANE_ID-unset}]\"",
     ]);
     let out = cmd.output().await;
-    unsafe {
-        match prior {
-            Some(v) => std::env::set_var("HERDR_PANE_ID", v),
-            None => std::env::remove_var("HERDR_PANE_ID"),
-        }
-    }
     let text = String::from_utf8(out.expect("run").stdout).expect("utf8");
     let mut fields = text.split_whitespace();
     let pid = fields.next().expect("pid");

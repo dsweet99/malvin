@@ -8,20 +8,13 @@ pub fn test_no_real_agent_enabled() -> bool {
     crate::env_flag::env_flag(MALVIN_TEST_NO_REAL_AGENT_ENV)
 }
 
-pub(crate) fn has_api_key() -> bool {
-    for key in ["CURSOR_AGENT_API_KEY", "CURSOR_API_KEY", "AGENT_API_KEY"] {
-        if env_key_nonempty(key) {
-            return true;
-        }
-    }
-    false
+pub(crate) fn credential_value(value: &str) -> Option<&str> {
+    let trimmed = value.trim_matches(|c: char| c.is_whitespace() || c == '\u{feff}');
+    (!trimmed.is_empty()).then_some(trimmed)
 }
 
-#[must_use]
 pub(crate) fn env_key_nonempty(key: &str) -> bool {
-    std::env::var(key)
-        .ok()
-        .is_some_and(|v| !v.trim().trim_start_matches('\u{feff}').is_empty())
+    std::env::var(key).is_ok_and(|value| credential_value(&value).is_some())
 }
 
 pub(crate) fn resolve_acp_session_cwd(cwd: &Path) -> Result<PathBuf, AgentError> {
@@ -77,7 +70,7 @@ mod agent_helpers_tests {
         }
         {
             let _ = test_no_real_agent_enabled();
-            let _ = has_api_key();
+            assert_eq!(credential_value(" \u{feff} "), None);
             let _ = env_key_nonempty("CURSOR_API_KEY");
         }
     }

@@ -59,7 +59,10 @@ fn replacement_preserves_timing(closed: bool) {
     );
     absorb(&mut last.lock().unwrap(), &mut totals);
     assert_eq!(totals.counters.llm_wait, Duration::from_millis(140));
-    assert_eq!(totals.counters.tool_walls.total(), Duration::from_millis(25));
+    assert_eq!(
+        totals.counters.tool_walls.total(),
+        Duration::from_millis(25)
+    );
     finalize_run_timing_json_only(tmp.path(), &last).unwrap();
     let json: serde_json::Value = serde_json::from_slice(
         &std::fs::read(tmp.path().join(crate::run_timing::RUN_TIMING_JSON_FILE)).unwrap(),

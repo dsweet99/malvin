@@ -18,19 +18,16 @@ where
     let root = tempfile::tempdir().expect("tempdir");
     let home = root.path().join("home");
     std::fs::create_dir_all(&home).expect("mkdir home");
-    let old_home = std::env::var_os("HOME");
+    static HOME_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _lock = HOME_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _env = common::saved_env_vars::SavedEnvVars::capture(&["HOME"]);
     #[allow(unsafe_code)]
     unsafe {
         std::env::set_var("HOME", &home);
     }
     f();
-    #[allow(unsafe_code)]
-    unsafe {
-        match old_home {
-            Some(h) => std::env::set_var("HOME", h),
-            None => std::env::remove_var("HOME"),
-        }
-    }
 }
 
 #[cfg(unix)]

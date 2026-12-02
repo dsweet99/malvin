@@ -1,7 +1,5 @@
 use std::path::Path;
 
-#[cfg(test)]
-use crate::cli::format_workspace_gate_failure;
 use malvin::artifacts::{RunArtifacts, SessionDotfileBackups};
 use malvin::nested_budget_scopes::BudgetScopeLayer;
 
@@ -47,6 +45,7 @@ pub(crate) fn run_router_workspace_gates(
     session_dotfile_backups: &SessionDotfileBackups,
     restore_malvin_checks: bool,
 ) -> Result<(), GateRunError> {
+    malvin::gate_loop_session::set_quality_gates_just_ran(false);
     let work_dir = artifacts.work_dir.as_path();
     restore_session_dotfiles_for_gates(work_dir, session_dotfile_backups, restore_malvin_checks)?;
     malvin::session_dotfile_backup::repair_invalid_malvin_home_config_on_disk()?;
@@ -75,26 +74,4 @@ pub(crate) fn prefer_gate_outcome_over_post_gate_cleanup(
 ) -> Result<(), GateRunError> {
     gate_result?;
     Ok(restore_result?)
-}
-
-#[cfg(test)]
-pub(crate) fn post_router_session_gates(
-    command: &str,
-    artifacts: &RunArtifacts,
-    session_dotfile_backups: &SessionDotfileBackups,
-    restore_malvin_checks: bool,
-) -> Result<(), String> {
-    if run_router_workspace_gates(artifacts, session_dotfile_backups, restore_malvin_checks).is_ok()
-    {
-        return Ok(());
-    }
-    let review_path = artifacts.artifact_review_md();
-    if let Some(parent) = review_path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    }
-    std::fs::write(review_path, b"Checks do not pass\n").map_err(|e| e.to_string())?;
-    Err(format_workspace_gate_failure(
-        command,
-        "workspace quality gates did not pass after the router session",
-    ))
 }

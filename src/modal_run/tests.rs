@@ -190,7 +190,7 @@ fn forwarded_env_keeps_only_set_provider_credentials() {
     let env = forwarded_env(|k| match k {
         "OPENAI_API_KEY" => Some("sk".to_string()),
         "ANTHROPIC_OAUTH_TOKEN" => Some("oauth-token".to_string()),
-        "CURSOR_API_KEY" => Some("  ".to_string()),
+        "CURSOR_API_KEY" => Some(" \u{feff} ".to_string()),
         "PATH" => Some("/bin".to_string()),
         _ => None,
     });
@@ -333,7 +333,7 @@ fn preflight_checks_each_backend_credential() {
     let tmp = tempfile::tempdir().unwrap();
     let home = tmp.path();
     std::fs::write(home.join(".modal.toml"), "").unwrap();
-    crate::agent_process::with_env("OPENAI_API_KEY", None, || {
+    crate::agent_process::with_env("OPENAI_API_KEY", Some(" \u{feff} "), || {
         let err = preflight("codex:gpt-5", home).unwrap_err();
         assert!(
             err.contains("OPENAI_API_KEY") && err.contains(".codex/auth.json"),

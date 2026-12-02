@@ -35,35 +35,11 @@ pub(super) fn bug_set_progress_env(period_ms: u64, count: u64) {
     }
 }
 
-pub(super) fn bug_clear_progress_env() {
-    unsafe {
-        std::env::remove_var("MOCK_BRIDGE_PROGRESS_MS");
-        std::env::remove_var("MOCK_BRIDGE_PROGRESS_COUNT");
-    }
-}
-
 pub(super) fn bug_set_tool_turn_env(period_ms: u64, pulses: u64) {
     unsafe {
         std::env::set_var("MOCK_BRIDGE_TOOL_PERIOD_MS", period_ms.to_string());
         std::env::set_var("MOCK_BRIDGE_TOOL_PULSES", pulses.to_string());
     }
-}
-
-pub(super) fn bug_clear_tool_turn_env() {
-    unsafe {
-        std::env::remove_var("MOCK_BRIDGE_TOOL_PERIOD_MS");
-        std::env::remove_var("MOCK_BRIDGE_TOOL_PULSES");
-    }
-}
-
-pub(super) fn bug_clear_env() {
-    unsafe {
-        std::env::remove_var("MALVIN_CURSOR_SDK_BRIDGE");
-        std::env::remove_var("MALVIN_SDK_DRAIN_IDLE_TIMEOUT_MS");
-        std::env::remove_var("MOCK_BRIDGE_HANG_CREATE");
-    }
-    bug_clear_progress_env();
-    bug_clear_tool_turn_env();
 }
 
 pub(super) fn bug_set_drain_idle_timeout_ms(ms: u64) {
@@ -87,12 +63,25 @@ pub(super) fn bug_client(run_dir: &std::path::Path, retries: u32) -> CursorSdkCl
     client
 }
 
-pub(super) fn bug_prepare() -> tempfile::TempDir {
-    crate::test_support::test_utils::enable_test_fast_teardown();
+pub(super) fn bug_prepare() -> (
+    tempfile::TempDir,
+    crate::test_support::test_utils::SavedEnvVars,
+) {
+    let saved = crate::test_support::test_utils::SavedEnvVars::capture(&[
+        "MALVIN_CURSOR_SDK_BRIDGE",
+        "CURSOR_API_KEY",
+        crate::agent_process::MALVIN_TEST_NO_REAL_AGENT_ENV,
+        "MALVIN_SDK_DRAIN_IDLE_TIMEOUT_MS",
+        "MOCK_BRIDGE_HANG_CREATE",
+        "MOCK_BRIDGE_PROGRESS_MS",
+        "MOCK_BRIDGE_PROGRESS_COUNT",
+        "MOCK_BRIDGE_TOOL_PERIOD_MS",
+        "MOCK_BRIDGE_TOOL_PULSES",
+    ]);
     bug_install_env(&bug_bridge_js());
     let tmp = tempfile::tempdir().expect("tmp");
     crate::agent_process::malvin_sandbox::clear_active_sandbox_session();
-    tmp
+    (tmp, saved)
 }
 
 pub(super) fn assert_err_has(err: &crate::agent_process::AgentError, needles: &[&str]) {
@@ -151,10 +140,8 @@ fn kiss_cov_sdk_bug_helpers() {
     let _ = bug_mock_io_forced;
     let _ = bug_install_env;
     let _ = bug_point_bridge_at_missing;
-    let _ = bug_clear_env;
     let _ = bug_set_drain_idle_timeout_ms;
     let _ = bug_set_progress_env;
-    let _ = bug_clear_progress_env;
     let _ = bug_bridge_js;
     let _ = bug_client;
     let _ = bug_prepare;

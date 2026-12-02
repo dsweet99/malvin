@@ -42,7 +42,11 @@ pub(crate) fn notify_completed_direct_messages(text: &str) {
         if message.body.is_empty() && attachment.is_none() {
             continue;
         }
-        deliver(&template, &message.body, attachment.as_deref().unwrap_or(""));
+        deliver(
+            &template,
+            &message.body,
+            attachment.as_deref().unwrap_or(""),
+        );
     }
 }
 

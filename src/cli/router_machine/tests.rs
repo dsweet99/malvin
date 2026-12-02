@@ -106,10 +106,7 @@ fn effect_failures_close_the_session_and_preserve_gate_failure() {
     assert_eq!(failed_prompt.effect, Some(Effect::CloseSession));
     assert!(matches!(
         failed_prompt.next,
-        RouterState::Closing {
-            next: None,
-            outcome: RunOutcome::AgentFailed,
-        }
+        RouterState::ClosingThenFinish(RunOutcome::AgentFailed)
     ));
 
     let failed_summary = transition(
@@ -141,22 +138,25 @@ fn every_effect_boundary_has_a_failure_transition() {
     for state in states {
         let failure = transition(state, RouterEvent::EffectFailed).expect("failure transition");
         assert_eq!(failure.effect, Some(Effect::CloseSession));
-        assert!(matches!(
-            failure.next,
-            RouterState::Closing { next: None, .. }
-        ));
+        assert!(matches!(failure.next, RouterState::ClosingThenFinish(_)));
     }
 
     let close_failure = transition(
-        RouterState::Closing {
-            next: None,
-            outcome: RunOutcome::Succeeded,
-        },
+        RouterState::ClosingThenFinish(RunOutcome::Succeeded),
         RouterEvent::EffectFailed,
     )
     .expect("close failure transition");
     assert_eq!(
         close_failure.next,
+        RouterState::Finished(RunOutcome::AgentFailed)
+    );
+    let retry_close_failure = transition(
+        RouterState::ClosingThenStart(Iteration::new(1, 2).expect("valid")),
+        RouterEvent::EffectFailed,
+    )
+    .expect("retry close failure transition");
+    assert_eq!(
+        retry_close_failure.next,
         RouterState::Finished(RunOutcome::AgentFailed)
     );
 }
@@ -276,7 +276,9 @@ fn explore(state: RouterState, summaries: usize) {
         ],
         RouterState::AwaitingGates(_) => &[RouterEvent::GatesPassed, RouterEvent::GatesFailed],
         RouterState::Summarizing { .. } => &[RouterEvent::SummarySent],
-        RouterState::Closing { .. } => &[RouterEvent::SessionClosed],
+        RouterState::ClosingThenStart(_) | RouterState::ClosingThenFinish(_) => {
+            &[RouterEvent::SessionClosed]
+        }
         RouterState::Finished(_) => {
             assert_eq!(summaries, 1, "normal paths summarize exactly once");
             return;
@@ -294,10 +296,7 @@ fn explore(state: RouterState, summaries: usize) {
             ));
         }
         if let (
-            RouterState::Closing {
-                next: Some(planned),
-                ..
-            },
+            RouterState::ClosingThenStart(planned),
             RouterEvent::SessionClosed,
             RouterState::Starting(next),
         ) = (&state, event, &step.next)

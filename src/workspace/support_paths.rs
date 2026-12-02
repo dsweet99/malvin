@@ -164,15 +164,9 @@ mod env_path_tests {
             },
         );
 
-        let got = unsafe {
-            std::env::set_var("PATH", &combined);
-            let out = lookup_bin_on_path(probe_name);
-            match &old_path {
-                Some(v) => std::env::set_var("PATH", v),
-                None => std::env::remove_var("PATH"),
-            }
-            out
-        };
+        let _env = crate::test_support::test_utils::SavedEnvVars::capture(&["PATH"]);
+        unsafe { std::env::set_var("PATH", &combined) };
+        let got = lookup_bin_on_path(probe_name);
 
         assert_eq!(got, Some(executable));
     }
@@ -199,7 +193,9 @@ mod invocation_tests {
         use crate::test_support::test_utils::test_env_lock;
 
         let _lock = test_env_lock();
-        let prior = std::env::var_os("MALVIN_ACP_RPC_TIMEOUT_SECS");
+        let _saved_prior = crate::test_support::test_utils::SavedEnvVars::capture(&[
+            "MALVIN_ACP_RPC_TIMEOUT_SECS",
+        ]);
         #[allow(unsafe_code)]
         unsafe {
             std::env::set_var("MALVIN_ACP_RPC_TIMEOUT_SECS", "0");
@@ -223,13 +219,6 @@ mod invocation_tests {
             std::env::set_var("MALVIN_ACP_RPC_TIMEOUT_SECS", "42");
         }
         assert_eq!(acp_rpc_timeout_secs_from_env(), 42);
-        #[allow(unsafe_code)]
-        unsafe {
-            match prior {
-                Some(v) => std::env::set_var("MALVIN_ACP_RPC_TIMEOUT_SECS", v),
-                None => std::env::remove_var("MALVIN_ACP_RPC_TIMEOUT_SECS"),
-            }
-        }
     }
 }
 
@@ -290,6 +279,7 @@ mod env_override_tests {
     fn file_override_unset_empty_missing_and_present() {
         let _g = test_env_lock();
         let key = "MALVIN_TEST_FILE_OVERRIDE_KEY";
+        let _env = crate::test_support::test_utils::SavedEnvVars::capture(&[key]);
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("f");
         std::fs::write(&file, "x").unwrap();

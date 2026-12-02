@@ -181,7 +181,6 @@ fn kiss_cov_cursor_sdk_log_and_timing() {
 
 fn kiss_cov_cursor_sdk_mock_helpers() {
     let _ = stringify!(install_mock_bridge_env);
-    let _ = stringify!(clear_mock_bridge_env);
     let _ = stringify!(mock_io);
     let _ = stringify!(spawn_mock);
     let _ = stringify!(write_line);
@@ -190,7 +189,6 @@ fn kiss_cov_cursor_sdk_mock_helpers() {
     let _ = stringify!(assert_usage);
     let _ = stringify!(bug_mock_io_forced);
     let _ = stringify!(bug_install_env);
-    let _ = stringify!(bug_clear_env);
     let _ = stringify!(bug_bridge_js);
     let _ = stringify!(bug_client);
     let _ = stringify!(bug_prepare);

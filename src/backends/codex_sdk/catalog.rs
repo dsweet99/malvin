@@ -164,7 +164,10 @@ mod tests {
         assert_eq!(all.models[0].0, "a");
         assert_eq!(all.models[1].0, "b");
         assert_eq!(all.caps.len(), 2);
-        assert_eq!(all.caps[1].thinking, [crate::config::thinking_level::ThinkingLevel::Low]);
+        assert_eq!(
+            all.caps[1].thinking,
+            [crate::config::thinking_level::ThinkingLevel::Low]
+        );
         assert!(String::from_utf8_lossy(&stdin).contains("includeHidden"));
     }
 

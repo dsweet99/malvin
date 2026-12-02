@@ -143,7 +143,11 @@ fn armed_emit_prints_timing_and_cost_outside_dm_mode() {
     set_stdout_mode(dm_markdown);
     let text = capture_emit(true);
     let second = capture_emit(false);
-    assert_eq!(stdout_mode(), dm_markdown, "footnotes must restore the DM mode");
+    assert_eq!(
+        stdout_mode(),
+        dm_markdown,
+        "footnotes must restore the DM mode"
+    );
     set_stdout_mode(StdoutMode::Silent);
     let suppressed = capture_emit(true);
     set_stdout_mode(dm_markdown);

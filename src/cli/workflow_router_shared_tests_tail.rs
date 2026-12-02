@@ -49,18 +49,6 @@ macro_rules! router_workflow_context_without_gates {
 }
 
 #[macro_export]
-macro_rules! write_checks_do_not_pass_for_artifacts {
-    ($artifacts:expr) => {{
-        let path = $artifacts.artifact_review_md();
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).expect("review parent");
-        }
-        std::fs::write(path, b"Checks do not pass\n").expect("review marker");
-        Ok::<(), String>(())
-    }};
-}
-
-#[macro_export]
 macro_rules! gate_iteration_context {
     ($base:expr, $artifacts:expr, $path:expr, $iteration:expr) => {{
         let mut ctx = $base.clone();

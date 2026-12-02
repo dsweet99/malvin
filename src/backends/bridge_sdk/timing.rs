@@ -43,7 +43,12 @@ mod tests {
         record_sdk_usage(Some(&t), &usage);
         let (tokens_in, tokens_out, cache_read, cache_write) = {
             let g = t.lock().unwrap();
-            (g.counters.tokens_in, g.counters.tokens_out, g.counters.cache_read, g.counters.cache_write)
+            (
+                g.counters.tokens_in,
+                g.counters.tokens_out,
+                g.counters.cache_read,
+                g.counters.cache_write,
+            )
         };
         assert_eq!(tokens_in, Some(13));
         assert_eq!(tokens_out, Some(3));

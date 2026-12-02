@@ -10,7 +10,12 @@ fn drop_folds_open_timing_into_the_process_ledger() {
     timing.lock().expect("lock").counters.tokens_out = Some(9);
     drop(client);
     assert_eq!(
-        timing.lock().expect("lock").ledger_cursor.counters.tokens_out,
+        timing
+            .lock()
+            .expect("lock")
+            .ledger_cursor
+            .counters
+            .tokens_out,
         Some(9)
     );
 }

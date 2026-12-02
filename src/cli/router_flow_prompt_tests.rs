@@ -245,6 +245,7 @@ fn build_router_prompts_use_canonical_templates() {
     let store = prepare_router_prompt_store().expect("store");
     let header = build_router_header_prompt(
         crate::cli::router_flow::router_flow_prompt::RouterHeaderPromptInput {
+            iteration: None,
             store: &store,
             artifacts: &artifacts,
             model: DEFAULT_CLI_MODEL,

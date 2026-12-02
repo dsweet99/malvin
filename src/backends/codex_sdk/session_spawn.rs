@@ -86,28 +86,18 @@ mod unix_tests {
         )
     }
 
-    fn restore_codex_env(prior: Option<std::ffi::OsString>) {
-        unsafe {
-            match prior {
-                Some(v) => std::env::set_var("MALVIN_CODEX", v),
-                None => std::env::remove_var("MALVIN_CODEX"),
-            }
-        }
-    }
-
     #[test]
     fn kiss_cov_codex_spawn_unix() {
         let _lock = crate::test_support::test_utils::test_env_lock();
         let tmp = tempfile::tempdir().unwrap();
         assert!(write_codex_mock_bin(tmp.path()).is_file());
-        restore_codex_env(None);
     }
 
     #[tokio::test]
     async fn test_codex_mock_session_protocol() {
         let _lock = crate::test_support::test_utils::test_env_lock();
         let tmp = tempfile::tempdir().unwrap();
-        let prior = std::env::var_os("MALVIN_CODEX");
+        let _env = crate::test_support::test_utils::SavedEnvVars::capture(&["MALVIN_CODEX"]);
         unsafe {
             std::env::set_var("MALVIN_CODEX", write_codex_mock_bin(tmp.path()));
         }
@@ -123,15 +113,17 @@ mod unix_tests {
             Some("hello")
         );
         client.end_coder_session().await.unwrap();
-        restore_codex_env(prior);
     }
 
     #[tokio::test]
     async fn hung_codex_turn_times_out() {
         let _lock = crate::test_support::test_utils::test_env_lock();
         let tmp = tempfile::tempdir().unwrap();
-        let prior = std::env::var_os("MALVIN_CODEX");
-        let prior_idle = std::env::var_os("MALVIN_SDK_DRAIN_IDLE_TIMEOUT_MS");
+        let _env = crate::test_support::test_utils::SavedEnvVars::capture(&[
+            "MALVIN_CODEX",
+            "MALVIN_CODEX_HANG",
+            "MALVIN_SDK_DRAIN_IDLE_TIMEOUT_MS",
+        ]);
         unsafe {
             std::env::set_var("MALVIN_CODEX", write_codex_mock_bin(tmp.path()));
             std::env::set_var("MALVIN_CODEX_HANG", "1");
@@ -150,21 +142,16 @@ mod unix_tests {
             err.message
         );
         let _ = client.end_coder_session().await;
-        unsafe {
-            std::env::remove_var("MALVIN_CODEX_HANG");
-            match prior_idle {
-                Some(v) => std::env::set_var("MALVIN_SDK_DRAIN_IDLE_TIMEOUT_MS", v),
-                None => std::env::remove_var("MALVIN_SDK_DRAIN_IDLE_TIMEOUT_MS"),
-            }
-        }
-        restore_codex_env(prior);
     }
 
     #[tokio::test]
     async fn failed_codex_turn_is_an_error() {
         let _lock = crate::test_support::test_utils::test_env_lock();
         let tmp = tempfile::tempdir().unwrap();
-        let prior = std::env::var_os("MALVIN_CODEX");
+        let _env = crate::test_support::test_utils::SavedEnvVars::capture(&[
+            "MALVIN_CODEX",
+            "MALVIN_CODEX_FAIL_TURN",
+        ]);
         unsafe {
             std::env::set_var("MALVIN_CODEX", write_codex_mock_bin(tmp.path()));
             std::env::set_var("MALVIN_CODEX_FAIL_TURN", "1");
@@ -178,9 +165,5 @@ mod unix_tests {
             .expect_err("failed turn");
         assert!(err.message.contains("auth"), "unexpected: {}", err.message);
         let _ = client.end_coder_session().await;
-        unsafe {
-            std::env::remove_var("MALVIN_CODEX_FAIL_TURN");
-        }
-        restore_codex_env(prior);
     }
 }

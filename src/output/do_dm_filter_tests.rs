@@ -112,13 +112,14 @@ fn accepts_markers_with_surrounding_whitespace_and_streaming_leading_whitespace_
 #[test]
 #[allow(unsafe_code)]
 fn markdown_dm_renders_termimad_on_stdout() {
+    let _env_lock = crate::test_support::test_utils::test_env_lock();
     let _stdout = crate::output::STDOUT_LOG_TEST_LOCK
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     let _dm = crate::output::DO_DM_TEST_LOCK
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let prev = std::env::var_os("NO_COLOR");
+    let _saved_prev = crate::test_support::test_utils::SavedEnvVars::capture(&["NO_COLOR"]);
     unsafe {
         std::env::remove_var("NO_COLOR");
     }
@@ -132,12 +133,6 @@ fn markdown_dm_renders_termimad_on_stdout() {
     let out = take_captured_stdout();
     set_do_dm_stdout_mode(false);
     reset_do_dm_filter();
-    unsafe {
-        match prev {
-            Some(v) => std::env::set_var("NO_COLOR", v),
-            None => std::env::remove_var("NO_COLOR"),
-        }
-    }
     let shown = crate::ansi_strip::strip_ansi_escapes(&out);
     assert!(shown.contains("Hello"), "{shown}");
     assert!(

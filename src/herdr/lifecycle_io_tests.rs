@@ -73,7 +73,7 @@ fn working_pulse_retries_after_a_dropped_reply() {
     drop(rx);
     let _ = std::fs::remove_file(&sock);
     let Some(listener) = bind_test_socket_or_skip(&sock) else {
-        restore_test_herdr_env(old);
+        drop(old);
         reset_session_for_test();
         return;
     };
@@ -97,7 +97,7 @@ fn working_pulse_retries_after_a_dropped_reply() {
     let log = std::fs::read_to_string(run_dir.join("herdr.log")).unwrap_or_default();
     assert!(!log.contains("working failed"), "{log}");
     notify_run_end();
-    restore_test_herdr_env(old);
+    drop(old);
     reset_session_for_test();
 }
 
@@ -142,7 +142,7 @@ fn startup_working_report_retries_after_a_dropped_reply() {
     let log = std::fs::read_to_string(run_dir.join("herdr.log")).unwrap_or_default();
     assert!(!log.contains("working failed"), "{log}");
     notify_run_end();
-    restore_test_herdr_env(old);
+    drop(old);
     reset_session_for_test();
 }
 
@@ -215,6 +215,6 @@ fn failed_teardown_retains_binding_for_retry_then_clears() {
     let run_dir = dir.path().join("retry_run");
     std::fs::create_dir_all(&run_dir).expect("mkdir");
     let _ = retry_teardown_after_socket_loss(&sock, &run_dir);
-    restore_test_herdr_env(old);
+    drop(old);
     reset_session_for_test();
 }

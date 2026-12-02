@@ -48,7 +48,10 @@ pub(crate) fn pi_params(raw: &[(String, String)]) -> Result<Vec<ModelParam>, Str
         .collect()
 }
 
-pub(crate) fn codex_params(slug: &str, raw: &[(String, String)]) -> Result<Vec<ModelParam>, String> {
+pub(crate) fn codex_params(
+    slug: &str,
+    raw: &[(String, String)],
+) -> Result<Vec<ModelParam>, String> {
     raw.iter()
         .map(|(id, value)| match id.as_str() {
             THINKING => codex_thinking(slug, value).map(ModelParam::Thinking),
@@ -61,7 +64,10 @@ pub(crate) fn codex_params(slug: &str, raw: &[(String, String)]) -> Result<Vec<M
         .collect()
 }
 
-pub(crate) fn claude_params(slug: &str, raw: &[(String, String)]) -> Result<Vec<ModelParam>, String> {
+pub(crate) fn claude_params(
+    slug: &str,
+    raw: &[(String, String)],
+) -> Result<Vec<ModelParam>, String> {
     raw.iter()
         .map(|(id, value)| match id.as_str() {
             EFFORT => claude_effort(slug, value).map(ModelParam::Effort),
@@ -84,9 +90,8 @@ fn codex_thinking(slug: &str, value: &str) -> Result<ThinkingLevel, String> {
 fn claude_effort(slug: &str, value: &str) -> Result<ThinkingLevel, String> {
     let level = parse_level(EFFORT, &ThinkingLevel::CLAUDE_EFFORT, value)?;
     let caps = cached_claude_model_caps();
-    find_claude_model(&caps, slug).map_or(Ok(level), |model| {
-        model.check_effort(level).map(|()| level)
-    })
+    find_claude_model(&caps, slug)
+        .map_or(Ok(level), |model| model.check_effort(level).map(|()| level))
 }
 
 fn claude_fast(slug: &str, value: &str) -> Result<bool, String> {
@@ -99,7 +104,11 @@ fn claude_fast(slug: &str, value: &str) -> Result<bool, String> {
     find_claude_model(&caps, slug).map_or(Ok(fast), |model| model.check_fast(fast).map(|()| fast))
 }
 
-fn parse_level(label: &str, allowed: &[ThinkingLevel], value: &str) -> Result<ThinkingLevel, String> {
+fn parse_level(
+    label: &str,
+    allowed: &[ThinkingLevel],
+    value: &str,
+) -> Result<ThinkingLevel, String> {
     ThinkingLevel::parse(value)
         .filter(|level| allowed.contains(level))
         .ok_or_else(|| {

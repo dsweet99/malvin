@@ -175,6 +175,7 @@ mod router_header_embed_tests {
             "header must expand all placeholders"
         );
         let header_turn = build_router_header_prompt(RouterHeaderPromptInput {
+            iteration: None,
             store: &store,
             artifacts: &artifacts,
             model: DEFAULT_CLI_MODEL,

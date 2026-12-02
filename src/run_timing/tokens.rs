@@ -114,7 +114,10 @@ pub fn tokens_stats(r: &RunTiming) -> serde_json::Value {
     let mut obj = serde_json::Map::new();
     obj.insert("steps".into(), serde_json::json!(r.counters.steps));
     obj.insert("tokens_in".into(), optional_u64_json(r.counters.tokens_in));
-    obj.insert("tokens_out".into(), optional_u64_json(r.counters.tokens_out));
+    obj.insert(
+        "tokens_out".into(),
+        optional_u64_json(r.counters.tokens_out),
+    );
     insert_optional_token_count(&mut obj, "cache_read", r.counters.cache_read);
     insert_optional_token_count(&mut obj, "cache_write", r.counters.cache_write);
     insert_optional_token_count(&mut obj, "reasoning", r.counters.reasoning);

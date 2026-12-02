@@ -48,7 +48,7 @@ fn a_guard_restores_the_whole_previous_mode_including_markdown() {
 
 #[test]
 fn each_mode_shows_exactly_its_output_kinds() {
-    use super::OutputKind::{DmBody, Display, Footnote, Heartbeat};
+    use super::OutputKind::{Display, DmBody, Footnote, Heartbeat};
     let dm = StdoutMode::DmOnly { markdown: false };
     for kind in [Display, Heartbeat, DmBody, Footnote] {
         assert!(StdoutMode::Normal.shows(kind), "{kind:?}");

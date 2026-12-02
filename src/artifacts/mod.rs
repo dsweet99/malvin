@@ -95,6 +95,29 @@ impl RunArtifacts {
     }
 }
 
+fn gate_result_path(artifacts: &RunArtifacts, iteration: usize) -> PathBuf {
+    artifacts
+        .run_dir
+        .join("_run")
+        .join(format!("gates_{iteration}.json"))
+}
+
+pub fn record_gate_result(
+    artifacts: &RunArtifacts,
+    iteration: usize,
+    passed: bool,
+) -> std::io::Result<()> {
+    std::fs::write(gate_result_path(artifacts, iteration), passed.to_string())
+}
+
+#[must_use]
+pub fn gate_result(artifacts: &RunArtifacts, iteration: usize) -> Option<bool> {
+    std::fs::read_to_string(gate_result_path(artifacts, iteration))
+        .ok()?
+        .parse()
+        .ok()
+}
+
 #[must_use]
 pub fn review_requirements_json(artifacts: &RunArtifacts) -> PathBuf {
     artifacts.run_dir.join("review_requirements.json")

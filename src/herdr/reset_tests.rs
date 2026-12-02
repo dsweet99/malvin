@@ -3,7 +3,7 @@
 use super::{reset_env_to_not_working, reset_to_not_working};
 use crate::herdr::env::HerdrEnv;
 use crate::herdr::lifecycle_io_support::{
-    agent_state_of, herdr_test_env_lock, method_of, restore_test_herdr_env, with_herdr_fixture,
+    agent_state_of, herdr_test_env_lock, method_of, with_herdr_fixture,
 };
 use std::path::PathBuf;
 use std::time::Duration;
@@ -13,12 +13,12 @@ fn reset_without_herdr_env_errors() {
     let _g = herdr_test_env_lock()
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let old = [
-        std::env::var_os("MALVIN_TEST_HERDR_IO"),
-        std::env::var_os("HERDR_ENV"),
-        std::env::var_os("HERDR_SOCKET_PATH"),
-        std::env::var_os("HERDR_PANE_ID"),
-    ];
+    let old = crate::test_support::test_utils::SavedEnvVars::capture(&[
+        "MALVIN_TEST_HERDR_IO",
+        "HERDR_ENV",
+        "HERDR_SOCKET_PATH",
+        "HERDR_PANE_ID",
+    ]);
     unsafe {
         std::env::remove_var("MALVIN_TEST_HERDR_IO");
         std::env::remove_var("HERDR_ENV");
@@ -27,7 +27,7 @@ fn reset_without_herdr_env_errors() {
     }
     let err = reset_to_not_working().expect_err("missing env");
     assert!(err.contains("herdr env not set"), "{err}");
-    restore_test_herdr_env(old);
+    drop(old);
 }
 
 #[test]

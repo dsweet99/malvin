@@ -73,6 +73,7 @@ fn decide_loop_case(
         agent_loop: case.agent_loop,
         max_loops: case.max_loops,
     })
+    .decision
 }
 
 fn router_loop_artifacts(
@@ -140,6 +141,7 @@ fn gates_failure_continues_until_the_last_loop_after_done_or_router_b() {
                 matches!(mid, super::RouterLoopDecision::Continue),
                 "a failed gate with loops left must rerun ({completion:?})"
             );
+            assert_eq!(crate::artifacts::gate_result(&artifacts, 1), Some(false));
             let last = decide_loop_case(
                 &artifacts,
                 &backups,
@@ -183,6 +185,7 @@ fn gates_pass_exits_after_done_or_router_b() {
                 matches!(decision, super::RouterLoopDecision::Exit),
                 "a passing gate must not start another iteration ({completion:?})"
             );
+            assert_eq!(crate::artifacts::gate_result(&artifacts, 1), Some(true));
         }
     });
 }

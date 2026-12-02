@@ -156,19 +156,14 @@ mod tests {
     #[test]
     #[allow(unsafe_code)]
     fn stdout_shows_termimad_and_log_keeps_raw_markdown() {
-        let prev = std::env::var_os("NO_COLOR");
+        let _env_lock = crate::test_support::test_utils::test_env_lock();
+        let _saved_prev = crate::test_support::test_utils::SavedEnvVars::capture(&["NO_COLOR"]);
         unsafe {
             std::env::remove_var("NO_COLOR");
         }
         let (bold_display, bold_log) = capture_log(true, true, "Branch is **57 commits** ahead.");
         let (list_display, list_log) = capture_log(true, true, "- **Removed** the mini path.");
         print_stdout_text_with_markdown(WHO_M, "plain\n", false);
-        unsafe {
-            match prev {
-                Some(v) => std::env::set_var("NO_COLOR", v),
-                None => std::env::remove_var("NO_COLOR"),
-            }
-        }
         assert!(bold_log.contains("**57 commits**"), "{bold_log}");
         assert!(!bold_log.contains('\u{1b}'));
         assert!(list_log.contains("**Removed**"), "{list_log}");
@@ -181,17 +176,12 @@ mod tests {
     #[test]
     #[allow(unsafe_code)]
     fn fenced_rust_is_highlighted_and_log_keeps_the_source() {
-        let prev = std::env::var_os("NO_COLOR");
+        let _env_lock = crate::test_support::test_utils::test_env_lock();
+        let _saved_prev = crate::test_support::test_utils::SavedEnvVars::capture(&["NO_COLOR"]);
         unsafe {
             std::env::remove_var("NO_COLOR");
         }
         let (display, log) = capture_log(true, true, "```rust\nfn main() {}\n```");
-        unsafe {
-            match prev {
-                Some(v) => std::env::set_var("NO_COLOR", v),
-                None => std::env::remove_var("NO_COLOR"),
-            }
-        }
         assert!(log.contains("```rust"), "{log}");
         assert!(log.contains("fn main() {}"), "{log}");
         assert!(!log.contains('\u{1b}'), "{log}");

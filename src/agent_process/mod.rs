@@ -22,9 +22,7 @@ pub mod scope_health;
 pub mod scope_target;
 
 mod backend_install;
-pub use backend_install::{
-    agent_string_is_backend_not_installed, backend_not_installed_message,
-};
+pub use backend_install::{agent_string_is_backend_not_installed, backend_not_installed_message};
 mod billing;
 mod model_fallback_reason;
 pub use billing::{AccountDenial, agent_string_is_insufficient_funds};

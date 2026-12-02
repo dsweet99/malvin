@@ -51,6 +51,9 @@ fn format_retry_line_gates_failure_after_done() {
         "Finished `false`\nexit code: 1\n[stdout]\n\n[stderr]\n\n",
     )
     .expect("gate log");
+    assert!(!format_retry_line(Some(2), Some(&artifacts)).contains("quality gates"));
+    crate::artifacts::record_gate_result(&artifacts, 1, false).unwrap();
+    assert!(!format_retry_line(Some(3), Some(&artifacts)).contains("quality gates"));
     let line = format_retry_line(Some(2), Some(&artifacts));
     assert!(
         line.contains("quality gates"),
@@ -68,9 +71,6 @@ fn kiss_cov_current_state_non_unix_branch() {
         let _ = super::append_unsolved_reason;
         let _ = super::append_oom_reason;
         let _ = super::append_gates_reason;
-        let _ = super::previous_quality_gates_failed;
-        let _ = super::review_marks_checks_failed;
-        let _ = super::quality_gates_log_has_nonzero_exit;
     });
 }
 
@@ -121,12 +121,12 @@ fn append_gates_reason_after_done_session() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let artifacts = crate::artifacts::create_run_artifacts_from_text("code", Some(tmp.path()))
             .expect("artifacts");
-        std::fs::write(artifacts.artifact_review_md(), b"Checks do not pass\n").expect("review");
+        crate::artifacts::record_gate_result(&artifacts, 1, true).expect("gate result");
         let mut reasons = Vec::new();
         super::append_gates_reason(&mut reasons, &artifacts, 1);
         assert!(
-            reasons.iter().any(|r| r.contains("quality gates")),
-            "review marker must yield gates reason: {reasons:?}"
+            reasons.is_empty(),
+            "passing gates must leave no failure reason: {reasons:?}"
         );
     });
 }

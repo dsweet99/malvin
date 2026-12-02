@@ -80,37 +80,6 @@ fn refresh_models_catalog(force: bool, refresh: impl FnOnce()) {
 pub(crate) mod test_hooks {
     use super::models_cmd_parse;
 
-    pub struct EnvGuard {
-        key: &'static str,
-        prior: Option<String>,
-    }
-
-    impl EnvGuard {
-        #[allow(unsafe_code)]
-        pub fn set(key: &'static str, value: Option<&str>) -> Self {
-            let prior = std::env::var(key).ok();
-            unsafe {
-                match value {
-                    Some(v) => std::env::set_var(key, v),
-                    None => std::env::remove_var(key),
-                }
-            }
-            Self { key, prior }
-        }
-    }
-
-    impl Drop for EnvGuard {
-        #[allow(unsafe_code)]
-        fn drop(&mut self) {
-            unsafe {
-                match &self.prior {
-                    Some(v) => std::env::set_var(self.key, v),
-                    None => std::env::remove_var(self.key),
-                }
-            }
-        }
-    }
-
     pub fn trim_trailing_tip_lines(text: &str) -> String {
         models_cmd_parse::trim_trailing_tip_lines(text)
     }

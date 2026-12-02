@@ -83,22 +83,13 @@ mod tests {
         {
             let _lock = crate::test_support::test_utils::test_env_lock();
             let empty_path = tempfile::tempdir().unwrap();
-            let prior = (std::env::var_os("MALVIN_CODEX"), std::env::var_os("PATH"));
+            let _env =
+                crate::test_support::test_utils::SavedEnvVars::capture(&["MALVIN_CODEX", "PATH"]);
             unsafe {
                 std::env::set_var("MALVIN_CODEX", "");
                 std::env::set_var("PATH", empty_path.path());
             }
             let result = resolve_codex_bin();
-            unsafe {
-                match prior.0 {
-                    Some(v) => std::env::set_var("MALVIN_CODEX", v),
-                    None => std::env::remove_var("MALVIN_CODEX"),
-                }
-                match prior.1 {
-                    Some(v) => std::env::set_var("PATH", v),
-                    None => std::env::remove_var("PATH"),
-                }
-            }
             assert_eq!(result, Err(CODEX_MISSING_HINT.to_string()));
         }
         {

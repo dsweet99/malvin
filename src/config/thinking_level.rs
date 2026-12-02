@@ -132,7 +132,10 @@ mod tests {
     fn every_level_maps_onto_a_level_the_backend_accepts() {
         for level in ThinkingLevel::ALL {
             assert!(ThinkingLevel::PI.contains(&level.pi_wire()), "{level:?}");
-            assert!(ThinkingLevel::CODEX.contains(&level.codex_wire()), "{level:?}");
+            assert!(
+                ThinkingLevel::CODEX.contains(&level.codex_wire()),
+                "{level:?}"
+            );
         }
         assert_eq!(ThinkingLevel::Ultra.pi_wire(), ThinkingLevel::Max);
         assert_eq!(ThinkingLevel::High.pi_wire(), ThinkingLevel::High);

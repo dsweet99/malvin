@@ -30,17 +30,18 @@ fn stored_credential(provider: &str) -> Option<Value> {
         .map(|(_, cred)| cred.clone())
 }
 
-fn env_api_key(provider: &str) -> Option<String> {
-    provider_auth_env_keys(provider)?
-        .iter()
-        .find_map(|key| std::env::var(key).ok().filter(|v| !v.trim().is_empty()))
+fn has_env_api_key(provider: &str) -> bool {
+    provider_auth_env_keys(provider).is_some_and(|keys| {
+        keys.iter()
+            .any(|key| crate::agent_process::env_key_nonempty(key))
+    })
 }
 
 #[must_use]
 pub fn is_provider_authenticated(provider: &str) -> bool {
     provider_is_keyless_local(provider)
         || models_json_defines_provider(provider)
-        || env_api_key(provider).is_some()
+        || has_env_api_key(provider)
         || stored_credential(provider).is_some()
 }
 

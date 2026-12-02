@@ -92,8 +92,14 @@ fn attach_new_run_timing_and_finalize_json_only() {
 
 fn tool_call_wall_duration_accumulates_in_run_timing() {
     let mut r = RunTiming::default();
-    r.add_tool_call_wall(crate::run_timing::ToolKind::from_label("read"), Duration::from_millis(30));
-    r.add_tool_call_wall(crate::run_timing::ToolKind::from_label("execute"), Duration::from_millis(20));
+    r.add_tool_call_wall(
+        crate::run_timing::ToolKind::from_label("read"),
+        Duration::from_millis(30),
+    );
+    r.add_tool_call_wall(
+        crate::run_timing::ToolKind::from_label("execute"),
+        Duration::from_millis(20),
+    );
     let json = report::to_json_value(&r);
     assert_eq!(
         json.get("tool_calls_ms")
@@ -125,11 +131,26 @@ fn tool_call_wall_duration_accumulates_in_run_timing() {
 
 fn tool_call_kinds_accumulate_in_independent_buckets() {
     let mut r = RunTiming::default();
-    r.add_tool_call_wall(crate::run_timing::ToolKind::from_label("read"), Duration::from_millis(40));
-    r.add_tool_call_wall(crate::run_timing::ToolKind::from_label("search"), Duration::from_millis(25));
-    r.add_tool_call_wall(crate::run_timing::ToolKind::from_label("edit"), Duration::from_millis(10));
-    r.add_tool_call_wall(crate::run_timing::ToolKind::from_label("execute"), Duration::from_millis(15));
-    r.add_tool_call_wall(crate::run_timing::ToolKind::from_label("mystery"), Duration::from_millis(5));
+    r.add_tool_call_wall(
+        crate::run_timing::ToolKind::from_label("read"),
+        Duration::from_millis(40),
+    );
+    r.add_tool_call_wall(
+        crate::run_timing::ToolKind::from_label("search"),
+        Duration::from_millis(25),
+    );
+    r.add_tool_call_wall(
+        crate::run_timing::ToolKind::from_label("edit"),
+        Duration::from_millis(10),
+    );
+    r.add_tool_call_wall(
+        crate::run_timing::ToolKind::from_label("execute"),
+        Duration::from_millis(15),
+    );
+    r.add_tool_call_wall(
+        crate::run_timing::ToolKind::from_label("mystery"),
+        Duration::from_millis(5),
+    );
     let json = report::to_json_value(&r);
     let by_type = &json["tool_calls_by_type_ms"];
     assert_eq!(by_type["read"].as_u64(), Some(40));

@@ -1,11 +1,11 @@
 use super::client_mock_tests::{
-    clear_mock_bridge_env, install_mock_bridge_env, mock_bridge_path, mock_client, prompt_once,
+    install_mock_bridge_env, mock_bridge_path, mock_client, prompt_once,
 };
 
 #[tokio::test]
 async fn session_create_send_close_records_usage_and_closes() {
     let _guard = crate::test_support::test_utils::test_env_lock();
-    install_mock_bridge_env(&mock_bridge_path());
+    let _env = install_mock_bridge_env(&mock_bridge_path());
     let tmp = tempfile::tempdir().expect("tmp");
     let mut client = mock_client(tmp.path());
     let timing = client.attach_run_timing_for_session();
@@ -38,7 +38,6 @@ async fn session_create_send_close_records_usage_and_closes() {
         !client.has_open_coder_session(),
         "close should drop the open coder session"
     );
-    clear_mock_bridge_env();
 }
 
 #[tokio::test]
@@ -58,8 +57,8 @@ async fn streamed_usage_is_recorded_once_for_each_turn_ending() {
 }
 
 async fn assert_streamed_turn_usage(ending: &str, expected: (u64, u64), fails: bool) {
-    use super::sdk_bug_helpers::{bug_clear_env, bug_prepare, bug_set_drain_idle_timeout_ms};
-    let tmp = bug_prepare();
+    use super::sdk_bug_helpers::{bug_prepare, bug_set_drain_idle_timeout_ms};
+    let (tmp, _env) = bug_prepare();
     bug_set_drain_idle_timeout_ms(100);
     let mut client = mock_client(tmp.path());
     let timing = client.attach_run_timing_for_session();
@@ -76,5 +75,4 @@ async fn assert_streamed_turn_usage(ending: &str, expected: (u64, u64), fails: b
         assert_eq!(timing.usage_tx_count, 1, "{ending}");
     }
     client.end_coder_session().await.expect("end");
-    bug_clear_env();
 }

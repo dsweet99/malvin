@@ -152,6 +152,9 @@ async fn finish_turn(
             &mut input,
             timing,
             super::RouterExitSummarize::Run,
+            crate::cli::router_machine::RouterState::Summarizing {
+                outcome: crate::cli::router_machine::RunOutcome::Succeeded,
+            },
         )
         .await
         .expect("summarize");

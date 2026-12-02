@@ -4,6 +4,9 @@
 use std::path::Path;
 use std::sync::Mutex;
 
+#[path = "saved_env_vars.rs"]
+mod saved_env_vars;
+
 #[path = "test_utils_env.rs"]
 mod env;
 pub use env::{

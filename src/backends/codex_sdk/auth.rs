@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::agent_process::AuthError;
+use crate::local_llm::provider_metadata::OPENAI_API_KEY;
 
 use super::codex_sdk::discover::resolve_codex_bin;
 
@@ -9,13 +10,13 @@ pub fn ensure_codex_authenticated() -> Result<(), AuthError> {
     if has_codex_login() {
         return Ok(());
     }
-    Err(AuthError(
-        "Codex backend is not authenticated. Run `codex login` or set OPENAI_API_KEY. Expected login state in $CODEX_HOME/auth.json (default ~/.codex/auth.json).".into(),
-    ))
+    Err(AuthError(format!(
+        "Codex backend is not authenticated. Run `codex login` or set {OPENAI_API_KEY}. Expected login state in $CODEX_HOME/auth.json (default ~/.codex/auth.json).",
+    )))
 }
 
 fn has_codex_login() -> bool {
-    crate::agent_process::env_key_nonempty("OPENAI_API_KEY")
+    crate::agent_process::env_key_nonempty(OPENAI_API_KEY)
         || auth_file_has_login(&codex_auth_path())
 }
 

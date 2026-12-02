@@ -1,5 +1,5 @@
-use crate::config::thinking_level::ThinkingLevel;
 use super::*;
+use crate::config::thinking_level::ThinkingLevel;
 
 fn parse_cursor_and_pi() {
     let c = parse_model_id("cursor:auto").expect("cursor");
@@ -119,7 +119,10 @@ fn format_and_split_bracket_params_helpers() {
     assert_eq!(base, "claude-opus-5");
     assert_eq!(
         parsed,
-        vec![("effort".into(), "high".into()), ("fast".into(), "true".into())]
+        vec![
+            ("effort".into(), "high".into()),
+            ("fast".into(), "true".into())
+        ]
     );
     assert_eq!(split_bracket_params("bare").expect("bare").0, "bare");
     assert!(split_bracket_params("x[a=1,b]").is_err());

@@ -1,8 +1,8 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use super::policy::{AcpStepProxy, CostPolicy, TimingPhase};
 use super::cost_breakdown::CostBreakdown;
+use super::policy::{AcpStepProxy, CostPolicy, TimingPhase};
 use super::tool_kind::{ToolKind, ToolWalls};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -23,7 +23,9 @@ impl RunCounters {
             .llm_wait
             .saturating_add(now.llm_wait.saturating_sub(was.llm_wait));
         self.tool_walls.add_delta(&now.tool_walls, &was.tool_walls);
-        self.steps = self.steps.saturating_add(now.steps.saturating_sub(was.steps));
+        self.steps = self
+            .steps
+            .saturating_add(now.steps.saturating_sub(was.steps));
         add_u64_delta(&mut self.tokens_in, now.tokens_in, was.tokens_in);
         add_u64_delta(&mut self.tokens_out, now.tokens_out, was.tokens_out);
         add_u64_delta(&mut self.cache_read, now.cache_read, was.cache_read);

@@ -109,7 +109,10 @@ mod tests {
                 ..TokenCostRates::default()
             };
             guard.counters.tokens_in = Some(1_000_000);
-            (guard.ledger_cursor.counters.tokens_in, guard.ledger_cursor.cost)
+            (
+                guard.ledger_cursor.counters.tokens_in,
+                guard.ledger_cursor.cost,
+            )
         };
         assert_eq!(tokens_before, None);
         assert_eq!(cost_before, None);
@@ -135,7 +138,12 @@ mod tests {
         crate::run_timing::emit_process_footnotes_if_armed();
         let _ = crate::output::take_captured_stdout();
         assert_eq!(
-            timing.lock().expect("lock").ledger_cursor.counters.tokens_out,
+            timing
+                .lock()
+                .expect("lock")
+                .ledger_cursor
+                .counters
+                .tokens_out,
             Some(4)
         );
     }

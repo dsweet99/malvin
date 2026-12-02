@@ -4,7 +4,12 @@ use std::path::{Path, PathBuf};
 use crate::config::model_id::{ModelBackend, ParsedModel, parse_model_id};
 
 use super::backends::{PI_DIR, PI_ENTRY, PI_PACKAGE, local_codex_version, local_pi_version};
-use super::credentials::{env_set, modal_credentials_present};
+use super::credentials::modal_credentials_present;
+use crate::backends::{
+    claude_sdk::auth::{claude_keys, has_claude_login},
+    cursor_sdk::auth::CURSOR_KEYS,
+};
+use crate::local_llm::provider_metadata::OPENAI_API_KEY;
 
 pub trait ModalBackendSetup: Sync {
     fn image_layer(&self, home: &Path) -> Option<Vec<String>>;
@@ -70,10 +75,10 @@ impl ModalBackendSetup for CursorSetup {
         if crate::backends::cursor_sdk::effective_sdk_api_key().is_some() {
             return Ok(());
         }
-        Err(
-            "malvin --remote=modal:sandbox with a cursor: model needs CURSOR_API_KEY (or CURSOR_AGENT_API_KEY / AGENT_API_KEY); `agent login` does not reach the Sandbox."
-                .to_string(),
-        )
+        Err(format!(
+            "malvin --remote=modal:sandbox with a cursor: model needs {}; `agent login` does not reach the Sandbox.",
+            CURSOR_KEYS.join(" or "),
+        ))
     }
 }
 
@@ -125,10 +130,14 @@ impl ModalBackendSetup for CodexSetup {
     }
 
     fn credential_preflight(&self, _model: &ParsedModel, home: &Path) -> Result<(), String> {
-        if env_set("OPENAI_API_KEY") || !self.login_files(home).is_empty() {
+        if crate::agent_process::env_key_nonempty(OPENAI_API_KEY)
+            || !self.login_files(home).is_empty()
+        {
             return Ok(());
         }
-        Err("malvin --remote=modal:sandbox with a codex: model needs OPENAI_API_KEY or ~/.codex/auth.json.".to_string())
+        Err(format!(
+            "malvin --remote=modal:sandbox with a codex: model needs {OPENAI_API_KEY} or ~/.codex/auth.json."
+        ))
     }
 }
 
@@ -146,15 +155,13 @@ impl ModalBackendSetup for ClaudeSetup {
     }
 
     fn credential_preflight(&self, _model: &ParsedModel, home: &Path) -> Result<(), String> {
-        if env_set("ANTHROPIC_API_KEY")
-            || env_set("ANTHROPIC_OAUTH_TOKEN")
-            || env_set("ANTHROPIC_AUTH_TOKEN")
-            || env_set("CLAUDE_CODE_OAUTH_TOKEN")
-            || !self.login_files(home).is_empty()
-        {
+        if has_claude_login(home) {
             return Ok(());
         }
-        Err("malvin --remote=modal:sandbox with a claude: model needs ANTHROPIC_API_KEY, ANTHROPIC_OAUTH_TOKEN, ANTHROPIC_AUTH_TOKEN, CLAUDE_CODE_OAUTH_TOKEN, or a Claude Code login.".to_string())
+        Err(format!(
+            "malvin --remote=modal:sandbox with a claude: model needs {} or a Claude Code login.",
+            claude_keys().collect::<Vec<_>>().join(" or ")
+        ))
     }
 }
 

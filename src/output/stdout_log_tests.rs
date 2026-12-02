@@ -109,7 +109,8 @@ fn raw_stdout_log_line_is_timestamped() {
 #[test]
 #[allow(unsafe_code)]
 fn wrapped_tagged_stdout_log_shares_one_timestamp_per_logical_line() {
-    let prev_cols = std::env::var("COLUMNS").ok();
+    let _env_lock = crate::test_support::test_utils::test_env_lock();
+    let _saved_prev_cols = crate::test_support::test_utils::SavedEnvVars::capture(&["COLUMNS"]);
     unsafe {
         std::env::set_var("COLUMNS", "40");
     }
@@ -119,12 +120,6 @@ fn wrapped_tagged_stdout_log_shares_one_timestamp_per_logical_line() {
         print_stdout_line("wrap", "segment ".repeat(20).trim());
         cap.finish()
     };
-    unsafe {
-        match prev_cols {
-            Some(v) => std::env::set_var("COLUMNS", v),
-            None => std::env::remove_var("COLUMNS"),
-        }
-    }
     assert_wrapped_log_shares_timestamp(&text);
 }
 

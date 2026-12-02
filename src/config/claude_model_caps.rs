@@ -99,7 +99,10 @@ pub(crate) fn parse_claude_model_caps(body: &str) -> Vec<ClaudeModelCaps> {
     let Ok(Value::Array(items)) = serde_json::from_str::<Value>(body) else {
         return Vec::new();
     };
-    items.iter().filter_map(ClaudeModelCaps::from_item).collect()
+    items
+        .iter()
+        .filter_map(ClaudeModelCaps::from_item)
+        .collect()
 }
 
 #[must_use]
@@ -107,9 +110,10 @@ pub(crate) fn find_claude_model<'a>(
     caps: &'a [ClaudeModelCaps],
     slug: &str,
 ) -> Option<&'a ClaudeModelCaps> {
-    caps.iter()
-        .find(|model| model.id == slug)
-        .or_else(|| caps.iter().find(|model| model.resolved.as_deref() == Some(slug)))
+    caps.iter().find(|model| model.id == slug).or_else(|| {
+        caps.iter()
+            .find(|model| model.resolved.as_deref() == Some(slug))
+    })
 }
 
 #[must_use]

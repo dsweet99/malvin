@@ -183,9 +183,8 @@ fn celebration_emoji_appears_only_on_a_colored_heartbeat_and_never_in_the_log() 
 
 fn heartbeat_suppressed_for_do_plain_stdout() {
     let (terminal, text) = due_heartbeat_render_capture_test(|| {
-        let _dm_only = crate::output::enter_stdout_mode(crate::output::StdoutMode::DmOnly {
-            markdown: false,
-        });
+        let _dm_only =
+            crate::output::enter_stdout_mode(crate::output::StdoutMode::DmOnly { markdown: false });
         crate::output::stdout_heartbeat::test_set_last_heartbeat_elapsed(Duration::from_secs(61));
         try_emit_heartbeat_if_due(Instant::now(), false);
     });

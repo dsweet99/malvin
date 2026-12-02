@@ -53,17 +53,10 @@ pub(crate) use do_dm_emit::emit_wrapped_do_dm_line;
 pub use do_dm_filter::set_do_dm_stdout_mode;
 pub use do_dm_filter::{enter_dm_only_stdout_mode, feed_do_dm_stdout_text};
 mod stdout_mode;
-#[cfg(test)]
-pub(crate) use stdout_mode::DO_DM_TEST_LOCK;
-pub use stdout_mode::{
-    OutputKind, StdoutMode, StdoutModeGuard, do_dm_stdout_mode, enter_stdout_mode,
-    heartbeat_stdout_suppressed, print_as_footnotes, set_stdout_mode, stdout_mode,
-    stdout_shows,
-};
-pub(crate) use do_dm_on_emit::{deliver_relayed_direct_message, notify_completed_direct_messages};
 pub use do_dm_on_emit::set_dm_on_emit_command;
 #[cfg(test)]
 pub(crate) use do_dm_on_emit::with_dm_on_emit;
+pub(crate) use do_dm_on_emit::{deliver_relayed_direct_message, notify_completed_direct_messages};
 pub use sentinel::{DM_END, DM_START, MALVIN_DONE, is_sentinel_line};
 pub use stdout_display::{
     print_stdout_italic_text, print_stdout_line, print_stdout_raw_line,
@@ -72,6 +65,12 @@ pub use stdout_display::{
 pub use stdout_display_md::{
     flush_formatted_markdown_tables, print_stdout_line_with_markdown,
     print_stdout_text_with_markdown,
+};
+#[cfg(test)]
+pub(crate) use stdout_mode::DO_DM_TEST_LOCK;
+pub use stdout_mode::{
+    OutputKind, StdoutMode, StdoutModeGuard, do_dm_stdout_mode, enter_stdout_mode,
+    heartbeat_stdout_suppressed, print_as_footnotes, set_stdout_mode, stdout_mode, stdout_shows,
 };
 
 pub use acp_tee::{

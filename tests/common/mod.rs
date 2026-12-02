@@ -16,6 +16,8 @@ mod live_agent;
 pub mod observability_parity;
 mod process;
 mod sandbox_test_helpers;
+#[path = "../../src/test_support/saved_env_vars.rs"]
+pub mod saved_env_vars;
 mod workspace;
 
 pub use cli_parity_harness_run::*;

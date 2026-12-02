@@ -17,7 +17,6 @@ fn stdout_log_test_lock() -> std::sync::MutexGuard<'static, ()> {
 }
 
 pub(crate) fn seed_run_timing_json(run_dir: &std::path::Path) {
-
     let timing = RunTiming::new_arc();
     {
         let mut g = timing.lock().unwrap();

@@ -1,6 +1,6 @@
-use crate::config::model_id::{ModelParam, parse_model_id};
 use crate::config::claude_model_caps::claude_models_cache_path;
 use crate::config::codex_model_caps::codex_models_cache_path;
+use crate::config::model_id::{ModelParam, parse_model_id};
 use crate::config::thinking_level::ThinkingLevel;
 
 const CODEX_CACHE: &str = r#"[
@@ -31,7 +31,10 @@ fn codex_thinking_is_checked_against_the_cached_catalog() {
         let err = parse_model_id("codex:gpt-6-luna[thinking=ultra]").expect_err("luna lacks ultra");
         assert!(err.contains("low|medium|high|xhigh|max"), "{err}");
         assert!(parse_model_id("codex:gpt-6-sol[thinking=ultra]").is_ok());
-        assert!(parse_model_id("codex:gpt-6[thinking=ultra]").is_err(), "family resolves to luna");
+        assert!(
+            parse_model_id("codex:gpt-6[thinking=ultra]").is_err(),
+            "family resolves to luna"
+        );
         assert!(parse_model_id("codex:gpt-6-luna[thinking=off]").is_ok());
         assert!(parse_model_id("codex:unlisted[thinking=ultra]").is_ok());
     });
@@ -54,7 +57,10 @@ fn params_are_typed_once_at_parse_time() {
         let claude = parse_model_id("claude:opus[effort=low,fast=false]").expect("claude");
         assert_eq!(
             claude.params,
-            [ModelParam::Effort(ThinkingLevel::Low), ModelParam::Fast(false)]
+            [
+                ModelParam::Effort(ThinkingLevel::Low),
+                ModelParam::Fast(false)
+            ]
         );
         let codex = parse_model_id("codex:gpt-6-sol[thinking=high,service=flex]").expect("codex");
         assert_eq!(codex.thinking_level(), Some(ThinkingLevel::High));

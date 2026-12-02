@@ -9,19 +9,18 @@ mod report;
 #[path = "report_cost_line.rs"]
 mod report_cost_line;
 mod state;
-mod tool_kind;
 mod tokens;
+mod tool_kind;
 
 use std::path::Path;
 
 pub use policy::{
-    CostPolicy, RUN_TIMING_JSON_FILE, RUN_TIMING_SUMMARY_PREFIX, TimingPhase,
-    cost_policy_for_model,
+    CostPolicy, RUN_TIMING_JSON_FILE, RUN_TIMING_SUMMARY_PREFIX, TimingPhase, cost_policy_for_model,
 };
-pub use tool_kind::{ToolKind, ToolWalls};
 pub use process_ledger::{arm_process_footnotes, note_process_start};
 pub(crate) use process_ledger_live::replace_tracked_timing;
 pub use state::RunTiming;
+pub use tool_kind::{ToolKind, ToolWalls};
 
 pub fn emit_process_footnotes_if_armed() {
     process_ledger_live::flush_open_timing();

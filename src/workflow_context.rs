@@ -92,10 +92,14 @@ fn insert_artifact_paths(context: &mut HashMap<String, String>, artifacts: &RunA
     insert_quality_gates_log_paths(context, artifacts, base);
 }
 
-fn insert_current_state(context: &mut HashMap<String, String>, artifacts: &RunArtifacts) {
+fn insert_current_state(
+    context: &mut HashMap<String, String>,
+    artifacts: &RunArtifacts,
+    iteration: Option<usize>,
+) {
     context.insert(
         "current_state".to_string(),
-        crate::current_state::format_current_state(None, Some(artifacts)),
+        crate::current_state::format_current_state(iteration, Some(artifacts)),
     );
 }
 
@@ -177,9 +181,18 @@ fn insert_header_inserts(
 
 #[must_use]
 pub fn workflow_context_paths_only(artifacts: &RunArtifacts, model: &str) -> WorkflowRenderContext {
+    workflow_context_for_iteration(artifacts, model, None)
+}
+
+#[must_use]
+pub(crate) fn workflow_context_for_iteration(
+    artifacts: &RunArtifacts,
+    model: &str,
+    iteration: Option<usize>,
+) -> WorkflowRenderContext {
     let mut context = HashMap::new();
     insert_artifact_paths(&mut context, artifacts);
-    insert_current_state(&mut context, artifacts);
+    insert_current_state(&mut context, artifacts, iteration);
     insert_header_inserts(&mut context, artifacts, model);
     WorkflowRenderContext::new(context)
 }
