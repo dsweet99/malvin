@@ -84,8 +84,7 @@ fn acp_usage_folds_cache_into_tokens_in() {
     assert_eq!(r.counters.cache_read, Some(50));
     assert_eq!(r.counters.cache_write, Some(5));
     assert_eq!(
-        r.tx_costs,
-        vec![0.0],
+        r.tx_count, 1,
         "EstimateFromRates with zero rates still records an estimated 0 cost row"
     );
     let stats = tokens_stats(&r);
@@ -105,7 +104,7 @@ fn cursor_estimate_policy_records_zero_cost_when_rates_unset() {
         "cacheReadTokens": 2,
         "cacheWriteTokens": 1
     }));
-    assert_eq!(r.tx_costs, vec![0.0]);
+    assert_eq!(r.tx_count, 1);
     let stats = super::super::cost::cost_stats(&r).expect("stats");
     assert_eq!(stats["cost_tot"], 0.0);
     let line = super::super::report_cost_line::format_cost_stdout_line_from_json(
@@ -127,7 +126,8 @@ fn zero_policy_records_zero_cost_from_acp_usage() {
         "cacheReadTokens": 0,
         "cacheWriteTokens": 0
     }));
-    assert_eq!(r.tx_costs, vec![0.0]);
+    assert_eq!(r.tx_count, 1);
+    assert!(r.estimated_cost.is_none());
 }
 
 fn cost_policy_for_model_maps_prefixes() {
@@ -162,14 +162,7 @@ fn local_cost_policy_forces_zero_per_step() {
         total_tokens: Some(4),
         cost: None,
     }));
-    r.record_completion_cost(&ResponseUsage {
-        prompt_tokens: Some(3),
-        completion_tokens: Some(1),
-        total_tokens: Some(4),
-        cost: None,
-    });
-    assert_eq!(r.tx_costs, vec![0.0, 0.0]);
-    assert_eq!(r.unknown_tx_count, 0);
+    assert_eq!(r.tx_count, 2);
 }
 
 #[allow(clippy::float_cmp)]
@@ -178,19 +171,14 @@ fn openrouter_cost_policy_uses_reported_cost_only() {
         cost_policy: CostPolicy::EstimateFromRates,
         ..Default::default()
     };
-    r.record_completion_step(Some(&ResponseUsage {
-        prompt_tokens: Some(10),
-        completion_tokens: Some(2),
-        total_tokens: Some(12),
-        cost: Some(0.0042),
+    r.record_acp_usage_if_present(&serde_json::json!({
+        "inputTokens": 10,
+        "outputTokens": 2,
+        "costUsd": { "total": 0.0042 }
     }));
-    r.record_completion_cost(&ResponseUsage {
-        prompt_tokens: Some(10),
-        completion_tokens: Some(2),
-        total_tokens: Some(12),
-        cost: Some(0.0042),
-    });
-    assert_eq!(r.tx_costs, vec![0.0042]);
+    assert_eq!(r.tx_count, 1);
+    assert!(r.estimated_cost.is_none());
+    assert_eq!(r.reported_cost.expect("reported").total, 0.0042);
 }
 
 #[test]

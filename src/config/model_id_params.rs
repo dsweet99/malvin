@@ -1,5 +1,6 @@
 use super::ModelParam;
-use crate::config::thinking_level::{ThinkingLevel, level_names};
+
+pub type RawParam = (String, String);
 
 #[must_use]
 pub fn format_bracket_params(params: &[ModelParam]) -> String {
@@ -8,13 +9,13 @@ pub fn format_bracket_params(params: &[ModelParam]) -> String {
     }
     let body = params
         .iter()
-        .map(|p| format!("{}={}", p.id, p.value))
+        .map(|p| format!("{}={}", p.id(), p.value_text()))
         .collect::<Vec<_>>()
         .join(",");
     format!("[{body}]")
 }
 
-pub fn split_bracket_params(raw: &str) -> Result<(String, Vec<ModelParam>), String> {
+pub fn split_bracket_params(raw: &str) -> Result<(String, Vec<RawParam>), String> {
     let raw = raw.trim();
     let Some(open) = raw.find('[') else {
         return bare_slug_without_open_bracket(raw);
@@ -37,19 +38,19 @@ pub fn split_bracket_params(raw: &str) -> Result<(String, Vec<ModelParam>), Stri
     Ok((base.to_string(), params))
 }
 
-fn reject_repeated_params(params: &[ModelParam], raw: &str) -> Result<(), String> {
+fn reject_repeated_params(params: &[RawParam], raw: &str) -> Result<(), String> {
     for (i, p) in params.iter().enumerate() {
-        if params[..i].iter().any(|q| q.id == p.id) {
+        if params[..i].iter().any(|q| q.0 == p.0) {
             return Err(format!(
                 "model id bracket override `{}` is given more than once (got `{raw}`)",
-                p.id
+                p.0
             ));
         }
     }
     Ok(())
 }
 
-fn bare_slug_without_open_bracket(raw: &str) -> Result<(String, Vec<ModelParam>), String> {
+fn bare_slug_without_open_bracket(raw: &str) -> Result<(String, Vec<RawParam>), String> {
     if raw.contains(']') {
         return Err(format!(
             "model id has unbalanced `]` without `[` (got `{raw}`)"
@@ -66,7 +67,7 @@ fn bracket_shape_error(raw: &str) -> String {
     }
 }
 
-fn parse_bracket_inner(inner: &str) -> Result<Vec<ModelParam>, String> {
+fn parse_bracket_inner(inner: &str) -> Result<Vec<RawParam>, String> {
     let inner = inner.trim();
     if inner.is_empty() {
         return Ok(Vec::new());
@@ -78,7 +79,7 @@ fn parse_bracket_inner(inner: &str) -> Result<Vec<ModelParam>, String> {
     Ok(params)
 }
 
-fn parse_one_param(part: &str) -> Result<ModelParam, String> {
+fn parse_one_param(part: &str) -> Result<RawParam, String> {
     let part = part.trim();
     let Some((id, value)) = part.split_once('=') else {
         return Err(kv_error(part));
@@ -88,10 +89,7 @@ fn parse_one_param(part: &str) -> Result<ModelParam, String> {
     if id.is_empty() || value.is_empty() || id.contains('=') {
         return Err(kv_error(part));
     }
-    Ok(ModelParam {
-        id: id.to_string(),
-        value: value.to_string(),
-    })
+    Ok((id.to_string(), value.to_string()))
 }
 
 fn kv_error(part: &str) -> String {
@@ -99,83 +97,6 @@ fn kv_error(part: &str) -> String {
         "model id bracket overrides must not contain empty entries".into()
     } else {
         format!("model id bracket overrides must be `key=value` (got `{part}`)")
-    }
-}
-
-fn thinking_levels() -> Vec<&'static str> {
-    level_names(&ThinkingLevel::ALL)
-}
-
-pub(super) fn validate_pi_thinking_params(params: &[ModelParam]) -> Result<(), String> {
-    for p in params {
-        if p.id != "thinking" {
-            return Err(format!(
-                "pi model bracket overrides only support `thinking` (got `{}`)",
-                p.id
-            ));
-        }
-        require_known_value("thinking", &thinking_levels(), &p.value)?;
-    }
-    Ok(())
-}
-
-pub(super) fn validate_codex_params(params: &[ModelParam]) -> Result<(), String> {
-    for p in params {
-        match p.id.as_str() {
-            "thinking" => require_known_value("thinking", &thinking_levels(), &p.value)?,
-            "service" => require_nonempty_service(&p.value)?,
-            other => {
-                return Err(format!(
-                    "codex model bracket overrides only support `thinking` and `service` (got `{other}`)",
-                ));
-            }
-        }
-    }
-    Ok(())
-}
-
-pub(super) fn validate_claude_params(slug: &str, params: &[ModelParam]) -> Result<(), String> {
-    for p in params {
-        match p.id.as_str() {
-            "effort" => validate_claude_effort(slug, &p.value)?,
-            "fast" => require_known_value("fast", &["true", "false"], &p.value)?,
-            other => {
-                return Err(format!(
-                    "claude model bracket overrides only support `effort` and `fast` (got `{other}`)",
-                ));
-            }
-        }
-    }
-    Ok(())
-}
-
-fn validate_claude_effort(slug: &str, value: &str) -> Result<(), String> {
-    require_known_value(
-        "effort",
-        &level_names(&ThinkingLevel::CLAUDE_EFFORT),
-        value,
-    )?;
-    ThinkingLevel::parse(value).map_or(Ok(()), |level| {
-        crate::config::claude_effort_caps::check_cached_claude_effort(slug, level)
-    })
-}
-
-fn require_known_value(label: &str, allowed: &[&str], value: &str) -> Result<(), String> {
-    if allowed.contains(&value) {
-        Ok(())
-    } else {
-        Err(format!(
-            "{label} must be one of {} (got `{value}`)",
-            allowed.join("|")
-        ))
-    }
-}
-
-fn require_nonempty_service(value: &str) -> Result<(), String> {
-    if value.is_empty() {
-        Err("codex service must be a non-empty catalog tier id".into())
-    } else {
-        Ok(())
     }
 }
 
@@ -190,10 +111,5 @@ mod model_id_params_kiss_cov {
         let _ = stringify!(parse_one_param);
         let _ = stringify!(bracket_shape_error);
         let _ = stringify!(kv_error);
-        let _ = stringify!(validate_pi_thinking_params);
-        let _ = super::validate_codex_params;
-        let _ = super::validate_claude_params;
-        let _ = super::require_known_value;
-        let _ = super::require_nonempty_service;
     }
 }

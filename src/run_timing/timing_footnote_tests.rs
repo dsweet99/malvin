@@ -17,19 +17,13 @@ fn stdout_log_test_lock() -> std::sync::MutexGuard<'static, ()> {
 }
 
 pub(crate) fn seed_run_timing_json(run_dir: &std::path::Path) {
-    use crate::run_timing::ResponseUsage;
 
     let timing = RunTiming::new_arc();
     {
         let mut g = timing.lock().unwrap();
         g.mark_wall_start(Instant::now());
         g.mark_wall_end(Instant::now());
-        g.record_completion_cost(&ResponseUsage {
-            prompt_tokens: None,
-            completion_tokens: None,
-            total_tokens: Some(1),
-            cost: Some(0.0842),
-        });
+        g.record_acp_usage_if_present(&serde_json::json!({"costUsd": {"total": 0.0842}}));
     }
     finalize_and_emit_run_timing(run_dir, &timing).expect("emit");
 }

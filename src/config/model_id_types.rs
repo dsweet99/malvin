@@ -12,9 +12,12 @@ pub const PRIME_PREFIX: &str = "prime:";
 pub const UNPREFIXED_MODEL_MESSAGE: &str = "model id must use a `cursor:`, `pi:`, `codex:`, or `claude:` prefix (for example `cursor:auto`, `pi:openai/gpt-4o`, `codex:gpt-5.6`, or `claude:sonnet`)";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ModelParam {
-    pub id: String,
-    pub value: String,
+pub enum ModelParam {
+    Thinking(crate::config::thinking_level::ThinkingLevel),
+    Effort(crate::config::thinking_level::ThinkingLevel),
+    Fast(bool),
+    Service(String),
+    Passthrough { id: String, value: String },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

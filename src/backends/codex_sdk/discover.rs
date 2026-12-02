@@ -1,6 +1,5 @@
 pub(crate) use super::codex_sdk_catalog as catalog;
 pub(crate) use super::codex_sdk_family_alias as family_alias;
-#[cfg(test)]
 pub(crate) use super::codex_sdk_model_list as model_list;
 
 pub use super::codex_sdk_codex_bin::resolve_codex_bin;
@@ -14,8 +13,20 @@ pub(crate) use model_list::ModelListPage;
 use catalog::{CatalogChild, list_models_from_child, spawn_codex_model_server};
 
 pub fn list_codex_models() -> Result<Vec<(String, String)>, String> {
+    list_codex_catalog().map(|catalog| catalog.models)
+}
+
+fn list_codex_catalog() -> Result<model_list::ModelListPage, String> {
     let mut catalog = CatalogChild::wrap(spawn_codex_model_server()?);
     list_models_from_child(&mut catalog.child)
+}
+
+pub fn refresh_codex_models() -> Result<(), String> {
+    let catalog = list_codex_catalog()?;
+    if catalog.caps.is_empty() {
+        return Err("codex model list returned no models".into());
+    }
+    crate::config::codex_model_caps::write_codex_model_caps(&catalog.caps)
 }
 
 pub fn list_codex_display_models() -> Result<Vec<(String, String)>, String> {
@@ -33,14 +44,9 @@ pub(crate) fn resolve_codex_model_slug(
     slug: &str,
     models: &[(String, String)],
 ) -> Result<String, String> {
-    if models.iter().any(|(id, _)| id == slug) {
-        return Ok(slug.to_owned());
-    }
-    let prefix = format!("{slug}-");
-    models
-        .iter()
-        .find(|(id, _)| id.starts_with(&prefix))
-        .map(|(id, _)| id.clone())
+    let ids: Vec<&str> = models.iter().map(|(id, _)| id.as_str()).collect();
+    crate::config::codex_model_caps::resolve_codex_family(slug, &ids)
+        .map(str::to_owned)
         .ok_or_else(|| format!("Codex model `{slug}` is not in the live model catalog"))
 }
 
@@ -136,6 +142,7 @@ mod tests {
         {
             let page = ModelListPage {
                 models: vec![("gpt-reserve".into(), "Reserve".into())],
+                caps: Vec::new(),
                 next_cursor: Some("n".into()),
             };
             assert_eq!(page.models[0].0, "gpt-reserve");

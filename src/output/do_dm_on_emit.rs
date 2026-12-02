@@ -167,3 +167,7 @@ mod dm_emit_option_tests;
 #[cfg(test)]
 #[path = "dm_on_emit_run_tests.rs"]
 mod dm_on_emit_run_tests;
+
+#[cfg(test)]
+#[path = "dm_on_emit_timeout_tests.rs"]
+mod dm_on_emit_timeout_tests;

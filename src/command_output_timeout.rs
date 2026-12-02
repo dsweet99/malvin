@@ -1,9 +1,11 @@
-use std::io::Read;
-use std::process::{Child, Command, ExitStatus, Output, Stdio};
-use std::thread;
+use std::process::{Child, Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
-type PipeReader = thread::JoinHandle<std::io::Result<Vec<u8>>>;
+pub use crate::command_output_pipes::PipedFailure;
+use crate::command_output_pipes::PipeCollector;
+
+const POLL_INTERVAL: Duration = Duration::from_millis(20);
+const PIPE_CLOSE_GRACE_AFTER_EXIT: Duration = Duration::from_millis(250);
 
 #[must_use]
 pub fn positive_u64_from_env(env_key: &str, default: u64) -> u64 {
@@ -37,86 +39,40 @@ pub fn command_output_with_timeout(
     let child = cmd
         .spawn()
         .map_err(|e| format!("{label} failed to spawn: {e}"))?;
-    wait_piped_child_with_timeout(child, timeout, label)
+    run_piped_child(child, timeout, label).map_err(|failure| failure.message)
 }
 
-pub(crate) fn wait_piped_child_with_timeout(
+pub(crate) fn run_piped_child(
     mut child: Child,
     timeout: Duration,
     label: &str,
-) -> Result<Output, String> {
-    let (stdout_handle, stderr_handle) = take_pipe_readers(&mut child, label)?;
-    let status = match wait_child_with_timeout(&mut child, timeout, label) {
-        Ok(status) => status,
-        Err(e) => {
-            let _ = stdout_handle.join();
-            let _ = stderr_handle.join();
-            return Err(e);
+) -> Result<Output, PipedFailure> {
+    let mut pipes = PipeCollector::start(&mut child, label).map_err(PipedFailure::bare)?;
+    let deadline = Instant::now() + timeout;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if Instant::now() < deadline => pipes.pump(POLL_INTERVAL),
+            Ok(None) => {
+                kill_child_group(&mut child);
+                pipes.drain_until(Instant::now() + PIPE_CLOSE_GRACE_AFTER_EXIT);
+                let ms = timeout.as_millis();
+                return Err(pipes.failure(format!("{label} timed out after {ms}ms")));
+            }
+            Err(e) => {
+                kill_child_group(&mut child);
+                return Err(pipes.failure(format!("{label} wait failed: {e}")));
+            }
         }
     };
-    Ok(Output {
-        status,
-        stdout: join_pipe_reader(stdout_handle, label, "stdout")?,
-        stderr: join_pipe_reader(stderr_handle, label, "stderr")?,
-    })
+    pipes.drain_until(Instant::now() + PIPE_CLOSE_GRACE_AFTER_EXIT);
+    pipes.finish(status, label)
 }
 
-pub(crate) fn take_pipe_readers(
-    child: &mut Child,
-    label: &str,
-) -> Result<(PipeReader, PipeReader), String> {
-    let stdout_pipe = child
-        .stdout
-        .take()
-        .ok_or_else(|| format!("{label}: missing stdout pipe"))?;
-    let stderr_pipe = child
-        .stderr
-        .take()
-        .ok_or_else(|| format!("{label}: missing stderr pipe"))?;
-    Ok((
-        thread::spawn(move || read_pipe_to_end(stdout_pipe)),
-        thread::spawn(move || read_pipe_to_end(stderr_pipe)),
-    ))
-}
-
-fn read_pipe_to_end(mut pipe: impl Read) -> std::io::Result<Vec<u8>> {
-    let mut buf = Vec::new();
-    pipe.read_to_end(&mut buf)?;
-    Ok(buf)
-}
-
-pub(crate) fn join_pipe_reader(
-    handle: PipeReader,
-    label: &str,
-    stream: &str,
-) -> Result<Vec<u8>, String> {
-    handle
-        .join()
-        .map_err(|_| format!("{label}: {stream} reader panicked"))?
-        .map_err(|e| format!("{label}: failed reading {stream}: {e}"))
-}
-
-pub(crate) fn wait_child_with_timeout(
-    child: &mut Child,
-    timeout: Duration,
-    label: &str,
-) -> Result<ExitStatus, String> {
-    let deadline = Instant::now() + timeout;
-    loop {
-        match child.try_wait() {
-            Ok(Some(status)) => return Ok(status),
-            Ok(None) => {
-                if Instant::now() >= deadline {
-                    crate::agent_process::signal_process_group(child.id(), 9);
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    return Err(format!("{label} timed out after {}ms", timeout.as_millis()));
-                }
-                thread::sleep(Duration::from_millis(20));
-            }
-            Err(e) => return Err(format!("{label} wait failed: {e}")),
-        }
-    }
+fn kill_child_group(child: &mut Child) {
+    crate::agent_process::signal_process_group(child.id(), 9);
+    let _ = child.kill();
+    let _ = child.wait();
 }
 
 #[cfg(test)]
@@ -177,11 +133,7 @@ mod tests {
     fn kiss_cov_command_output_timeout_symbols() {
         let _ = stringify!(timeout_ms_from_env);
         let _ = stringify!(command_output_with_timeout);
-        let _ = stringify!(wait_piped_child_with_timeout);
-        let _ = stringify!(take_pipe_readers);
-        let _ = stringify!(read_pipe_to_end);
-        let _ = stringify!(join_pipe_reader);
-        let _ = stringify!(wait_child_with_timeout);
-        let _ = stringify!(PipeReader);
+        let _ = stringify!(run_piped_child);
+        let _ = stringify!(kill_child_group);
     }
 }

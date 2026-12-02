@@ -47,11 +47,11 @@ fn parse_bracket_overrides() {
     assert_eq!(
         c.params,
         vec![
-            ModelParam {
+            ModelParam::Passthrough {
                 id: "effort".into(),
                 value: "high".into(),
             },
-            ModelParam {
+            ModelParam::Passthrough {
                 id: "fast".into(),
                 value: "true".into(),
             },
@@ -111,19 +111,16 @@ fn parse_bracket_overrides() {
 fn format_and_split_bracket_params_helpers() {
     assert_eq!(format_bracket_params(&[]), "");
     let params = vec![
-        ModelParam {
-            id: "effort".into(),
-            value: "high".into(),
-        },
-        ModelParam {
-            id: "fast".into(),
-            value: "true".into(),
-        },
+        ModelParam::Effort(ThinkingLevel::High),
+        ModelParam::Fast(true),
     ];
     assert_eq!(format_bracket_params(&params), "[effort=high,fast=true]");
     let (base, parsed) = split_bracket_params("claude-opus-5[effort=high,fast=true]").expect("ok");
     assert_eq!(base, "claude-opus-5");
-    assert_eq!(parsed, params);
+    assert_eq!(
+        parsed,
+        vec![("effort".into(), "high".into()), ("fast".into(), "true".into())]
+    );
     assert_eq!(split_bracket_params("bare").expect("bare").0, "bare");
     assert!(split_bracket_params("x[a=1,b]").is_err());
     assert!(split_bracket_params("x[=1]").is_err());
@@ -277,19 +274,13 @@ fn bridge_wire_model_follows_backend_policy() {
 
 fn bracket_format_split_metamorphic_and_reject_fuzz() {
     let params = vec![
-        ModelParam {
-            id: "thinking".into(),
-            value: "low".into(),
-        },
-        ModelParam {
-            id: "service".into(),
-            value: "flex".into(),
-        },
+        ModelParam::Thinking(ThinkingLevel::Low),
+        ModelParam::Service("flex".into()),
     ];
     let rendered = format_bracket_params(&params);
-    let (base, round) = split_bracket_params(&format!("gpt-5.6{rendered}")).expect("roundtrip");
-    assert_eq!(base, "gpt-5.6");
-    assert_eq!(round, params);
+    let round = parse_model_id(&format!("codex:gpt-5.6{rendered}")).expect("roundtrip");
+    assert_eq!(round.slug, "gpt-5.6");
+    assert_eq!(round.params, params);
 
     let rejects = [
         "x[",

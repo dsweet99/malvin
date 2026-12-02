@@ -42,7 +42,6 @@ impl RunTiming {
 
 pub(crate) use tokens::acp_usage_payload_is_observable;
 
-pub use cost::record_completion_cost;
 pub use lifecycle::{
     attach_new_run_timing, attach_new_run_timing_with_cost_policy, finalize_and_emit_run_timing,
     finalize_run_timing_json_only, persist_open_run_timing_json, record_backoff, record_llm,

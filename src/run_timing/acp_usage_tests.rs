@@ -138,7 +138,8 @@ fn reported_cost_usd_skips_rate_estimate() {
             "total": 0.03
         }
     }));
-    assert_eq!(r.tx_costs, vec![0.03]);
+    assert_eq!(r.tx_count, 1);
+    assert!(r.estimated_cost.is_none());
     let stats = super::super::cost::cost_stats(&r).expect("stats");
     assert_eq!(stats["source"], "reported");
     assert!((stats["cost_tot"].as_f64().unwrap() - 0.03).abs() < 1e-12);
@@ -165,7 +166,8 @@ fn mixed_reported_and_estimated_turns_merge_cost_components() {
         "inputTokens": 10,
         "outputTokens": 0
     }));
-    assert_eq!(r.tx_costs, vec![0.01, 10.0]);
+    assert_eq!(r.tx_count, 2);
+    assert!((r.estimated_cost.expect("estimated").total - 10.0).abs() < 1e-12);
     let stats = super::super::cost::cost_stats(&r).expect("stats");
     assert_eq!(stats["source"], "mixed");
     assert!((stats["cost_in"].as_f64().unwrap() - 10.01).abs() < 1e-12);

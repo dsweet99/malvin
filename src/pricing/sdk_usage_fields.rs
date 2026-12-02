@@ -127,7 +127,7 @@ mod tests {
                 assert!((total - 8.0).abs() < 1e-9, "costUsd={usage}");
                 let mut timing = crate::run_timing::RunTiming::default();
                 timing.record_acp_usage_if_present(&usage);
-                let recorded = timing.reported_cost_total.unwrap_or(0.0);
+                let recorded = timing.reported_cost.map_or(0.0, |cost| cost.total);
                 assert!((recorded - 8.0).abs() < 1e-9);
                 assert_eq!(timing.counters.tokens_in, Some(1_000_000));
             });

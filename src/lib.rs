@@ -148,6 +148,7 @@ pub use tracing_init::init_from_env;
 pub use workspace::support_paths::{
     agent_or_cursor_agent_bin, command_line, format_logs_dir, lookup_bin_on_path,
 };
+pub mod command_output_pipes;
 pub mod command_output_timeout;
 pub mod orchestrator;
 pub mod sdk_drain_timeout;

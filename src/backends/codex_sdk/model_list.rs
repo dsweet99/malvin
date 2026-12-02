@@ -1,14 +1,17 @@
+use crate::config::codex_model_caps::CodexModelCaps;
+
 #[derive(Debug)]
 pub(crate) struct ModelListPage {
     pub(crate) models: Vec<(String, String)>,
+    pub(crate) caps: Vec<CodexModelCaps>,
     pub(crate) next_cursor: Option<String>,
 }
 
-#[cfg(test)]
 impl ModelListPage {
     pub(crate) const fn empty() -> Self {
         Self {
             models: Vec::new(),
+            caps: Vec::new(),
             next_cursor: None,
         }
     }
@@ -17,8 +20,10 @@ impl ModelListPage {
 pub(super) fn parse_model_list_page(value: &serde_json::Value) -> Result<ModelListPage, String> {
     reject_model_list_error(value)?;
     let result = model_list_result(value)?;
+    let rows = model_rows(result)?;
     Ok(ModelListPage {
-        models: parse_model_rows(result)?,
+        models: rows.iter().filter_map(parse_model_row).collect(),
+        caps: rows.iter().filter_map(CodexModelCaps::from_catalog_row).collect(),
         next_cursor: parse_next_cursor(result),
     })
 }
@@ -36,12 +41,11 @@ fn model_list_result(value: &serde_json::Value) -> Result<&serde_json::Value, St
         .ok_or_else(|| "codex model/list response missing result".into())
 }
 
-fn parse_model_rows(result: &serde_json::Value) -> Result<Vec<(String, String)>, String> {
-    let rows = result
+fn model_rows(result: &serde_json::Value) -> Result<&Vec<serde_json::Value>, String> {
+    result
         .get("data")
         .and_then(serde_json::Value::as_array)
-        .ok_or("codex model/list response missing data")?;
-    Ok(rows.iter().filter_map(parse_model_row).collect())
+        .ok_or_else(|| "codex model/list response missing data".into())
 }
 
 fn parse_model_row(row: &serde_json::Value) -> Option<(String, String)> {
@@ -108,6 +112,7 @@ mod tests {
         {
             let page = ModelListPage {
                 models: vec![("gpt-test".into(), "Test".into())],
+                caps: Vec::new(),
                 next_cursor: Some("next".into()),
             };
             assert_eq!(page.models.len(), 1);

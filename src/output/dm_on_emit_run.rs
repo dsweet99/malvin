@@ -75,17 +75,12 @@ fn apply_hook_env(cmd: &mut Command, index: u64) {
 }
 
 fn finish(mut child: Child, stdin_body: Option<String>, timeout: Duration) {
-    let writer = child.stdin.take().map(|mut pipe| {
+    if let Some(mut pipe) = child.stdin.take() {
         std::thread::spawn(move || {
             let _ = pipe.write_all(stdin_body.unwrap_or_default().as_bytes());
-        })
-    });
-    let waited =
-        crate::command_output_timeout::wait_piped_child_with_timeout(child, timeout, "dm.on_emit");
-    if let Some(writer) = writer {
-        let _ = writer.join();
+        });
     }
-    match waited {
+    match crate::command_output_timeout::run_piped_child(child, timeout, "dm.on_emit") {
         Ok(output) => {
             let summary = format!("dm.on_emit exited {}", output.status);
             append_hook_log(&summary, &output.stdout, &output.stderr);
@@ -94,9 +89,9 @@ fn finish(mut child: Child, stdin_body: Option<String>, timeout: Duration) {
                 super::print_log_warning(&format!("{summary}{detail}"));
             }
         }
-        Err(message) => {
-            append_hook_log(&message, &[], &[]);
-            super::print_log_warning(&message);
+        Err(failure) => {
+            append_hook_log(&failure.message, &failure.stdout, &failure.stderr);
+            super::print_log_warning(&failure.message);
         }
     }
 }

@@ -1,6 +1,6 @@
 #[path = "model_id_params.rs"]
 mod model_id_params;
-pub use model_id_params::{format_bracket_params, split_bracket_params};
+pub use model_id_params::{RawParam, format_bracket_params, split_bracket_params};
 #[path = "model_id_claude_spec.rs"]
 mod model_id_claude_spec;
 #[path = "model_id_legacy.rs"]
@@ -108,20 +108,18 @@ impl ParsedModel {
 
     #[must_use]
     pub fn thinking_level(&self) -> Option<crate::config::thinking_level::ThinkingLevel> {
-        self.named_param("thinking")
-            .and_then(crate::config::thinking_level::ThinkingLevel::parse)
+        self.params.iter().find_map(|p| match p {
+            ModelParam::Thinking(level) => Some(*level),
+            _ => None,
+        })
     }
 
     #[must_use]
     pub fn service_param(&self) -> Option<&str> {
-        self.named_param("service")
-    }
-
-    fn named_param(&self, id: &str) -> Option<&str> {
-        self.params
-            .iter()
-            .find(|p| p.id == id)
-            .map(|p| p.value.as_str())
+        self.params.iter().find_map(|p| match p {
+            ModelParam::Service(tier) => Some(tier.as_str()),
+            _ => None,
+        })
     }
 }
 

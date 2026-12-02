@@ -29,7 +29,7 @@ impl Drop for CatalogChild {
     }
 }
 
-pub(crate) fn list_models_from_child(child: &mut Child) -> Result<Vec<(String, String)>, String> {
+pub(crate) fn list_models_from_child(child: &mut Child) -> Result<ModelListPage, String> {
     let (mut stdin, stdout) = take_model_server_pipes(child)?;
     let timeout = codex_list_models_timeout();
     let (tx, rx) = mpsc::channel();
@@ -81,13 +81,14 @@ fn take_model_server_pipes(
 fn read_all_model_pages(
     stdin: &mut impl Write,
     stdout: impl std::io::Read,
-) -> Result<Vec<(String, String)>, String> {
+) -> Result<ModelListPage, String> {
     send_model_list_requests(stdin, None)?;
     let mut stdout = std::io::BufReader::new(stdout);
-    let mut all = Vec::new();
+    let mut all = ModelListPage::empty();
     loop {
         let page = read_model_list_page(&mut stdout)?;
-        all.extend(page.models);
+        all.models.extend(page.models);
+        all.caps.extend(page.caps);
         let Some(next) = page.next_cursor else {
             return Ok(all);
         };
@@ -156,11 +157,14 @@ mod tests {
         let stdout = concat!(
             "{\"id\":1}\n",
             "{\"id\":2,\"result\":{\"data\":[{\"id\":\"a\"}],\"nextCursor\":\"n\"}}\n",
-            "{\"id\":2,\"result\":{\"data\":[{\"id\":\"b\"}]}}\n"
+            "{\"id\":2,\"result\":{\"data\":[{\"id\":\"b\",",
+            "\"supportedReasoningEfforts\":[{\"reasoningEffort\":\"low\"}]}]}}\n"
         );
-        let models = read_all_model_pages(&mut stdin, stdout.as_bytes()).unwrap();
-        assert_eq!(models[0].0, "a");
-        assert_eq!(models[1].0, "b");
+        let all = read_all_model_pages(&mut stdin, stdout.as_bytes()).unwrap();
+        assert_eq!(all.models[0].0, "a");
+        assert_eq!(all.models[1].0, "b");
+        assert_eq!(all.caps.len(), 2);
+        assert_eq!(all.caps[1].thinking, [crate::config::thinking_level::ThinkingLevel::Low]);
         assert!(String::from_utf8_lossy(&stdin).contains("includeHidden"));
     }
 

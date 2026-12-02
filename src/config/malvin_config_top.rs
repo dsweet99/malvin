@@ -34,23 +34,6 @@ impl TokenCostRates {
             (cache_write_tokens as f64) * self.usd_per_megatoken_cache_write / TOKENS_PER_MEGATOKEN,
         )
     }
-
-    #[must_use]
-    pub fn estimate_usd(
-        self,
-        input_tokens: u64,
-        output_tokens: u64,
-        cache_read_tokens: u64,
-        cache_write_tokens: u64,
-    ) -> f64 {
-        let (cost_in, cost_out, cost_read, cost_write) = self.estimate_components(
-            input_tokens,
-            output_tokens,
-            cache_read_tokens,
-            cache_write_tokens,
-        );
-        cost_in + cost_out + cost_read + cost_write
-    }
 }
 
 pub(crate) fn parse_theme(text: &str) -> Result<TerminalTheme, String> {

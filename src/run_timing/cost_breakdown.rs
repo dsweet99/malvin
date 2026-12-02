@@ -23,6 +23,15 @@ impl CostBreakdown {
         }
     }
 
+    pub(crate) fn accumulate(slot: &mut Option<Self>, add: Self) {
+        let acc = slot.get_or_insert_with(Self::default);
+        acc.input += add.input;
+        acc.output += add.output;
+        acc.read += add.read;
+        acc.write += add.write;
+        acc.total += add.total;
+    }
+
     pub(crate) fn add_delta(slot: &mut Option<Self>, now: Option<Self>, was: Option<Self>) {
         let Some(now) = now else {
             return;

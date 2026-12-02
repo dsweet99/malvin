@@ -103,20 +103,21 @@ fn spawn_bridge_process(
         .map_err(|error| AgentError(format!("spawn claude-sdk-bridge: {error}")))
 }
 
-const CLAUDE_PARAM_ENV: [(&str, &str); 2] = [
-    ("effort", "MALVIN_CLAUDE_EFFORT"),
-    ("fast", "MALVIN_CLAUDE_FAST"),
-];
+const EFFORT_ENV: &str = "MALVIN_CLAUDE_EFFORT";
+const FAST_ENV: &str = "MALVIN_CLAUDE_FAST";
 
 fn apply_claude_param_env(
     command: &mut std::process::Command,
     params: &[crate::config::model_id::ModelParam],
 ) {
-    for (id, var) in CLAUDE_PARAM_ENV {
-        command.env_remove(var);
-        if let Some(param) = params.iter().find(|p| p.id == id) {
-            command.env(var, &param.value);
-        }
+    use crate::config::model_id::ModelParam;
+    command.env_remove(EFFORT_ENV).env_remove(FAST_ENV);
+    for param in params {
+        match param {
+            ModelParam::Effort(level) => command.env(EFFORT_ENV, level.name()),
+            ModelParam::Fast(fast) => command.env(FAST_ENV, fast.to_string()),
+            _ => command,
+        };
     }
 }
 

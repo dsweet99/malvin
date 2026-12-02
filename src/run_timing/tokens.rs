@@ -25,7 +25,7 @@ impl RunTiming {
             }
         }
         if matches!(self.cost_policy, CostPolicy::Zero) {
-            self.tx_costs.push(0.0);
+            self.tx_count = self.tx_count.saturating_add(1);
         }
     }
 
@@ -86,7 +86,7 @@ impl RunTiming {
         };
         self.apply_acp_usage_fields(fields);
         if let Some(cost) = reported {
-            self.record_reported_cost_usd(&cost);
+            self.record_reported_cost_usd(cost);
         }
     }
 }
