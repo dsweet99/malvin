@@ -129,7 +129,7 @@ mod tests {
                 timing.record_acp_usage_if_present(&usage);
                 let recorded = timing.reported_cost_total.unwrap_or(0.0);
                 assert!((recorded - 8.0).abs() < 1e-9);
-                assert_eq!(timing.tokens_in, Some(1_000_000));
+                assert_eq!(timing.counters.tokens_in, Some(1_000_000));
             });
         });
     }

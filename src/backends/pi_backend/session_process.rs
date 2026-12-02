@@ -70,8 +70,7 @@ fn append_provider_model(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     if let Some(thinking) = args.thinking {
-        cmd.arg("--thinking")
-            .arg(crate::config::thinking_level::pi_wire_thinking(thinking));
+        cmd.arg("--thinking").arg(thinking.pi_wire().name());
     }
 }
 
@@ -151,7 +150,7 @@ mod tests {
         let args = BridgeSpawnArgs {
             cwd: std::path::Path::new("."),
             model: &model,
-            thinking: model.thinking_param(),
+            thinking: model.thinking_level(),
             io: crate::agent_process::AgentIoOptions {
                 no_tee: false,
                 raw_output: false,

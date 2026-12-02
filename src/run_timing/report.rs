@@ -36,17 +36,13 @@ pub(super) fn to_json_value(r: &RunTiming) -> Value {
     let ms = duration_ms_u64;
     let mut obj = json!({
         "wall_clock_ms": wall_ms,
-        "llm_wait_ms": ms(r.llm_wait),
+        "llm_wait_ms": ms(r.counters.llm_wait),
         "agent_retry_backoff_ms": ms(r.agent_retry_backoff),
         "phase_display_names": {
             "implement": r.implement_display_name,
         },
-        "tool_calls_ms": ms(r.tool_calls),
-        "tool_calls_by_type_ms": {
-            "read": ms(r.tool_calls_read), "search": ms(r.tool_calls_search),
-            "edit": ms(r.tool_calls_edit), "execute": ms(r.tool_calls_execute),
-            "other": ms(r.tool_calls_other),
-        },
+        "tool_calls_ms": ms(r.counters.tool_walls.total()),
+        "tool_calls_by_type_ms": r.counters.tool_walls.to_ms_json(),
         "phases_ms": { "implement": ms(r.implement) },
         "tokens": tokens_stats(r),
     });

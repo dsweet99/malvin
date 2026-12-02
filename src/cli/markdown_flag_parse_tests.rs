@@ -6,14 +6,14 @@ use malvin::test_support::test_utils::with_isolated_home;
 fn global_quiet_long_and_short_parse_and_quiet_parses_on_router_wrappers() {
     {
         let long = Cli::try_parse_from(["malvin", "--quiet", "hello"]).expect("parse");
-        assert!(long.router.dm_stdout_only());
+        assert!(long.router.verbosity() == crate::cli::shared_opts::Verbosity::DmOnly);
         assert_eq!(long.first_request().map(String::as_str), Some("hello"));
         let short = Cli::try_parse_from(["malvin", "-q", "hello"]).expect("parse");
-        assert!(short.router.dm_stdout_only());
+        assert!(short.router.verbosity() == crate::cli::shared_opts::Verbosity::DmOnly);
     }
     {
         let cli = Cli::try_parse_from(["malvin", "-q", "-g"]).expect("parse");
-        assert!(cli.router.dm_stdout_only());
+        assert!(cli.router.verbosity() == crate::cli::shared_opts::Verbosity::DmOnly);
         assert!(cli.router.gates);
     }
 }
@@ -38,7 +38,7 @@ fn removed_do_flag_is_rejected_beside_quiet() {
 #[test]
 fn gates_only_short_q_is_router_quiet() {
     let cli = Cli::try_parse_from(["malvin", "-g", "-q"]).expect("parse");
-    assert!(cli.router.dm_stdout_only());
+    assert!(cli.router.verbosity() == crate::cli::shared_opts::Verbosity::DmOnly);
     assert!(cli.router.gates);
     assert!(!cli.has_request());
 }
@@ -46,22 +46,22 @@ fn gates_only_short_q_is_router_quiet() {
 #[test]
 fn very_quiet_long_and_double_short_print_nothing() {
     let long = Cli::try_parse_from(["malvin", "--very-quiet", "hello"]).expect("parse");
-    assert!(long.router.prints_nothing());
-    assert!(!long.router.dm_stdout_only());
+    assert_eq!(long.router.verbosity(), crate::cli::shared_opts::Verbosity::Silent);
+    assert_ne!(long.router.verbosity(), crate::cli::shared_opts::Verbosity::DmOnly);
     assert_eq!(long.first_request().map(String::as_str), Some("hello"));
 
     let short = Cli::try_parse_from(["malvin", "-qq", "hello"]).expect("parse");
-    assert!(short.router.prints_nothing());
-    assert!(!short.router.dm_stdout_only());
+    assert_eq!(short.router.verbosity(), crate::cli::shared_opts::Verbosity::Silent);
+    assert_ne!(short.router.verbosity(), crate::cli::shared_opts::Verbosity::DmOnly);
 
     let clustered = Cli::try_parse_from(["malvin", "-gqq"]).expect("parse");
-    assert!(clustered.router.prints_nothing());
+    assert_eq!(clustered.router.verbosity(), crate::cli::shared_opts::Verbosity::Silent);
     assert!(clustered.router.gates);
 
     let quiet_then_very =
         Cli::try_parse_from(["malvin", "-q", "--very-quiet", "hello"]).expect("parse");
-    assert!(quiet_then_very.router.prints_nothing());
-    assert!(!quiet_then_very.router.dm_stdout_only());
+    assert_eq!(quiet_then_very.router.verbosity(), crate::cli::shared_opts::Verbosity::Silent);
+    assert_ne!(quiet_then_very.router.verbosity(), crate::cli::shared_opts::Verbosity::DmOnly);
 }
 
 #[test]

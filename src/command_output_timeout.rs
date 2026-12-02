@@ -40,7 +40,7 @@ pub fn command_output_with_timeout(
     wait_piped_child_with_timeout(child, timeout, label)
 }
 
-fn wait_piped_child_with_timeout(
+pub(crate) fn wait_piped_child_with_timeout(
     mut child: Child,
     timeout: Duration,
     label: &str,

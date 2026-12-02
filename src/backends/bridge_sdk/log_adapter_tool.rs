@@ -272,7 +272,7 @@ mod tests {
                 error: None,
             },
         );
-        let ms = timing.lock().unwrap().tool_calls.as_millis();
+        let ms = timing.lock().unwrap().counters.tool_walls.total().as_millis();
         assert!(ms >= 10, "tool wall ms={ms}");
     }
 

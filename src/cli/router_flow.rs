@@ -70,19 +70,23 @@ pub(crate) fn engage_prints_nothing() {
     malvin::output::set_stdout_mode(malvin::output::StdoutMode::Silent);
 }
 
+fn enter_router_stdout_mode(opts: AgentRouteOpts<'_>) -> malvin::output::StdoutModeGuard {
+    let interactive = malvin::output::agent_stdout_tee_enabled();
+    let markdown = interactive && opts.shared.acp_stdout_markdown_enabled();
+    match opts.router.verbosity().stdout_mode(markdown) {
+        malvin::output::StdoutMode::DmOnly { markdown } => {
+            malvin::output::enter_dm_only_stdout_mode(markdown)
+        }
+        mode => malvin::output::enter_stdout_mode(mode),
+    }
+}
+
 pub async fn run_router(
     router_args: RouterArgs,
     opts: AgentRouteOpts<'_>,
 ) -> Result<(), super::CliError> {
     let request = require_cli_request(router_args.request.as_ref(), "")?;
-    if opts.router.prints_nothing() {
-        engage_prints_nothing();
-    }
-    let _mode = opts.router.dm_stdout_only().then(|| {
-        let interactive = malvin::output::agent_stdout_tee_enabled();
-        let markdown = interactive && opts.shared.acp_stdout_markdown_enabled();
-        malvin::output::enter_dm_only_stdout_mode(markdown)
-    });
+    let _mode = enter_router_stdout_mode(opts);
     run_router_body(router_args, opts, &request).await
 }
 

@@ -81,7 +81,7 @@ fn notify_herdr_on_tracked_tool_start(parsed: &ParsedToolUpdate, tracker: &ToolS
     let kind = tracker
         .record(&parsed.id)
         .map_or(parsed.kind.as_str(), |record| record.kind.as_str());
-    if matches!(kind, "read" | "search" | "edit" | "execute") {
+    if crate::run_timing::ToolKind::from_label(kind) != crate::run_timing::ToolKind::Other {
         crate::herdr::notify_working();
     }
 }

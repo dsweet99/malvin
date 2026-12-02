@@ -56,8 +56,9 @@ mod stdout_mode;
 #[cfg(test)]
 pub(crate) use stdout_mode::DO_DM_TEST_LOCK;
 pub use stdout_mode::{
-    StdoutMode, StdoutModeGuard, do_dm_stdout_mode, enter_stdout_mode, heartbeat_stdout_suppressed,
-    set_stdout_mode, stdout_display_discarded, stdout_mode,
+    OutputKind, StdoutMode, StdoutModeGuard, do_dm_stdout_mode, enter_stdout_mode,
+    heartbeat_stdout_suppressed, print_as_footnotes, set_stdout_mode, stdout_mode,
+    stdout_shows,
 };
 pub(crate) use do_dm_on_emit::{deliver_relayed_direct_message, notify_completed_direct_messages};
 pub use do_dm_on_emit::set_dm_on_emit_command;

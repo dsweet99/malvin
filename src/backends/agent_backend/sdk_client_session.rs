@@ -103,7 +103,7 @@ async fn begin_coder_session_resumed(
     }
     let cwd = crate::agent_process::resolve_acp_session_cwd(cwd)?;
     let thinking = spawn::spawn_thinking_wire(client);
-    spawn::spawn_with_retries(client, cwd, thinking.as_deref()).await
+    spawn::spawn_with_retries(client, cwd, thinking).await
 }
 
 #[cfg(test)]

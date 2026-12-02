@@ -44,7 +44,7 @@ impl ToolSummaryTracker {
             return;
         };
         let elapsed = rec.started.elapsed();
-        let kind = rec.kind.as_str();
+        let kind = crate::run_timing::ToolKind::from_label(&rec.kind);
         let Some(timing) = self.run_timing.as_ref() else {
             return;
         };

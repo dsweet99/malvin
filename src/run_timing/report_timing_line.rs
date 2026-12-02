@@ -1,6 +1,7 @@
 use serde_json::Value;
 
-use super::super::policy::{RUN_TIMING_SUMMARY_PREFIX, TOOL_CALL_TYPE_MS_KEYS};
+use super::super::policy::RUN_TIMING_SUMMARY_PREFIX;
+use super::super::tool_kind::ToolKind;
 
 fn format_ms_one_decimal_s(ms: u64) -> String {
     if (1..50).contains(&ms) {
@@ -23,7 +24,7 @@ fn timing_line_append_part(out: &mut String, first: &mut bool, key: &str, val: &
 
 fn timing_stdout_append_tool_calls_by_type(s: &mut String, first: &mut bool, v: &Value) {
     let by_type = v.get("tool_calls_by_type_ms").and_then(Value::as_object);
-    for key in TOOL_CALL_TYPE_MS_KEYS {
+    for key in ToolKind::ALL.map(ToolKind::as_str) {
         let ms = by_type
             .and_then(|o| o.get(key))
             .and_then(Value::as_u64)

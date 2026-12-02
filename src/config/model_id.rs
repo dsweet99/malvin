@@ -107,8 +107,9 @@ impl ParsedModel {
     }
 
     #[must_use]
-    pub fn thinking_param(&self) -> Option<&str> {
+    pub fn thinking_level(&self) -> Option<crate::config::thinking_level::ThinkingLevel> {
         self.named_param("thinking")
+            .and_then(crate::config::thinking_level::ThinkingLevel::parse)
     }
 
     #[must_use]

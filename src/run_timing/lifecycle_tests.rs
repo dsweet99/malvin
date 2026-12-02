@@ -12,7 +12,7 @@ fn seed_timing(timing: &Arc<Mutex<RunTiming>>, closed: bool) -> Instant {
     }
     g.add_llm_phase(TimingPhase::Implement, Duration::from_millis(100));
     g.add_agent_retry_backoff(Duration::from_millis(30));
-    for kind in ["read", "search", "edit", "execute", "other"] {
+    for kind in crate::run_timing::ToolKind::ALL {
         g.add_tool_call_wall(kind, Duration::from_millis(5));
     }
     g.note_acp_tool_call_start();
@@ -46,7 +46,7 @@ fn replacement_preserves_timing(closed: bool) {
         check_carried_timing(&g, start);
         g.note_acp_tool_call_completion();
         assert_eq!(
-            g.steps, 0,
+            g.counters.steps, 0,
             "a new session cannot complete a prior tool batch"
         );
         absorb(&mut g, &mut totals);
@@ -58,8 +58,8 @@ fn replacement_preserves_timing(closed: bool) {
         Duration::from_millis(40),
     );
     absorb(&mut last.lock().unwrap(), &mut totals);
-    assert_eq!(totals.llm_wait, Duration::from_millis(140));
-    assert_eq!(totals.tool_calls, Duration::from_millis(25));
+    assert_eq!(totals.counters.llm_wait, Duration::from_millis(140));
+    assert_eq!(totals.counters.tool_walls.total(), Duration::from_millis(25));
     finalize_run_timing_json_only(tmp.path(), &last).unwrap();
     let json: serde_json::Value = serde_json::from_slice(
         &std::fs::read(tmp.path().join(crate::run_timing::RUN_TIMING_JSON_FILE)).unwrap(),

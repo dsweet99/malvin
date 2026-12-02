@@ -5,10 +5,10 @@ use crate::run_timing::{CostPolicy, RunTiming};
 fn mini_step_increments_even_without_usage() {
     let mut r = RunTiming::default();
     r.record_completion_step(None);
-    assert_eq!(r.steps, 1);
+    assert_eq!(r.counters.steps, 1);
     assert_eq!(r.unknown_usage_tx_count, 1);
-    assert!(r.tokens_in.is_none());
-    assert!(r.tokens_out.is_none());
+    assert!(r.counters.tokens_in.is_none());
+    assert!(r.counters.tokens_out.is_none());
 }
 
 fn mini_usage_sums_partial_fields_without_inventing_zeros() {
@@ -25,9 +25,9 @@ fn mini_usage_sums_partial_fields_without_inventing_zeros() {
         total_tokens: None,
         cost: None,
     }));
-    assert_eq!(r.steps, 2);
-    assert_eq!(r.tokens_in, Some(10));
-    assert_eq!(r.tokens_out, Some(5));
+    assert_eq!(r.counters.steps, 2);
+    assert_eq!(r.counters.tokens_in, Some(10));
+    assert_eq!(r.counters.tokens_out, Some(5));
     assert_eq!(r.usage_tx_count, 2);
 }
 
@@ -39,7 +39,7 @@ fn acp_parallel_tool_starts_count_as_one_step() {
     r.note_acp_tool_call_completion();
     r.note_acp_tool_call_completion();
     r.note_acp_tool_call_completion();
-    assert_eq!(r.steps, 1);
+    assert_eq!(r.counters.steps, 1);
     assert_eq!(r.tool_call_starts, 3);
 }
 
@@ -49,7 +49,7 @@ fn acp_sequential_batches_count_separately() {
     r.note_acp_tool_call_completion();
     r.note_acp_tool_call_start();
     r.note_acp_tool_call_completion();
-    assert_eq!(r.steps, 2);
+    assert_eq!(r.counters.steps, 2);
 }
 
 fn acp_trailing_assistant_after_batch_adds_step_on_finalize() {
@@ -57,9 +57,9 @@ fn acp_trailing_assistant_after_batch_adds_step_on_finalize() {
     r.note_acp_tool_call_start();
     r.note_acp_tool_call_completion();
     r.note_acp_assistant_activity();
-    assert_eq!(r.steps, 1);
+    assert_eq!(r.counters.steps, 1);
     r.finalize_acp_trailing_assistant_step();
-    assert_eq!(r.steps, 2);
+    assert_eq!(r.counters.steps, 2);
 }
 
 fn acp_assistant_then_tools_is_one_step() {
@@ -68,7 +68,7 @@ fn acp_assistant_then_tools_is_one_step() {
     r.note_acp_tool_call_start();
     r.note_acp_tool_call_completion();
     r.finalize_acp_trailing_assistant_step();
-    assert_eq!(r.steps, 1);
+    assert_eq!(r.counters.steps, 1);
 }
 
 fn acp_usage_folds_cache_into_tokens_in() {
@@ -79,10 +79,10 @@ fn acp_usage_folds_cache_into_tokens_in() {
         "cacheReadTokens": 50,
         "cacheWriteTokens": 5
     }));
-    assert_eq!(r.tokens_in, Some(155));
-    assert_eq!(r.tokens_out, Some(20));
-    assert_eq!(r.cache_read, Some(50));
-    assert_eq!(r.cache_write, Some(5));
+    assert_eq!(r.counters.tokens_in, Some(155));
+    assert_eq!(r.counters.tokens_out, Some(20));
+    assert_eq!(r.counters.cache_read, Some(50));
+    assert_eq!(r.counters.cache_write, Some(5));
     assert_eq!(
         r.tx_costs,
         vec![0.0],

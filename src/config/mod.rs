@@ -9,6 +9,7 @@ pub mod mem_limit_config;
 pub mod model_id;
 pub(crate) mod model_id_types;
 pub mod model_list;
+pub(crate) mod claude_effort_caps;
 pub(crate) mod thinking_level;
 pub(crate) mod workflow_name_aliases;
 

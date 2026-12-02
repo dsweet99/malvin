@@ -35,6 +35,7 @@ pub(crate) mod router_flow;
 mod router_flow_fallback;
 pub(crate) mod run_emit;
 pub(crate) mod shared_opts;
+mod verbosity;
 pub(crate) mod tidy_flow;
 
 mod code_flow_a;

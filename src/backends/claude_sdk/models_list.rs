@@ -1,10 +1,8 @@
-use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
 
 use serde_json::Value;
 
-const CACHE_FILE: &str = "claude_models.json";
 const LIST_SCRIPT: &str = "list_models.js";
 const LIST_TIMEOUT: Duration = Duration::from_mins(1);
 
@@ -14,10 +12,7 @@ fn default_effort() -> String {
     )
 }
 
-#[must_use]
-pub fn claude_models_cache_path() -> PathBuf {
-    crate::workspace::workspace_paths::malvin_user_home_root().join(CACHE_FILE)
-}
+pub use crate::config::claude_effort_caps::claude_models_cache_path;
 
 pub fn refresh_claude_models() -> Result<(), String> {
     let bridge = super::claude_sdk::bridge_path::resolve_bridge_js()?;

@@ -54,11 +54,11 @@ fn assert_usage(timing: &std::sync::Arc<std::sync::Mutex<crate::run_timing::RunT
     let (steps, tokens_in, tokens_out, cache_read, cache_write) = {
         let g = timing.lock().unwrap();
         (
-            g.steps,
-            g.tokens_in,
-            g.tokens_out,
-            g.cache_read,
-            g.cache_write,
+            g.counters.steps,
+            g.counters.tokens_in,
+            g.counters.tokens_out,
+            g.counters.cache_read,
+            g.counters.cache_write,
         )
     };
     assert!(steps >= 1);
@@ -122,7 +122,7 @@ async fn cursor_sdk_client_mock_bridge_reuses_one_process_for_many_prompts() {
     assert!(client.has_open_coder_session());
     let (steps, tokens_in, tokens_out) = {
         let g = timing.lock().unwrap();
-        (g.steps, g.tokens_in, g.tokens_out)
+        (g.counters.steps, g.counters.tokens_in, g.counters.tokens_out)
     };
     assert!(steps >= 2);
     assert_eq!(tokens_in, Some(22));

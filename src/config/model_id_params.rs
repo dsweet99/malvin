@@ -134,14 +134,10 @@ pub(super) fn validate_codex_params(params: &[ModelParam]) -> Result<(), String>
     Ok(())
 }
 
-pub(super) fn validate_claude_params(params: &[ModelParam]) -> Result<(), String> {
+pub(super) fn validate_claude_params(slug: &str, params: &[ModelParam]) -> Result<(), String> {
     for p in params {
         match p.id.as_str() {
-            "effort" => require_known_value(
-                "effort",
-                &level_names(&ThinkingLevel::CLAUDE_EFFORT),
-                &p.value,
-            )?,
+            "effort" => validate_claude_effort(slug, &p.value)?,
             "fast" => require_known_value("fast", &["true", "false"], &p.value)?,
             other => {
                 return Err(format!(
@@ -151,6 +147,17 @@ pub(super) fn validate_claude_params(params: &[ModelParam]) -> Result<(), String
         }
     }
     Ok(())
+}
+
+fn validate_claude_effort(slug: &str, value: &str) -> Result<(), String> {
+    require_known_value(
+        "effort",
+        &level_names(&ThinkingLevel::CLAUDE_EFFORT),
+        value,
+    )?;
+    ThinkingLevel::parse(value).map_or(Ok(()), |level| {
+        crate::config::claude_effort_caps::check_cached_claude_effort(slug, level)
+    })
 }
 
 fn require_known_value(label: &str, allowed: &[&str], value: &str) -> Result<(), String> {

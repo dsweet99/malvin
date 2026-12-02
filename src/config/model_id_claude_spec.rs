@@ -25,7 +25,7 @@ impl BackendSpec for ClaudeSpec {
     }
     fn parse_slug(&self, rest: &str) -> Result<ParsedModel, String> {
         let model = parsed(ModelBackend::Claude, rest)?;
-        validate_claude_params(&model.params)?;
+        validate_claude_params(&model.slug, &model.params)?;
         Ok(model)
     }
 }

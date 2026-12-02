@@ -150,3 +150,41 @@ fn modal_sandbox_publishes_a_mark_and_the_host_runs_the_command_once() {
     with_dm_on_emit(&template, None, || deliver_relayed_direct_message(&body));
     assert_eq!(read(&out), "from sandbox\n");
 }
+
+#[test]
+fn a_hook_with_more_stderr_than_a_pipe_holds_finishes_without_timing_out() {
+    let _log = lock_stdout_log();
+    let dir = tempfile::tempdir().expect("temp");
+    let out = dir.path().join("out");
+    let template = format!(
+        "head -c 1200000 /dev/zero | tr '\\0' x >&2; printf done > '{}'",
+        out.display()
+    );
+    clear_captured_stderr_lines();
+    let started = Instant::now();
+    with_dm_on_emit(&template, Some(Duration::from_secs(10)), || {
+        notify_completed_direct_messages(&fenced("big"));
+    });
+    let err = take_captured_stderr_lines();
+    assert!(started.elapsed() < Duration::from_secs(5), "hook stalled on stderr");
+    assert_eq!(read(&out), "done");
+    assert!(err.iter().all(|line| !line.contains("timed out")), "{err:?}");
+}
+
+#[test]
+fn a_failing_hook_warns_with_its_first_stderr_line_and_logs_its_output() {
+    let _log = lock_stdout_log();
+    let dir = tempfile::tempdir().expect("temp");
+    let log = dir.path().join("stdout.log");
+    set_stdout_log_path(Some(log.clone()));
+    clear_captured_stderr_lines();
+    with_dm_on_emit("echo said-out; echo boom-line >&2; exit 3", None, || {
+        notify_completed_direct_messages(&fenced("x"));
+    });
+    set_stdout_log_path(None);
+    let err = take_captured_stderr_lines().join("\n");
+    let logged = read(&log);
+    assert!(err.contains("dm.on_emit exited") && err.contains(": boom-line"), "{err}");
+    assert!(logged.contains("dm-hook|said-out"), "{logged}");
+    assert!(logged.contains("dm-hook|boom-line"), "{logged}");
+}

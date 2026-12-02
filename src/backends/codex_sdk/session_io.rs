@@ -1,3 +1,4 @@
+use crate::config::thinking_level::ThinkingLevel;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use super::codex_sdk::session::{CodexSession, set_codex_turn_id};
@@ -63,7 +64,7 @@ pub(crate) async fn codex_send_prompt(
             "params": turn_start_params(
                 &thread_id,
                 prompt,
-                session.stdio.log.thinking.as_deref(),
+                session.stdio.log.thinking,
                 session.service.as_deref(),
             )
         }))
@@ -84,14 +85,14 @@ pub(crate) async fn codex_delete_thread(session: &CodexSession) -> Result<(), Ag
         .await
 }
 
-fn codex_effort_from_thinking(thinking: &str) -> String {
-    crate::config::thinking_level::codex_wire_thinking(thinking).to_owned()
+fn codex_effort_from_thinking(thinking: ThinkingLevel) -> String {
+    thinking.codex_wire().name().to_owned()
 }
 
 fn turn_start_params(
     thread_id: &str,
     prompt: &str,
-    thinking: Option<&str>,
+    thinking: Option<ThinkingLevel>,
     service: Option<&str>,
 ) -> serde_json::Value {
     let mut params = serde_json::json!({
@@ -139,14 +140,14 @@ mod tests {
 
     #[test]
     fn turn_start_includes_effort_and_service() {
-        let params = turn_start_params("th", "hi", Some("high"), Some("priority"));
+        let params = turn_start_params("th", "hi", Some(ThinkingLevel::High), Some("priority"));
         assert_eq!(params["effort"], "high");
         assert_eq!(params["serviceTier"], "priority");
         assert_eq!(params["threadId"], "th");
         let bare = turn_start_params("th", "hi", None, None);
         assert!(bare.get("effort").is_none());
         assert!(bare.get("serviceTier").is_none());
-        let mapped = turn_start_params("th", "hi", Some("off"), None);
+        let mapped = turn_start_params("th", "hi", Some(ThinkingLevel::Off), None);
         assert_eq!(mapped["effort"], "low");
     }
 }

@@ -14,7 +14,7 @@ pub struct ResponseUsage {
 
 impl RunTiming {
     pub fn record_completion_step(&mut self, usage: Option<&ResponseUsage>) {
-        self.steps = self.steps.saturating_add(1);
+        self.counters.steps = self.counters.steps.saturating_add(1);
         match usage {
             Some(u) => {
                 self.usage_tx_count = self.usage_tx_count.saturating_add(1);
@@ -31,10 +31,10 @@ impl RunTiming {
 
     pub(crate) fn record_token_fields(&mut self, usage: &ResponseUsage) {
         if let Some(n) = usage.prompt_tokens {
-            add_optional_sum(&mut self.tokens_in, n);
+            add_optional_sum(&mut self.counters.tokens_in, n);
         }
         if let Some(n) = usage.completion_tokens {
-            add_optional_sum(&mut self.tokens_out, n);
+            add_optional_sum(&mut self.counters.tokens_out, n);
         }
     }
 
@@ -45,7 +45,7 @@ impl RunTiming {
 
     pub const fn note_acp_tool_call_completion(&mut self) {
         if matches!(self.acp_step_proxy, AcpStepProxy::OpenBatch) {
-            self.steps = self.steps.saturating_add(1);
+            self.counters.steps = self.counters.steps.saturating_add(1);
             self.acp_step_proxy = AcpStepProxy::Idle;
         }
     }
@@ -58,7 +58,7 @@ impl RunTiming {
 
     pub const fn finalize_acp_trailing_assistant_step(&mut self) {
         if matches!(self.acp_step_proxy, AcpStepProxy::TrailingAssistant) {
-            self.steps = self.steps.saturating_add(1);
+            self.counters.steps = self.counters.steps.saturating_add(1);
             self.acp_step_proxy = AcpStepProxy::Idle;
         }
     }
@@ -112,12 +112,12 @@ fn insert_optional_token_count(
 #[must_use]
 pub fn tokens_stats(r: &RunTiming) -> serde_json::Value {
     let mut obj = serde_json::Map::new();
-    obj.insert("steps".into(), serde_json::json!(r.steps));
-    obj.insert("tokens_in".into(), optional_u64_json(r.tokens_in));
-    obj.insert("tokens_out".into(), optional_u64_json(r.tokens_out));
-    insert_optional_token_count(&mut obj, "cache_read", r.cache_read);
-    insert_optional_token_count(&mut obj, "cache_write", r.cache_write);
-    insert_optional_token_count(&mut obj, "reasoning", r.reasoning_tokens);
+    obj.insert("steps".into(), serde_json::json!(r.counters.steps));
+    obj.insert("tokens_in".into(), optional_u64_json(r.counters.tokens_in));
+    obj.insert("tokens_out".into(), optional_u64_json(r.counters.tokens_out));
+    insert_optional_token_count(&mut obj, "cache_read", r.counters.cache_read);
+    insert_optional_token_count(&mut obj, "cache_write", r.counters.cache_write);
+    insert_optional_token_count(&mut obj, "reasoning", r.counters.reasoning);
     obj.insert("usage_tx_count".into(), serde_json::json!(r.usage_tx_count));
     obj.insert(
         "unknown_usage_tx_count".into(),

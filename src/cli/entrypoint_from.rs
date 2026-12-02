@@ -23,7 +23,7 @@ fn run_entrypoint(
     if let Some(exit) = entrypoint_before_dispatch(&cli, &matches) {
         return exit;
     }
-    if cli.router.prints_nothing() {
+    if cli.router.verbosity() == crate::cli::shared_opts::Verbosity::Silent {
         crate::cli::router_flow::engage_prints_nothing();
     }
     if cli.shared.remote.is_some() {

@@ -1,3 +1,4 @@
+use crate::config::thinking_level::ThinkingLevel;
 use std::path::{Path, PathBuf};
 
 use crate::agent_process::AgentError;
@@ -43,7 +44,7 @@ fn record_spawn_success(
 pub(super) async fn spawn_with_retries(
     client: &mut SdkClient,
     cwd: PathBuf,
-    thinking: Option<&str>,
+    thinking: Option<ThinkingLevel>,
 ) -> Result<bool, AgentError> {
     let resume_agent_id = cursor_resume_id(client);
     let lead = format!(
@@ -66,7 +67,7 @@ pub(super) async fn spawn_with_retries(
 async fn attempt_spawn(
     client: &mut SdkClient,
     cwd: &Path,
-    thinking: Option<&str>,
+    thinking: Option<ThinkingLevel>,
     resume_agent_id: Option<&str>,
 ) -> Result<bool, AgentError> {
     let session = lifecycle(client)
@@ -84,18 +85,17 @@ async fn attempt_spawn(
     ))
 }
 
-pub(super) fn spawn_thinking_wire(client: &SdkClient) -> Option<String> {
+pub(super) fn spawn_thinking_wire(client: &SdkClient) -> Option<ThinkingLevel> {
     client
         .model
-        .thinking_param()
+        .thinking_level()
         .filter(|_| lifecycle(client).supports_thinking_wire())
-        .map(str::to_string)
 }
 
 fn bridge_spawn_args<'a>(
     client: &'a SdkClient,
     cwd: &'a Path,
-    thinking: Option<&'a str>,
+    thinking: Option<ThinkingLevel>,
 ) -> BridgeSpawnArgs<'a> {
     BridgeSpawnArgs {
         cwd,

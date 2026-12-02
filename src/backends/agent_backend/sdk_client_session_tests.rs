@@ -7,10 +7,10 @@ use std::path::PathBuf;
 fn drop_folds_open_timing_into_the_process_ledger() {
     let mut client = SdkClient::new(parse_model_id("cursor:auto").expect("model"), test_io());
     let timing = client.attach_run_timing_for_session();
-    timing.lock().expect("lock").tokens_out = Some(9);
+    timing.lock().expect("lock").counters.tokens_out = Some(9);
     drop(client);
     assert_eq!(
-        timing.lock().expect("lock").ledger_cursor.tokens_out,
+        timing.lock().expect("lock").ledger_cursor.counters.tokens_out,
         Some(9)
     );
 }

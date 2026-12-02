@@ -1,6 +1,6 @@
 use std::cell::RefCell;
 
-use super::stdout_mode::{StdoutMode, stdout_mode};
+use super::stdout_mode::{OutputKind, display_line_kind, stdout_shows};
 
 thread_local! {
     static CAPTURE_STDOUT: RefCell<bool> = const { RefCell::new(false) };
@@ -20,13 +20,13 @@ pub(crate) fn take_captured_stdout() -> String {
 }
 
 pub(crate) fn print_stdout_display_line(display: &str) {
-    if stdout_mode() == StdoutMode::Normal {
+    if stdout_shows(display_line_kind()) {
         emit_stdout_display_line_raw(display);
     }
 }
 
 pub(crate) fn emit_do_dm_body_line(line: &str) {
-    if stdout_mode() != StdoutMode::Silent {
+    if stdout_shows(OutputKind::DmBody) {
         emit_stdout_display_line_raw(line);
     }
 }

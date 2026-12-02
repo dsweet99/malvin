@@ -184,19 +184,19 @@ impl RunTiming {
 
     fn add_folded_token_counts(&mut self, fields: &AcpUsageFields, folded: &FoldedUsage) {
         if fields.input.is_some() || fields.cache_read.is_some() || fields.cache_write.is_some() {
-            add_optional_sum(&mut self.tokens_in, folded.tokens_in);
+            add_optional_sum(&mut self.counters.tokens_in, folded.tokens_in);
         }
         if let Some(n) = fields.cache_read {
-            add_optional_sum(&mut self.cache_read, n);
+            add_optional_sum(&mut self.counters.cache_read, n);
         }
         if let Some(n) = fields.cache_write {
-            add_optional_sum(&mut self.cache_write, n);
+            add_optional_sum(&mut self.counters.cache_write, n);
         }
         if fields.output.is_some() || folded.reasoning_additive {
-            add_optional_sum(&mut self.tokens_out, folded.output_for_totals);
+            add_optional_sum(&mut self.counters.tokens_out, folded.output_for_totals);
         }
         if let Some(n) = fields.reasoning.filter(|_| folded.reasoning_n > 0) {
-            add_optional_sum(&mut self.reasoning_tokens, n);
+            add_optional_sum(&mut self.counters.reasoning, n);
         }
     }
 

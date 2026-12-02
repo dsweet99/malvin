@@ -100,7 +100,7 @@ fn emit(stream: Stream, line: &str) {
         (Stream::Stdout, false) => print_stdout_line(WHO_R, line),
         (Stream::Stderr, false) => print_stderr_line(WHO_R, line),
         (Stream::Stdout, true) => {
-            if !crate::output::stdout_display_discarded() {
+            if crate::output::stdout_shows(crate::output::OutputKind::Display) {
                 write_raw(&mut std::io::stdout().lock(), line);
             }
         }

@@ -1,3 +1,4 @@
+use crate::config::thinking_level::ThinkingLevel;
 use super::*;
 
 fn parse_cursor_and_pi() {
@@ -63,11 +64,11 @@ fn parse_bracket_overrides() {
     );
     let pi = parse_model_id("pi:openai/gpt-4o[thinking=high]").expect("pi thinking");
     assert_eq!(pi.slug, "openai/gpt-4o");
-    assert_eq!(pi.thinking_param(), Some("high"));
+    assert_eq!(pi.thinking_level(), Some(ThinkingLevel::High));
     assert_eq!(pi.canonical(), "pi:openai/gpt-4o[thinking=high]");
     let codex = parse_model_id("codex:gpt-5.6[thinking=high,service=priority]").expect("codex");
     assert_eq!(codex.slug, "gpt-5.6");
-    assert_eq!(codex.thinking_param(), Some("high"));
+    assert_eq!(codex.thinking_level(), Some(ThinkingLevel::High));
     assert_eq!(codex.service_param(), Some("priority"));
     assert_eq!(
         codex.canonical(),
@@ -81,14 +82,14 @@ fn parse_bracket_overrides() {
     assert_eq!(
         parse_model_id("codex:gpt-5.6[thinking=off]")
             .expect("shared thinking vocabulary")
-            .thinking_param(),
-        Some("off")
+            .thinking_level(),
+        Some(ThinkingLevel::Off)
     );
     assert_eq!(
         parse_model_id("pi:openai/gpt-4o[thinking=ultra]")
             .expect("shared thinking vocabulary")
-            .thinking_param(),
-        Some("ultra")
+            .thinking_level(),
+        Some(ThinkingLevel::Ultra)
     );
     assert!(
         parse_model_id("cursor:opus[")

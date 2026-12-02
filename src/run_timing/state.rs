@@ -2,54 +2,70 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use super::policy::{AcpStepProxy, CostPolicy, TimingPhase};
+use super::cost_breakdown::CostBreakdown;
+use super::tool_kind::{ToolKind, ToolWalls};
 
-#[derive(Clone, Debug, Default)]
-pub(crate) struct Ledger {
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct RunCounters {
     pub(crate) llm_wait: Duration,
-    pub(crate) tool_calls: Duration,
-    pub(crate) read: Duration,
-    pub(crate) search: Duration,
-    pub(crate) edit: Duration,
-    pub(crate) execute: Duration,
-    pub(crate) other: Duration,
+    pub(crate) tool_walls: ToolWalls,
     pub(crate) steps: u64,
     pub(crate) tokens_in: Option<u64>,
     pub(crate) tokens_out: Option<u64>,
     pub(crate) cache_read: Option<u64>,
     pub(crate) cache_write: Option<u64>,
     pub(crate) reasoning: Option<u64>,
-    pub(crate) cost_in: Option<f64>,
-    pub(crate) cost_out: Option<f64>,
-    pub(crate) cost_read: Option<f64>,
-    pub(crate) cost_write: Option<f64>,
-    pub(crate) cost_tot: Option<f64>,
+}
+
+impl RunCounters {
+    pub(crate) fn add_delta(&mut self, now: &Self, was: &Self) {
+        self.llm_wait = self
+            .llm_wait
+            .saturating_add(now.llm_wait.saturating_sub(was.llm_wait));
+        self.tool_walls.add_delta(&now.tool_walls, &was.tool_walls);
+        self.steps = self.steps.saturating_add(now.steps.saturating_sub(was.steps));
+        add_u64_delta(&mut self.tokens_in, now.tokens_in, was.tokens_in);
+        add_u64_delta(&mut self.tokens_out, now.tokens_out, was.tokens_out);
+        add_u64_delta(&mut self.cache_read, now.cache_read, was.cache_read);
+        add_u64_delta(&mut self.cache_write, now.cache_write, was.cache_write);
+        add_u64_delta(&mut self.reasoning, now.reasoning, was.reasoning);
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub(crate) struct Ledger {
+    pub(crate) counters: RunCounters,
+    pub(crate) cost: Option<CostBreakdown>,
+}
+
+impl Ledger {
+    pub(crate) fn add_delta(&mut self, now: &Self, was: &Self) {
+        self.counters.add_delta(&now.counters, &was.counters);
+        CostBreakdown::add_delta(&mut self.cost, now.cost, was.cost);
+    }
+}
+
+fn add_u64_delta(slot: &mut Option<u64>, now: Option<u64>, was: Option<u64>) {
+    let Some(current) = now else {
+        return;
+    };
+    let delta = current.saturating_sub(was.unwrap_or(0));
+    *slot = Some(slot.unwrap_or(0).saturating_add(delta));
 }
 
 #[derive(Debug, Clone)]
 pub struct RunTiming {
     pub(super) wall_start: Option<Instant>,
     pub(super) wall_end: Option<Instant>,
-    pub(crate) llm_wait: Duration,
+    pub(crate) counters: RunCounters,
     pub(super) agent_retry_backoff: Duration,
     pub(super) implement: Duration,
     pub(super) implement_display_name: &'static str,
-    pub(crate) tool_calls: Duration,
-    pub(crate) tool_calls_read: Duration,
-    pub(crate) tool_calls_search: Duration,
-    pub(crate) tool_calls_edit: Duration,
-    pub(crate) tool_calls_execute: Duration,
-    pub(crate) tool_calls_other: Duration,
     pub(crate) ledger_cursor: Ledger,
     pub(crate) tx_costs: Vec<f64>,
     pub(crate) unknown_tx_count: u32,
     pub(crate) token_cost_rates: crate::config::malvin_config_file::TokenCostRates,
     pub(crate) cost_policy: CostPolicy,
-    pub(crate) steps: u64,
-    pub(crate) tokens_in: Option<u64>,
-    pub(crate) tokens_out: Option<u64>,
-    pub(crate) cache_read: Option<u64>,
-    pub(crate) cache_write: Option<u64>,
-    pub(crate) reasoning_tokens: Option<u64>,
     pub(crate) reported_cost_in: Option<f64>,
     pub(crate) reported_cost_out: Option<f64>,
     pub(crate) reported_cost_read: Option<f64>,
@@ -70,27 +86,15 @@ impl Default for RunTiming {
         Self {
             wall_start: None,
             wall_end: None,
-            llm_wait: Duration::ZERO,
+            counters: RunCounters::default(),
             agent_retry_backoff: Duration::ZERO,
             implement: Duration::ZERO,
             implement_display_name: "implement",
-            tool_calls: Duration::ZERO,
-            tool_calls_read: Duration::ZERO,
-            tool_calls_search: Duration::ZERO,
-            tool_calls_edit: Duration::ZERO,
-            tool_calls_execute: Duration::ZERO,
-            tool_calls_other: Duration::ZERO,
             ledger_cursor: Ledger::default(),
             tx_costs: Vec::new(),
             unknown_tx_count: 0,
             token_cost_rates: crate::config::malvin_config_file::TokenCostRates::default(),
             cost_policy: CostPolicy::EstimateFromRates,
-            steps: 0,
-            tokens_in: None,
-            tokens_out: None,
-            cache_read: None,
-            cache_write: None,
-            reasoning_tokens: None,
             reported_cost_in: None,
             reported_cost_out: None,
             reported_cost_read: None,
@@ -109,16 +113,8 @@ impl Default for RunTiming {
 }
 
 impl RunTiming {
-    pub fn add_tool_call_wall(&mut self, kind: &str, d: Duration) {
-        self.tool_calls = self.tool_calls.saturating_add(d);
-        let bucket = match kind {
-            "read" => &mut self.tool_calls_read,
-            "search" => &mut self.tool_calls_search,
-            "edit" => &mut self.tool_calls_edit,
-            "execute" => &mut self.tool_calls_execute,
-            _ => &mut self.tool_calls_other,
-        };
-        *bucket = bucket.saturating_add(d);
+    pub const fn add_tool_call_wall(&mut self, kind: ToolKind, d: Duration) {
+        self.counters.tool_walls.add(kind, d);
     }
 }
 
@@ -138,7 +134,7 @@ impl RunTiming {
 
     pub const fn add_llm_phase(&mut self, phase: TimingPhase, d: Duration) {
         let TimingPhase::Implement = phase;
-        self.llm_wait = self.llm_wait.saturating_add(d);
+        self.counters.llm_wait = self.counters.llm_wait.saturating_add(d);
         self.implement = self.implement.saturating_add(d);
     }
 

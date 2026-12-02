@@ -51,7 +51,7 @@ fn record_llm_and_backoff_accumulate_on_arc_timing() {
     record_backoff(Some(&timing), Duration::from_millis(100));
     let (impl_d, llm_d, backoff_d) = {
         let g = timing.lock().unwrap();
-        (g.implement, g.llm_wait, g.agent_retry_backoff)
+        (g.implement, g.counters.llm_wait, g.agent_retry_backoff)
     };
     assert_eq!(
         (impl_d, llm_d, backoff_d),
@@ -75,7 +75,7 @@ fn implement_phase_accumulates_timing() {
     r.add_llm_phase(TimingPhase::Implement, Duration::from_millis(50));
     r.mark_wall_end(Instant::now());
     assert_eq!(r.implement, Duration::from_millis(150));
-    assert_eq!(r.llm_wait, Duration::from_millis(150));
+    assert_eq!(r.counters.llm_wait, Duration::from_millis(150));
     let json = report::to_json_value(&r);
     let phases = json.get("phases_ms").unwrap();
     assert_eq!(phases.get("implement").unwrap().as_u64().unwrap(), 150);
@@ -92,8 +92,8 @@ fn attach_new_run_timing_and_finalize_json_only() {
 
 fn tool_call_wall_duration_accumulates_in_run_timing() {
     let mut r = RunTiming::default();
-    r.add_tool_call_wall("read", Duration::from_millis(30));
-    r.add_tool_call_wall("execute", Duration::from_millis(20));
+    r.add_tool_call_wall(crate::run_timing::ToolKind::from_label("read"), Duration::from_millis(30));
+    r.add_tool_call_wall(crate::run_timing::ToolKind::from_label("execute"), Duration::from_millis(20));
     let json = report::to_json_value(&r);
     assert_eq!(
         json.get("tool_calls_ms")
@@ -125,11 +125,11 @@ fn tool_call_wall_duration_accumulates_in_run_timing() {
 
 fn tool_call_kinds_accumulate_in_independent_buckets() {
     let mut r = RunTiming::default();
-    r.add_tool_call_wall("read", Duration::from_millis(40));
-    r.add_tool_call_wall("search", Duration::from_millis(25));
-    r.add_tool_call_wall("edit", Duration::from_millis(10));
-    r.add_tool_call_wall("execute", Duration::from_millis(15));
-    r.add_tool_call_wall("mystery", Duration::from_millis(5));
+    r.add_tool_call_wall(crate::run_timing::ToolKind::from_label("read"), Duration::from_millis(40));
+    r.add_tool_call_wall(crate::run_timing::ToolKind::from_label("search"), Duration::from_millis(25));
+    r.add_tool_call_wall(crate::run_timing::ToolKind::from_label("edit"), Duration::from_millis(10));
+    r.add_tool_call_wall(crate::run_timing::ToolKind::from_label("execute"), Duration::from_millis(15));
+    r.add_tool_call_wall(crate::run_timing::ToolKind::from_label("mystery"), Duration::from_millis(5));
     let json = report::to_json_value(&r);
     let by_type = &json["tool_calls_by_type_ms"];
     assert_eq!(by_type["read"].as_u64(), Some(40));

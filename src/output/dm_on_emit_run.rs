@@ -2,7 +2,7 @@ use std::io::Write;
 use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
-use super::dm_stderr::stderr_snippet;
+use super::dm_stderr::{append_hook_log, first_line_detail};
 
 #[cfg(not(test))]
 static DM_INDEX: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -48,7 +48,7 @@ pub(super) fn run_shell_command(
         } else {
             Stdio::null()
         })
-        .stdout(Stdio::null())
+        .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     apply_hook_env(&mut cmd, next_dm_index());
     #[cfg(unix)]
@@ -80,20 +80,23 @@ fn finish(mut child: Child, stdin_body: Option<String>, timeout: Duration) {
             let _ = pipe.write_all(stdin_body.unwrap_or_default().as_bytes());
         })
     });
-    let waited = crate::command_output_timeout::wait_child_with_timeout(
-        &mut child,
-        timeout,
-        "dm.on_emit",
-    );
+    let waited =
+        crate::command_output_timeout::wait_piped_child_with_timeout(child, timeout, "dm.on_emit");
     if let Some(writer) = writer {
         let _ = writer.join();
     }
     match waited {
-        Ok(status) if status.success() => {}
-        Ok(status) => {
-            let detail = stderr_snippet(&mut child);
-            super::print_log_warning(&format!("dm.on_emit exited {status}{detail}"));
+        Ok(output) => {
+            let summary = format!("dm.on_emit exited {}", output.status);
+            append_hook_log(&summary, &output.stdout, &output.stderr);
+            if !output.status.success() {
+                let detail = first_line_detail(&output.stderr);
+                super::print_log_warning(&format!("{summary}{detail}"));
+            }
         }
-        Err(message) => super::print_log_warning(&message),
+        Err(message) => {
+            append_hook_log(&message, &[], &[]);
+            super::print_log_warning(&message);
+        }
     }
 }

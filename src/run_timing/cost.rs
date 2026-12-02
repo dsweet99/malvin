@@ -1,6 +1,7 @@
 use super::tokens::ResponseUsage;
 
 use super::policy::CostPolicy;
+use super::cost_breakdown::CostBreakdown;
 use super::state::RunTiming;
 
 impl RunTiming {
@@ -19,9 +20,9 @@ impl RunTiming {
 }
 
 fn input_tokens_for_cost(r: &RunTiming) -> u64 {
-    let tokens_in = r.tokens_in.unwrap_or(0);
-    let cache_read = r.cache_read.unwrap_or(0);
-    let cache_write = r.cache_write.unwrap_or(0);
+    let tokens_in = r.counters.tokens_in.unwrap_or(0);
+    let cache_read = r.counters.cache_read.unwrap_or(0);
+    let cache_write = r.counters.cache_write.unwrap_or(0);
     tokens_in
         .saturating_sub(cache_read)
         .saturating_sub(cache_write)
@@ -42,11 +43,12 @@ const fn has_estimated_cost_components(r: &RunTiming) -> bool {
 }
 
 const fn has_cost_observation(r: &RunTiming) -> bool {
-    r.tokens_in.is_some()
-        || r.tokens_out.is_some()
-        || r.cache_read.is_some()
-        || r.cache_write.is_some()
-        || r.reasoning_tokens.is_some()
+    let c = &r.counters;
+    c.tokens_in.is_some()
+        || c.tokens_out.is_some()
+        || c.cache_read.is_some()
+        || c.cache_write.is_some()
+        || c.reasoning.is_some()
         || !r.tx_costs.is_empty()
         || has_reported_cost_components(r)
         || has_estimated_cost_components(r)
@@ -67,58 +69,75 @@ fn merged_total(r: &RunTiming, component_sum: f64) -> f64 {
     }
 }
 
-fn merged_cost_stats(r: &RunTiming, source: &str) -> serde_json::Value {
+struct CostSummary {
+    breakdown: CostBreakdown,
+    tx_count: u64,
+    unknown_tx_count: u32,
+    source: Option<&'static str>,
+}
+
+impl CostSummary {
+    fn to_json(&self) -> serde_json::Value {
+        let mut value = self.breakdown.to_json();
+        if let Some(map) = value.as_object_mut() {
+            map.insert("tx_count".into(), self.tx_count.into());
+            map.insert("unknown_tx_count".into(), self.unknown_tx_count.into());
+            if let Some(source) = self.source {
+                map.insert("source".into(), source.into());
+            }
+        }
+        value
+    }
+}
+
+fn merged_breakdown(r: &RunTiming) -> CostBreakdown {
     let cost_in = r.reported_cost_in.unwrap_or(0.0) + r.estimated_cost_in.unwrap_or(0.0);
     let cost_out = r.reported_cost_out.unwrap_or(0.0) + r.estimated_cost_out.unwrap_or(0.0);
     let cost_read = r.reported_cost_read.unwrap_or(0.0) + r.estimated_cost_read.unwrap_or(0.0);
     let cost_write = r.reported_cost_write.unwrap_or(0.0) + r.estimated_cost_write.unwrap_or(0.0);
-    let cost_tot = merged_total(r, cost_in + cost_out + cost_read + cost_write);
-    let tx_count = u64::try_from(r.tx_costs.len()).unwrap_or(u64::MAX);
-    serde_json::json!({
-        "cost_in": cost_in,
-        "cost_out": cost_out,
-        "cost_read": cost_read,
-        "cost_write": cost_write,
-        "cost_tot": cost_tot,
-        "tx_count": tx_count,
-        "unknown_tx_count": r.unknown_tx_count,
-        "source": source,
+    let mut breakdown = CostBreakdown::from_components(cost_in, cost_out, cost_read, cost_write);
+    breakdown.total = merged_total(r, breakdown.total);
+    breakdown
+}
+
+fn rate_breakdown(r: &RunTiming) -> CostBreakdown {
+    let (cost_in, cost_out, cost_read, cost_write) = r.token_cost_rates.estimate_components(
+        input_tokens_for_cost(r),
+        r.counters.tokens_out.unwrap_or(0),
+        r.counters.cache_read.unwrap_or(0),
+        r.counters.cache_write.unwrap_or(0),
+    );
+    CostBreakdown::from_components(cost_in, cost_out, cost_read, cost_write)
+}
+
+fn cost_summary(r: &RunTiming) -> Option<CostSummary> {
+    if !has_cost_observation(r) {
+        return None;
+    }
+    let (breakdown, source) = match (
+        has_reported_cost_components(r),
+        has_estimated_cost_components(r),
+    ) {
+        (true, true) => (merged_breakdown(r), Some("mixed")),
+        (true, false) => (merged_breakdown(r), Some("reported")),
+        (false, true) => (merged_breakdown(r), Some("estimated")),
+        (false, false) => (rate_breakdown(r), None),
+    };
+    Some(CostSummary {
+        breakdown,
+        tx_count: u64::try_from(r.tx_costs.len()).unwrap_or(u64::MAX),
+        unknown_tx_count: r.unknown_tx_count,
+        source,
     })
+}
+
+pub(crate) fn cost_breakdown(r: &RunTiming) -> Option<CostBreakdown> {
+    cost_summary(r).map(|summary| summary.breakdown)
 }
 
 #[must_use]
 pub fn cost_stats(r: &RunTiming) -> Option<serde_json::Value> {
-    if !has_cost_observation(r) {
-        return None;
-    }
-    if has_reported_cost_components(r) || has_estimated_cost_components(r) {
-        let source = match (
-            has_reported_cost_components(r),
-            has_estimated_cost_components(r),
-        ) {
-            (true, true) => "mixed",
-            (true, false) => "reported",
-            _ => "estimated",
-        };
-        return Some(merged_cost_stats(r, source));
-    }
-    let (cost_in, cost_out, cost_read, cost_write) = r.token_cost_rates.estimate_components(
-        input_tokens_for_cost(r),
-        r.tokens_out.unwrap_or(0),
-        r.cache_read.unwrap_or(0),
-        r.cache_write.unwrap_or(0),
-    );
-    let cost_tot = cost_in + cost_out + cost_read + cost_write;
-    let tx_count = u64::try_from(r.tx_costs.len()).unwrap_or(u64::MAX);
-    Some(serde_json::json!({
-        "cost_in": cost_in,
-        "cost_out": cost_out,
-        "cost_read": cost_read,
-        "cost_write": cost_write,
-        "cost_tot": cost_tot,
-        "tx_count": tx_count,
-        "unknown_tx_count": r.unknown_tx_count,
-    }))
+    cost_summary(r).map(|summary| summary.to_json())
 }
 
 pub fn record_completion_cost(
@@ -170,10 +189,10 @@ mod tests {
             },
             ..Default::default()
         };
-        r.tokens_in = Some(13);
-        r.tokens_out = Some(3);
-        r.cache_read = Some(2);
-        r.cache_write = Some(1);
+        r.counters.tokens_in = Some(13);
+        r.counters.tokens_out = Some(3);
+        r.counters.cache_read = Some(2);
+        r.counters.cache_write = Some(1);
         let stats = cost_stats(&r).expect("stats");
         assert!((stats["cost_in"].as_f64().unwrap() - 0.01).abs() < 1e-12);
         assert!((stats["cost_out"].as_f64().unwrap() - 0.006).abs() < 1e-12);
@@ -268,7 +287,7 @@ mod tests {
         assert_eq!(stats["tx_count"], 2);
         let (tokens_out, cache_read) = {
             let held = second.lock().unwrap();
-            (held.tokens_out, held.cache_read)
+            (held.counters.tokens_out, held.counters.cache_read)
         };
         assert_eq!(tokens_out, Some(15));
         assert_eq!(cache_read, Some(50));

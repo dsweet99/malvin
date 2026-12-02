@@ -63,7 +63,7 @@ async fn generate_one(
             crate::backends::bridge_sdk::BridgeSpawnArgs {
                 cwd,
                 model,
-                thinking: model.thinking_param(),
+                thinking: model.thinking_level(),
                 io: crate::agent_process::AgentIoOptions {
                     no_tee: true,
                     raw_output: false,

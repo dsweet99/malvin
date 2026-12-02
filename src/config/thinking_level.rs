@@ -1,5 +1,5 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum ThinkingLevel {
+pub enum ThinkingLevel {
     Off,
     Minimal,
     Low,
@@ -30,6 +30,15 @@ impl ThinkingLevel {
         Self::High,
         Self::Xhigh,
         Self::Max,
+    ];
+
+    pub(crate) const CODEX: [Self; 6] = [
+        Self::Low,
+        Self::Medium,
+        Self::High,
+        Self::Xhigh,
+        Self::Max,
+        Self::Ultra,
     ];
 
     pub(crate) const CLAUDE_EFFORT: [Self; 5] =
@@ -68,10 +77,11 @@ impl ThinkingLevel {
     }
 
     #[must_use]
-    pub(crate) const fn codex_wire(self) -> Self {
-        match self {
-            Self::Off | Self::Minimal => Self::Low,
-            other => other,
+    pub(crate) fn codex_wire(self) -> Self {
+        if Self::CODEX.contains(&self) {
+            self
+        } else {
+            Self::CODEX[0]
         }
     }
 }
@@ -84,16 +94,6 @@ pub(crate) fn level_names(levels: &[ThinkingLevel]) -> Vec<&'static str> {
 #[must_use]
 pub(crate) fn joined_level_names(levels: &[ThinkingLevel]) -> String {
     level_names(levels).join("|")
-}
-
-#[must_use]
-pub(crate) fn pi_wire_thinking(value: &str) -> &str {
-    ThinkingLevel::parse(value).map_or(value, |level| level.pi_wire().name())
-}
-
-#[must_use]
-pub(crate) fn codex_wire_thinking(value: &str) -> &str {
-    ThinkingLevel::parse(value).map_or(value, |level| level.codex_wire().name())
 }
 
 #[cfg(test)]
@@ -122,18 +122,22 @@ mod tests {
             joined_level_names(&ThinkingLevel::CLAUDE_EFFORT),
             "low|medium|high|xhigh|max"
         );
+        assert_eq!(
+            joined_level_names(&ThinkingLevel::CODEX),
+            "low|medium|high|xhigh|max|ultra"
+        );
     }
 
     #[test]
     fn every_level_maps_onto_a_level_the_backend_accepts() {
         for level in ThinkingLevel::ALL {
             assert!(ThinkingLevel::PI.contains(&level.pi_wire()), "{level:?}");
+            assert!(ThinkingLevel::CODEX.contains(&level.codex_wire()), "{level:?}");
         }
-        assert_eq!(pi_wire_thinking("ultra"), "max");
-        assert_eq!(pi_wire_thinking("high"), "high");
-        assert_eq!(codex_wire_thinking("off"), "low");
-        assert_eq!(codex_wire_thinking("minimal"), "low");
-        assert_eq!(codex_wire_thinking("ultra"), "ultra");
-        assert_eq!(codex_wire_thinking("custom"), "custom");
+        assert_eq!(ThinkingLevel::Ultra.pi_wire(), ThinkingLevel::Max);
+        assert_eq!(ThinkingLevel::High.pi_wire(), ThinkingLevel::High);
+        assert_eq!(ThinkingLevel::Off.codex_wire(), ThinkingLevel::Low);
+        assert_eq!(ThinkingLevel::Minimal.codex_wire(), ThinkingLevel::Low);
+        assert_eq!(ThinkingLevel::Ultra.codex_wire(), ThinkingLevel::Ultra);
     }
 }
