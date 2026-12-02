@@ -56,3 +56,15 @@ fn parse_max_bytes_value_rejects_non_string_and_parse_max_bytes_value_empty_stri
         );
     }
 }
+
+#[test]
+fn invalid_max_bytes_falls_back_for_that_key_only() {
+    let default_bytes = LogsGcConfig::default().max_bytes;
+    for bad in ["\"4gib\"", "4294967296", "\"1.5GiB\"", "true"] {
+        let toml = format!("[logs]\nmax_age_days = 0\nmax_count = 0\nmax_bytes = {bad}\n");
+        let cfg = parse_logs_gc_config(&toml).expect("a bad max_bytes must not fail [logs]");
+        assert_eq!(cfg.max_age_days, None, "toml={toml:?}");
+        assert_eq!(cfg.max_count, None, "toml={toml:?}");
+        assert_eq!(cfg.max_bytes, default_bytes, "toml={toml:?}");
+    }
+}

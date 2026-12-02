@@ -99,8 +99,10 @@ fn log_gc_helpers_cover_policy_edges() {
 }
 
 fn parse_logs_gc_config_warns_on_invalid_max_bytes() {
-    let err = parse_logs_gc_config("[logs]\nmax_bytes = \"bad\"\n").unwrap_err();
-    assert!(err.contains("max_bytes"));
+    let cfg = parse_logs_gc_config("[logs]\nmax_count = 0\nmax_bytes = \"bad\"\n")
+        .expect("a bad max_bytes falls back for that key only");
+    assert_eq!(cfg.max_bytes, LogsGcConfig::default().max_bytes);
+    assert_eq!(cfg.max_count, None);
 }
 
 fn writable_logs_root_or_skip(name: &str) -> Option<TestLogsBucket> {
