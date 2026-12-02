@@ -1,16 +1,25 @@
-use super::router_flow::new_router_client;
 use super::router_flow_loop::{RouterAgentLoopInput, run_router_agent_loops};
 use crate::artifacts::AgentDirs;
+use crate::cli::{CliError, SharedOpts};
 use malvin::agent_process::{AccountDenial, account_denial};
+use malvin::backends::agent_backend::{SdkClient, build_agent_backend};
 use malvin::run_timing::RunTiming;
 use std::sync::{Arc, Mutex};
 
-enum RouterModelError {
-    Model(String),
-    Workflow(String),
+pub(super) fn new_router_client(shared: &SharedOpts) -> SdkClient {
+    build_agent_backend(
+        shared.model.first().clone(),
+        shared.max_acp_retries,
+        shared.acp_stdout_markdown_enabled(),
+    )
 }
 
-pub(super) async fn run_router_models(input: RouterAgentLoopInput<'_>) -> Result<(), String> {
+enum RouterModelError {
+    Model(String),
+    Workflow(CliError),
+}
+
+pub(super) async fn run_router_models(input: RouterAgentLoopInput<'_>) -> Result<(), CliError> {
     let mut prior_timing = None;
     let mut models = input.shared.model.iter().peekable();
     while let Some(model) = models.next() {
@@ -31,10 +40,10 @@ pub(super) async fn run_router_models(input: RouterAgentLoopInput<'_>) -> Result
         match result {
             Err(RouterModelError::Model(error)) => {
                 let Some(next) = models.peek() else {
-                    return Err(error);
+                    return Err(error.into());
                 };
                 let Some(denial) = fallback_denial(&error) else {
-                    return Err(error);
+                    return Err(error.into());
                 };
                 malvin::output::print_log_warning(&format!(
                     "{} failed due to {}; switching to {}: {error}",

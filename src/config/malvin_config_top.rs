@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use crate::terminal_palette::TerminalTheme;
 
 pub const DEFAULT_CONTEXT_SIZE: u32 = 8192;
+pub const DEFAULT_TIME_SINCE_LAST_CALL_SECONDS: u64 = 600;
 
 pub const TOKENS_PER_MEGATOKEN: f64 = 1_000_000.0;
 const LEGACY_RATE_PREFIX: &str = "usd_per_microtoken";
@@ -30,26 +31,8 @@ impl TokenCostRates {
             (input_tokens as f64) * self.usd_per_megatoken_in / TOKENS_PER_MEGATOKEN,
             (output_tokens as f64) * self.usd_per_megatoken_out / TOKENS_PER_MEGATOKEN,
             (cache_read_tokens as f64) * self.usd_per_megatoken_cache_read / TOKENS_PER_MEGATOKEN,
-            (cache_write_tokens as f64) * self.usd_per_megatoken_cache_write
-                / TOKENS_PER_MEGATOKEN,
+            (cache_write_tokens as f64) * self.usd_per_megatoken_cache_write / TOKENS_PER_MEGATOKEN,
         )
-    }
-
-    #[must_use]
-    pub fn estimate_usd(
-        self,
-        input_tokens: u64,
-        output_tokens: u64,
-        cache_read_tokens: u64,
-        cache_write_tokens: u64,
-    ) -> f64 {
-        let (cost_in, cost_out, cost_read, cost_write) = self.estimate_components(
-            input_tokens,
-            output_tokens,
-            cache_read_tokens,
-            cache_write_tokens,
-        );
-        cost_in + cost_out + cost_read + cost_write
     }
 }
 
@@ -67,11 +50,23 @@ pub(crate) fn parse_theme(text: &str) -> Result<TerminalTheme, String> {
     }
 }
 
+pub(crate) fn parse_time_since_last_call_seconds(text: &str) -> Result<u64, String> {
+    let value: toml::Value = text.parse().map_err(|e| format!("invalid TOML: {e}"))?;
+    let Some(raw) = value.get("time_since_last_call_seconds") else {
+        return Ok(DEFAULT_TIME_SINCE_LAST_CALL_SECONDS);
+    };
+    match super::read_u64(Some(raw)) {
+        Some(n) if n > 0 => Ok(n),
+        _ => Err("time_since_last_call_seconds must be a positive integer".to_string()),
+    }
+}
+
 pub(crate) fn parse_context_size(text: &str) -> Result<u32, String> {
     let value: toml::Value = text.parse().map_err(|e| format!("invalid TOML: {e}"))?;
-    match super::read_u32(value.get("context_size")) {
+    let expected = "context_size must be a positive whole number";
+    match super::read_whole_number::<u32>(value.get("context_size"), expected)? {
         None => Ok(DEFAULT_CONTEXT_SIZE),
-        Some(0) => Err("context_size must be positive".to_string()),
+        Some(0) => Err(format!("{expected} (got 0)")),
         Some(n) => Ok(n),
     }
 }

@@ -6,9 +6,9 @@ use malvin::config::model_list::ModelList;
 
 pub(crate) struct ModelSegments {
     pub args: Vec<OsString>,
-    in_effect: Vec<Option<String>>,
+    in_effect: Vec<Option<usize>>,
     gates_in_effect: Vec<bool>,
-    multi_model: bool,
+    models: Vec<String>,
 }
 
 struct ModelFlag {
@@ -88,12 +88,8 @@ fn clap_width(text: &str, after_double_dash: bool) -> usize {
         1
     }
 }
-fn model_in_effect(flags: &[ModelFlag], i: usize) -> Option<String> {
-    flags
-        .iter()
-        .rev()
-        .find(|f| f.start <= i)
-        .map(|f| f.value.clone())
+fn model_in_effect(flags: &[ModelFlag], i: usize) -> Option<usize> {
+    flags.iter().rposition(|f| f.start <= i)
 }
 
 fn is_removed(list: &[ModelFlag], i: usize) -> bool {
@@ -108,12 +104,7 @@ pub(crate) fn split_repeated_model_flags(args: &[OsString]) -> Option<ModelSegme
     if flags.len() < 2 && gates.is_empty() {
         return None;
     }
-    let mut segments = ModelSegments {
-        args: Vec::new(),
-        in_effect: Vec::new(),
-        gates_in_effect: Vec::new(),
-        multi_model: flags.len() >= 2,
-    };
+    let mut segments = ModelSegments::with_models(&flags);
     for i in (0..args.len()).filter(|&i| !is_removed(&flags, i)) {
         let arg = if is_removed(&gates, i) {
             without_gates(&args[i])
@@ -129,7 +120,16 @@ pub(crate) fn split_repeated_model_flags(args: &[OsString]) -> Option<ModelSegme
 }
 
 impl ModelSegments {
-    fn push(&mut self, arg: OsString, model: Option<String>, on: bool) {
+    fn with_models(flags: &[ModelFlag]) -> Self {
+        Self {
+            args: Vec::new(),
+            in_effect: Vec::new(),
+            gates_in_effect: Vec::new(),
+            models: flags.iter().map(|f| f.value.clone()).collect(),
+        }
+    }
+
+    fn push(&mut self, arg: OsString, model: Option<usize>, on: bool) {
         self.args.push(arg);
         self.in_effect.push(model);
         self.gates_in_effect.push(on);
@@ -159,7 +159,30 @@ impl ModelSegments {
     }
 
     pub(crate) const fn has_multiple_models(&self) -> bool {
-        self.multi_model
+        self.models.len() >= 2
+    }
+
+    pub(crate) fn check_later_models(&self, request_indices: &[usize]) -> Result<(), String> {
+        let later = self.models.iter().enumerate().skip(1);
+        for (_, value) in later.clone() {
+            parse_model(value)?;
+        }
+        for (k, value) in later {
+            let used = request_indices
+                .iter()
+                .any(|&i| self.in_effect.get(i).copied().flatten() == Some(k));
+            if !used {
+                return Err(format!(
+                    "`--model {value}` applies to no REQUEST; each `--model` applies to the REQUESTs after it (up to the next `--model`), so put it before the REQUEST it is for"
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    fn model_at(&self, idx: usize) -> Option<&str> {
+        let k = self.in_effect.get(idx).copied().flatten()?;
+        self.models.get(k).map(String::as_str)
     }
 
     pub(crate) fn models_at(
@@ -169,16 +192,16 @@ impl ModelSegments {
     ) -> Result<Vec<ModelList>, String> {
         indices
             .iter()
-            .map(
-                |&idx| match self.in_effect.get(idx).and_then(Option::as_deref) {
-                    None => Ok(first.clone()),
-                    Some(text) => {
-                        let list = parse_model_list_cli_arg(text)?;
-                        require_prefixed_model(&list.first().canonical())?;
-                        Ok(list)
-                    }
-                },
-            )
+            .map(|&idx| {
+                self.model_at(idx)
+                    .map_or_else(|| Ok(first.clone()), parse_model)
+            })
             .collect()
     }
+}
+
+fn parse_model(text: &str) -> Result<ModelList, String> {
+    let list = parse_model_list_cli_arg(text)?;
+    require_prefixed_model(&list.first().canonical())?;
+    Ok(list)
 }

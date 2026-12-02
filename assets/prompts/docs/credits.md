@@ -8,6 +8,10 @@ Bennett, M. T. (2023). The optimal choice of hypothesis is the weakest, not the 
 
 Popper, K. (1959). The logic of scientific discovery. Hutchinson. (Original work published 1934)
 
+pws_writing
+
+Frankfurt, H. G. (2005). On bulls--t. Princeton University Press. (Original work published 1986)
+
 scholar
 
 Foerster, J. N. (n.d.). How to ML paper: A brief guide. https://www.jakobfoerster.com/how-to-ml-paper

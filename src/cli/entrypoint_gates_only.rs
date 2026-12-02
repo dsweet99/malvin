@@ -1,4 +1,4 @@
-use super::entrypoint::run_async_cli;
+use super::entrypoint_support::run_async_cli;
 use crate::cli::{
     AgentRouteOpts, RouterOpts, SharedOpts,
     init_flow::{self, InitWorkflowOpts},
@@ -10,7 +10,9 @@ pub(crate) struct GatesOnlyDispatch<'a> {
     pub router: &'a RouterOpts,
 }
 
-pub(crate) fn dispatch_gates_only_route(input: GatesOnlyDispatch<'_>) -> Result<(), String> {
+pub(crate) fn dispatch_gates_only_route(
+    input: GatesOnlyDispatch<'_>,
+) -> Result<(), crate::cli::CliError> {
     let GatesOnlyDispatch { shared, router } = input;
     let ml = shared.ml;
     let shared = shared.clone();

@@ -51,6 +51,8 @@ fn default_embedded_placeholder_context() -> HashMap<String, String> {
         ("advice_path", "./.malvin/advice.md"),
         ("agents_insert", ""),
         ("pi_extra", ""),
+        ("malvin_advice", "TAG: Description"),
+        ("facts_insert", ""),
     ];
     let mut ctx: HashMap<String, String> = entries
         .into_iter()

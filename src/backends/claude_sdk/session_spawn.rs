@@ -89,7 +89,7 @@ fn spawn_bridge_process(
 ) -> Result<tokio::process::Child, AgentError> {
     let bridge = resolve_bridge_js().map_err(AgentError)?;
     let node = crate::backends::cursor_sdk::node_resolve::resolve_node_bin().map_err(AgentError)?;
-    let mut command = crate::agent_process::agent_scope::malvin_agent_tokio_command(node, args.cwd, ticket);
+    let mut command = crate::agent_process::agent_scope::malvin_agent_tokio_command(node, ticket);
     crate::backends::cursor_sdk::node_resolve::apply_quiet_node_cli(&mut command);
     command
         .arg(bridge)
@@ -97,16 +97,28 @@ fn spawn_bridge_process(
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
-    for param in &args.model.params {
-        match param.id.as_str() {
-            "effort" => command.env("MALVIN_CLAUDE_EFFORT", &param.value),
-            "fast" => command.env("MALVIN_CLAUDE_FAST", &param.value),
-            _ => &mut command,
-        };
-    }
+    apply_claude_param_env(command.as_std_mut(), &args.model.params);
     command
         .spawn()
         .map_err(|error| AgentError(format!("spawn claude-sdk-bridge: {error}")))
+}
+
+const EFFORT_ENV: &str = "MALVIN_CLAUDE_EFFORT";
+const FAST_ENV: &str = "MALVIN_CLAUDE_FAST";
+
+fn apply_claude_param_env(
+    command: &mut std::process::Command,
+    params: &[crate::config::model_id::ModelParam],
+) {
+    use crate::config::model_id::ModelParam;
+    command.env_remove(EFFORT_ENV).env_remove(FAST_ENV);
+    for param in params {
+        match param {
+            ModelParam::Effort(level) => command.env(EFFORT_ENV, level.name()),
+            ModelParam::Fast(fast) => command.env(FAST_ENV, fast.to_string()),
+            _ => command,
+        };
+    }
 }
 
 async fn initialize_session(
@@ -123,4 +135,34 @@ async fn initialize_session(
         },
     )
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::apply_claude_param_env;
+    use crate::config::model_id::parse_model_id;
+
+    fn env_of(command: &std::process::Command, key: &str) -> Option<Option<String>> {
+        command
+            .get_envs()
+            .find(|(k, _)| *k == key)
+            .map(|(_, v)| v.map(|v| v.to_string_lossy().into_owned()))
+    }
+
+    #[test]
+    fn bridge_env_never_inherits_outer_claude_params() {
+        let mut bare = std::process::Command::new("true");
+        apply_claude_param_env(&mut bare, &parse_model_id("claude:opus").unwrap().params);
+        assert_eq!(env_of(&bare, "MALVIN_CLAUDE_EFFORT"), Some(None));
+        assert_eq!(env_of(&bare, "MALVIN_CLAUDE_FAST"), Some(None));
+
+        let mut effort = std::process::Command::new("true");
+        let model = parse_model_id("claude:opus[effort=high]").unwrap();
+        apply_claude_param_env(&mut effort, &model.params);
+        assert_eq!(
+            env_of(&effort, "MALVIN_CLAUDE_EFFORT"),
+            Some(Some("high".into()))
+        );
+        assert_eq!(env_of(&effort, "MALVIN_CLAUDE_FAST"), Some(None));
+    }
 }

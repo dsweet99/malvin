@@ -1,6 +1,8 @@
 use std::collections::HashMap;
 use std::time::Instant;
 
+use super::line_range::LineRange;
+
 pub const TOOL_DISPLAY_MAX_WIDTH: usize = 60;
 pub const TOOL_ELLIPSIS: &str = "...";
 
@@ -42,7 +44,7 @@ impl ToolSummaryTracker {
             return;
         };
         let elapsed = rec.started.elapsed();
-        let kind = rec.kind.as_str();
+        let kind = crate::run_timing::ToolKind::from_label(&rec.kind);
         let Some(timing) = self.run_timing.as_ref() else {
             return;
         };
@@ -70,7 +72,7 @@ pub(crate) struct ToolCallRecord {
     pub(crate) command: Option<String>,
     pub(crate) input_path: Option<String>,
     pub(crate) search_query: Option<String>,
-    pub(crate) input_line_range: Option<super::parse::LineRange>,
+    pub(crate) input_line_range: Option<LineRange>,
     pub(crate) started: Instant,
     pub(crate) stdout_start_emitted: bool,
 }
@@ -78,7 +80,6 @@ pub(crate) struct ToolCallRecord {
 pub struct ToolSummaryLines {
     pub log: String,
     pub stdout: Option<String>,
-    pub stdout_deferred: Option<String>,
 }
 
 pub(crate) const TOOL_PHASE_START: u8 = 0;

@@ -1,22 +1,11 @@
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
-use super::{
-    WHO_H, stdout_heartbeat_display_and_log_line, timestamp_now_string, write_heartbeat_log_line,
-};
-use crate::time_format::heartbeat_payload_now;
+use super::heartbeat_hooks::{heartbeat_payload, notify_working};
+use super::stdout_emit::emit_stdout_rendered_immediate;
+use super::{WHO_H, stdout_heartbeat_display_and_log_line, timestamp_now_string};
 
-static HEARTBEAT_STDOUT_SUPPRESSED: AtomicBool = AtomicBool::new(false);
-
-pub fn set_heartbeat_stdout_suppressed(suppress: bool) {
-    HEARTBEAT_STDOUT_SUPPRESSED.store(suppress, Ordering::Relaxed);
-}
-
-#[must_use]
-pub fn heartbeat_stdout_suppressed() -> bool {
-    HEARTBEAT_STDOUT_SUPPRESSED.load(Ordering::Relaxed)
-}
+use super::stdout_mode::heartbeat_stdout_suppressed;
 
 const HEARTBEAT_INTERVAL: Duration = Duration::from_mins(1);
 
@@ -37,6 +26,11 @@ pub(crate) fn mark_heartbeat_emitted(now: Instant) {
     *LAST_HEARTBEAT
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(now);
+}
+
+pub(crate) fn write_heartbeat_log_line(display: &str, log: &str) {
+    emit_stdout_rendered_immediate(display, log);
+    mark_heartbeat_emitted(Instant::now());
 }
 
 pub(crate) fn heartbeat_rendered_if_due(
@@ -61,9 +55,9 @@ pub(crate) fn heartbeat_rendered_if_due(
 }
 
 fn render_heartbeat_line() -> (String, String) {
-    crate::herdr::notify_working();
+    notify_working();
     let ts = timestamp_now_string();
-    let payload = heartbeat_payload_now();
+    let payload = heartbeat_payload();
     stdout_heartbeat_display_and_log_line(WHO_H, &payload, Some(ts.as_str()))
 }
 
@@ -73,7 +67,7 @@ pub(crate) fn heartbeat_due(last: Instant, now: Instant) -> bool {
 }
 
 pub(crate) fn try_emit_heartbeat_if_due(now: Instant, arm_if_unarmed: bool) {
-    if heartbeat_stdout_suppressed() {
+    if heartbeat_stdout_suppressed() || super::stdout_open_line::agent_text_line_open_at(now) {
         return;
     }
     let Some((display, log)) = heartbeat_rendered_if_due(now, arm_if_unarmed) else {
@@ -88,7 +82,7 @@ pub(crate) fn maybe_emit_stdout_heartbeat() {
 
 pub(crate) fn emit_stdout_heartbeat_now() {
     if heartbeat_stdout_suppressed() {
-        crate::herdr::notify_working();
+        notify_working();
         return;
     }
     let (display, log) = render_heartbeat_line();
@@ -107,7 +101,7 @@ fn maybe_pulse_herdr_working(now: Instant) {
     }
     *guard = Some(now);
     drop(guard);
-    crate::herdr::notify_working();
+    notify_working();
 }
 
 pub(crate) fn poll_wall_clock_heartbeat_if_due() {
@@ -117,12 +111,13 @@ pub(crate) fn poll_wall_clock_heartbeat_if_due() {
 }
 
 #[cfg(test)]
-static WALL_CLOCK_POLLER_STOP: AtomicBool = AtomicBool::new(false);
+static WALL_CLOCK_POLLER_STOP: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
 
 pub(crate) fn wall_clock_poller_loop() {
     loop {
         #[cfg(test)]
-        if WALL_CLOCK_POLLER_STOP.load(Ordering::Relaxed) {
+        if WALL_CLOCK_POLLER_STOP.load(std::sync::atomic::Ordering::Relaxed) {
             break;
         }
         std::thread::sleep(HEARTBEAT_POLL_INTERVAL);
@@ -148,6 +143,7 @@ pub(crate) fn reset_stdout_heartbeat_for_test() {
     *LAST_HERDR_WORKING_PULSE
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+    super::stdout_open_line::set_agent_text_line_open(false);
 }
 
 #[cfg(test)]

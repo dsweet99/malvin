@@ -111,16 +111,10 @@ fn write_json_and_print_summary_creates_file() {
 }
 
 fn run_timing_json_includes_cost_block_with_reported_usage() {
-    use crate::run_timing::ResponseUsage;
     use crate::run_timing::{RunTiming, TimingPhase};
 
     let mut r = RunTiming::default();
-    r.record_completion_cost(&ResponseUsage {
-        prompt_tokens: None,
-        completion_tokens: None,
-        total_tokens: Some(1),
-        cost: Some(0.01),
-    });
+    r.record_acp_usage_if_present(&serde_json::json!({"costUsd": {"total": 0.01}}));
     r.add_llm_phase(TimingPhase::Implement, Duration::from_millis(1));
     let json = to_json_value(&r);
     assert!(json.get("cost").is_some());
@@ -136,22 +130,16 @@ fn no_cost_block_when_no_cost_data() {
 
 fn cost_fields_on_combined_stdout_line_not_timing_line() {
     use super::super::report_cost_line::format_cost_stdout_line_from_json;
-    use crate::run_timing::ResponseUsage;
     use crate::run_timing::RunTiming;
 
     let mut r = RunTiming::default();
-    r.record_completion_cost(&ResponseUsage {
-        prompt_tokens: None,
-        completion_tokens: None,
-        total_tokens: Some(1),
-        cost: Some(0.0842),
-    });
+    r.record_acp_usage_if_present(&serde_json::json!({"costUsd": {"total": 0.0842}}));
     let json = to_json_value(&r);
     let timing_line = format_timing_stdout_line_from_json(&json);
     assert!(!timing_line.contains("cost_tot"));
     let cost_line = format_cost_stdout_line_from_json(&json);
     assert!(cost_line.starts_with("COST:"));
-    assert!(cost_line.contains("cost_tot = 0.0000"));
+    assert!(cost_line.contains("cost_tot = 0.0842"), "{cost_line}");
     assert!(cost_line.contains("steps ="));
 }
 

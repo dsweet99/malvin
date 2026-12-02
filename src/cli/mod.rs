@@ -1,8 +1,11 @@
 mod add_fact;
-mod atomic_file;
+pub(crate) mod admin_args;
 pub(crate) mod admin_cmd;
 pub(crate) mod advice_cmd;
 pub(crate) mod args;
+pub(crate) mod cli_error;
+pub(crate) use cli_error::CliError;
+mod atomic_file;
 mod auto_costs;
 pub(crate) mod cli_request;
 pub(crate) mod command_docs;
@@ -10,6 +13,7 @@ mod commands_help;
 mod config_alias_list;
 mod config_defaults;
 pub(crate) mod credits_cmd;
+mod doc_parse;
 pub(crate) mod entrypoint;
 mod entrypoint_checks;
 pub(crate) mod error_run_log;
@@ -26,11 +30,12 @@ pub(crate) mod refresh_notice;
 pub(crate) mod remotes_cmd;
 pub(crate) mod repo_checks;
 pub(crate) mod request_argv;
+mod request_jobs;
 pub(crate) mod router_flow;
 mod router_flow_fallback;
 pub(crate) mod run_emit;
 pub(crate) mod shared_opts;
-mod tag_list;
+mod verbosity;
 pub(crate) mod tidy_flow;
 
 mod code_flow_a;
@@ -78,8 +83,9 @@ pub(crate) mod workflow_router_shared_tests;
 
 pub use crate::cli::router_flow::run_router;
 #[cfg(test)]
-pub use admin_cmd::AdminArgs;
-pub use admin_cmd::{AdminCommand, run_admin};
+pub use admin_args::AdminArgs;
+pub use admin_args::AdminCommand;
+pub use admin_cmd::run_admin;
 pub use args::{Cli, Commands};
 #[cfg(test)]
 pub use config_defaults::parse_cli_with_config_defaults;
@@ -98,6 +104,10 @@ pub(super) mod entrypoint_gates_only;
 pub(super) mod entrypoint_info_flags;
 #[path = "entrypoint_modal.rs"]
 pub(super) mod entrypoint_modal;
+#[path = "entrypoint_support.rs"]
+pub(super) mod entrypoint_support;
+#[path = "fact_agent_throttle.rs"]
+pub(crate) mod fact_agent_throttle;
 #[path = "models_cmd_catalog.rs"]
 pub(super) mod models_cmd_catalog;
 #[path = "models_cmd_claude_catalog.rs"]
@@ -106,6 +116,8 @@ pub(super) mod models_cmd_claude_catalog;
 pub(super) mod models_cmd_cursor;
 #[path = "models_cmd_filter.rs"]
 pub(super) mod models_cmd_filter;
+#[path = "models_cmd_listing.rs"]
+pub(super) mod models_cmd_listing;
 #[path = "models_cmd_parse.rs"]
 pub(super) mod models_cmd_parse;
 #[path = "models_cmd_refresh.rs"]
@@ -141,8 +153,6 @@ pub(crate) mod router_flow_acp;
 pub(crate) mod router_flow_acp_support;
 #[path = "router_flow_coder_prompts.rs"]
 pub(super) mod router_flow_coder_prompts;
-#[path = "fact_agent_throttle.rs"]
-pub(crate) mod fact_agent_throttle;
 #[path = "router_flow_fact_agent.rs"]
 pub(crate) mod router_flow_fact_agent;
 #[path = "router_flow_loop.rs"]

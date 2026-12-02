@@ -1,6 +1,6 @@
 use clap::{Parser, Subcommand};
 
-use super::admin_cmd::AdminArgs;
+use super::admin_args::AdminArgs;
 use super::request_argv::TaggedRequest;
 use super::shared_opts::{RouterOpts, SharedOpts};
 
@@ -20,7 +20,7 @@ pub struct Cli {
     pub router: RouterOpts,
     #[command(subcommand)]
     pub command: Option<Commands>,
-    /// Existing `.md` path or literal text.
+    /// Existing `.md` path inside the current directory, or literal text.
     /// Multiple values each run as an independent invocation.
     #[arg(value_name = "REQUEST")]
     pub requests: Vec<String>,

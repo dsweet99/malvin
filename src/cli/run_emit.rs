@@ -65,7 +65,7 @@ impl RunStartupEmitOpts {
     #[must_use]
     pub fn from_route(opts: super::AgentRouteOpts<'_>, host_resources: bool) -> Self {
         Self {
-            tee_stdout: opts.router.tee_startup_stdout(),
+            tee_stdout: opts.router.verbosity() == crate::cli::shared_opts::Verbosity::Normal,
             host_resources,
             model: opts.shared.model.first().canonical(),
         }

@@ -1,31 +1,6 @@
-use clap::{Args, Subcommand};
-
-use super::facts_cmd::{FactsArgs, FactsCommand};
-use super::models_cmd::ModelsArgs;
+use super::admin_args::{AdminArgs, AdminCommand};
+#[cfg(test)]
 use super::remotes_cmd::RemotesArgs;
-
-#[derive(Args, Debug, Clone)]
-#[command(override_usage = "malvin admin <COMMAND>")]
-pub struct AdminArgs {
-    /// `None` for bare `malvin admin`, which prints the admin command catalog.
-    #[command(subcommand)]
-    pub command: Option<AdminCommand>,
-}
-
-#[derive(Subcommand, Debug, Clone)]
-pub enum AdminCommand {
-    /// List available models
-    #[command(alias = "model")]
-    Models(ModelsArgs),
-    /// List remotes for `--remote` and their suboptions
-    Remotes(RemotesArgs),
-    /// Reset herdr agent state by releasing the pane
-    #[command(name = "reset-herdr", visible_alias = "rh")]
-    ResetHerdr,
-    /// Add or remove facts in ~/.malvinconf/facts.jsonl
-    #[command(override_usage = "malvin admin facts <add|remove> ...")]
-    Facts(FactsArgs),
-}
 
 pub fn run_admin(args: AdminArgs, current_model: &str) -> Result<(), String> {
     let Some(command) = args.command else {
@@ -38,10 +13,7 @@ pub fn run_admin(args: AdminArgs, current_model: &str) -> Result<(), String> {
             Ok(())
         }
         AdminCommand::Facts(facts) => {
-            let msg = match facts.command {
-                FactsCommand::Add(add) => super::add_fact::add_fact(&add.fields)?,
-                FactsCommand::Remove(rm) => super::add_fact::remove_fact(&rm.fact_id)?,
-            };
+            let msg = super::facts_cmd::run_facts_admin(facts.command)?;
             println!("{msg}");
             Ok(())
         }
@@ -90,7 +62,7 @@ mod tests {
             Some(Commands::Admin(AdminArgs {
                 command:
                     Some(AdminCommand::Facts(FactsArgs {
-                        command: FactsCommand::Add(args),
+                        command: Some(FactsCommand::Add(args)),
                     })),
             })) => assert_eq!(args.fields, vec!["fact_id=a", "fact=b"]),
             other => panic!("expected Facts::Add, got {other:?}"),
@@ -100,9 +72,9 @@ mod tests {
             Some(Commands::Admin(AdminArgs {
                 command:
                     Some(AdminCommand::Facts(FactsArgs {
-                        command: FactsCommand::Remove(args),
+                        command: Some(FactsCommand::Remove(args)),
                     })),
-            })) => assert_eq!(args.fact_id, "a"),
+            })) => assert_eq!(args.fact_id.as_deref(), Some("a")),
             other => panic!("expected Facts::Remove, got {other:?}"),
         }
         assert!(Cli::try_parse_from(["malvin", "admin", "add-fact", "fact_id=a"]).is_err());

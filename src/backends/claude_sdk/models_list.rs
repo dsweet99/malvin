@@ -1,18 +1,17 @@
-use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
 
-use serde_json::Value;
+use crate::config::claude_model_caps::{ClaudeModelCaps, parse_claude_model_caps};
+use crate::config::thinking_level::{ThinkingLevel, joined_level_names};
 
-const CACHE_FILE: &str = "claude_models.json";
 const LIST_SCRIPT: &str = "list_models.js";
 const LIST_TIMEOUT: Duration = Duration::from_mins(1);
-const DEFAULT_EFFORT: &str = "low|medium|high|xhigh|max";
 
-#[must_use]
-pub fn claude_models_cache_path() -> PathBuf {
-    crate::workspace::workspace_paths::malvin_user_home_root().join(CACHE_FILE)
+fn default_effort() -> String {
+    joined_level_names(&ThinkingLevel::CLAUDE_EFFORT)
 }
+
+pub use crate::config::claude_model_caps::claude_models_cache_path;
 
 pub fn refresh_claude_models() -> Result<(), String> {
     let bridge = super::claude_sdk::bridge_path::resolve_bridge_js()?;
@@ -70,46 +69,37 @@ pub fn builtin_models() -> Vec<(String, String)> {
     vec![
         (
             "sonnet".into(),
-            format!("Claude Sonnet effort={DEFAULT_EFFORT}"),
+            format!("Claude Sonnet effort={}", default_effort()),
         ),
         (
             "opus".into(),
-            format!("Claude Opus effort={DEFAULT_EFFORT} fast=true|false"),
+            format!("Claude Opus effort={} fast=true|false", default_effort()),
         ),
         (
             "haiku".into(),
-            format!("Claude Haiku effort={DEFAULT_EFFORT}"),
+            format!("Claude Haiku effort={}", default_effort()),
         ),
     ]
 }
 
 fn parse_models(body: &str) -> Vec<(String, String)> {
-    let Ok(Value::Array(items)) = serde_json::from_str::<Value>(body) else {
-        return Vec::new();
-    };
-    items.iter().filter_map(model_row).collect()
+    parse_claude_model_caps(body)
+        .iter()
+        .filter(|model| !model.is_sdk_default_alias())
+        .map(model_row)
+        .collect()
 }
 
-fn model_row(item: &Value) -> Option<(String, String)> {
-    let id = item.get("value")?.as_str()?;
-    if id.is_empty() || id == "default" {
-        return None;
-    }
-    let name = item
-        .get("displayName")
-        .and_then(Value::as_str)
-        .unwrap_or(id);
+fn model_row(model: &ClaudeModelCaps) -> (String, String) {
+    let name = model.display.as_deref().unwrap_or(&model.id);
     let mut detail = format!("Claude {name}");
-    if let Some(levels) = item.get("supportedEffortLevels").and_then(Value::as_array) {
-        let levels: Vec<&str> = levels.iter().filter_map(Value::as_str).collect();
-        if !levels.is_empty() {
-            detail = format!("{detail} effort={}", levels.join("|"));
-        }
+    if !model.effort.is_empty() {
+        detail = format!("{detail} effort={}", joined_level_names(&model.effort));
     }
-    if item.get("supportsFastMode").and_then(Value::as_bool) == Some(true) {
+    if model.fast {
         detail.push_str(" fast=true|false");
     }
-    Some((id.to_owned(), detail))
+    (model.id.clone(), detail)
 }
 
 #[cfg(test)]

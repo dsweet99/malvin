@@ -1,9 +1,11 @@
 use clap::{ArgAction, Args};
+
+pub(crate) use super::verbosity::Verbosity;
 use malvin::config::malvin_config_file::{DEFAULT_MAX_LOOPS, parse_model_list_cli_arg};
 use malvin::config::model_list::ModelList;
 pub use malvin::config::{DEFAULT_CLI_MODEL, DEFAULT_MAX_ACP_RETRIES};
 
-const QUIET_HELPTEXT: &str = "Only print DMs";
+const QUIET_HELPTEXT: &str = "Only print DMs and the final timing/cost summary";
 
 const VERY_QUIET_HELPTEXT: &str = "Print nothing (-qq)";
 
@@ -87,7 +89,7 @@ pub struct SharedOpts {
     #[arg(long, value_name = "TAG", num_args = 0..=1, default_missing_value = "")]
     pub advice: Option<String>,
     /// Print the fact with id TAG from ~/.malvinconf/facts.jsonl, or list facts if TAG is omitted (no run logs)
-    #[arg(long, value_name = "TAG", num_args = 0..=1, default_missing_value = "")]
+    #[arg(long, value_name = "TAG", num_args = 0..=1, default_missing_value = "", hide = true)]
     pub facts: Option<String>,
     /// Print credits for ideas malvin builds on and exit (no run logs)
     #[arg(long, default_value_t = false)]
@@ -115,12 +117,12 @@ pub struct SharedOpts {
 #[derive(Args, Debug, Clone)]
 #[allow(clippy::struct_excessive_bools)]
 pub struct RouterOpts {
-    /// Only print DMs. Repeat the short flag (`-qq`) to print nothing.
+    /// Only print DMs and the final timing/cost summary. Repeat the short flag (`-qq`) to print nothing.
     #[arg(short = 'q', long, action = ArgAction::Count, help = QUIET_HELPTEXT)]
-    pub quiet: u8,
+    quiet: u8,
     /// Print nothing (`-qq` is the short form)
     #[arg(long = "very-quiet", default_value_t = false, help = VERY_QUIET_HELPTEXT)]
-    pub very_quiet: bool,
+    very_quiet: bool,
     /// Run workspace quality gates; treat failures as loop or exit criteria. May be repeated; each use applies to the prompts that follow it
     #[arg(short = 'g', long, default_value_t = false)]
     pub gates: bool,
@@ -149,18 +151,12 @@ pub struct AgentRouteOpts<'a> {
 
 impl RouterOpts {
     #[must_use]
-    pub(crate) const fn dm_stdout_only(&self) -> bool {
-        self.quiet == 1 && !self.very_quiet
-    }
-
-    #[must_use]
-    pub(crate) const fn prints_nothing(&self) -> bool {
-        self.very_quiet || self.quiet >= 2
-    }
-
-    #[must_use]
-    pub(crate) fn tee_startup_stdout(&self) -> bool {
-        !self.dm_stdout_only() && !self.prints_nothing() && !malvin::output::stdout_suppressed()
+    pub(crate) const fn verbosity(&self) -> Verbosity {
+        match (self.quiet, self.very_quiet) {
+            (_, true) | (2.., _) => Verbosity::Silent,
+            (1, false) => Verbosity::DmOnly,
+            (0, false) => Verbosity::Normal,
+        }
     }
 }
 
@@ -248,8 +244,8 @@ mod overlay_tests {
         use clap::CommandFactory;
         let help = crate::cli::Cli::command().render_help().to_string();
         assert!(
-            help.contains("Only print DMs"),
-            "quiet help must say Only print DMs; got {help}"
+            help.contains("Only print DMs and the final timing/cost summary"),
+            "quiet help must say what -q prints; got {help}"
         );
         assert!(
             !help.contains("bodies on stdout"),

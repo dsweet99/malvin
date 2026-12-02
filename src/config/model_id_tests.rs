@@ -1,3 +1,4 @@
+use crate::config::thinking_level::ThinkingLevel;
 use super::*;
 
 fn parse_cursor_and_pi() {
@@ -46,11 +47,11 @@ fn parse_bracket_overrides() {
     assert_eq!(
         c.params,
         vec![
-            ModelParam {
+            ModelParam::Passthrough {
                 id: "effort".into(),
                 value: "high".into(),
             },
-            ModelParam {
+            ModelParam::Passthrough {
                 id: "fast".into(),
                 value: "true".into(),
             },
@@ -63,11 +64,11 @@ fn parse_bracket_overrides() {
     );
     let pi = parse_model_id("pi:openai/gpt-4o[thinking=high]").expect("pi thinking");
     assert_eq!(pi.slug, "openai/gpt-4o");
-    assert_eq!(pi.thinking_param(), Some("high"));
+    assert_eq!(pi.thinking_level(), Some(ThinkingLevel::High));
     assert_eq!(pi.canonical(), "pi:openai/gpt-4o[thinking=high]");
     let codex = parse_model_id("codex:gpt-5.6[thinking=high,service=priority]").expect("codex");
     assert_eq!(codex.slug, "gpt-5.6");
-    assert_eq!(codex.thinking_param(), Some("high"));
+    assert_eq!(codex.thinking_level(), Some(ThinkingLevel::High));
     assert_eq!(codex.service_param(), Some("priority"));
     assert_eq!(
         codex.canonical(),
@@ -81,14 +82,14 @@ fn parse_bracket_overrides() {
     assert_eq!(
         parse_model_id("codex:gpt-5.6[thinking=off]")
             .expect("shared thinking vocabulary")
-            .thinking_param(),
-        Some("off")
+            .thinking_level(),
+        Some(ThinkingLevel::Off)
     );
     assert_eq!(
         parse_model_id("pi:openai/gpt-4o[thinking=ultra]")
             .expect("shared thinking vocabulary")
-            .thinking_param(),
-        Some("ultra")
+            .thinking_level(),
+        Some(ThinkingLevel::Ultra)
     );
     assert!(
         parse_model_id("cursor:opus[")
@@ -110,19 +111,16 @@ fn parse_bracket_overrides() {
 fn format_and_split_bracket_params_helpers() {
     assert_eq!(format_bracket_params(&[]), "");
     let params = vec![
-        ModelParam {
-            id: "effort".into(),
-            value: "high".into(),
-        },
-        ModelParam {
-            id: "fast".into(),
-            value: "true".into(),
-        },
+        ModelParam::Effort(ThinkingLevel::High),
+        ModelParam::Fast(true),
     ];
     assert_eq!(format_bracket_params(&params), "[effort=high,fast=true]");
     let (base, parsed) = split_bracket_params("claude-opus-5[effort=high,fast=true]").expect("ok");
     assert_eq!(base, "claude-opus-5");
-    assert_eq!(parsed, params);
+    assert_eq!(
+        parsed,
+        vec![("effort".into(), "high".into()), ("fast".into(), "true".into())]
+    );
     assert_eq!(split_bracket_params("bare").expect("bare").0, "bare");
     assert!(split_bracket_params("x[a=1,b]").is_err());
     assert!(split_bracket_params("x[=1]").is_err());
@@ -276,19 +274,13 @@ fn bridge_wire_model_follows_backend_policy() {
 
 fn bracket_format_split_metamorphic_and_reject_fuzz() {
     let params = vec![
-        ModelParam {
-            id: "thinking".into(),
-            value: "low".into(),
-        },
-        ModelParam {
-            id: "service".into(),
-            value: "flex".into(),
-        },
+        ModelParam::Thinking(ThinkingLevel::Low),
+        ModelParam::Service("flex".into()),
     ];
     let rendered = format_bracket_params(&params);
-    let (base, round) = split_bracket_params(&format!("gpt-5.6{rendered}")).expect("roundtrip");
-    assert_eq!(base, "gpt-5.6");
-    assert_eq!(round, params);
+    let round = parse_model_id(&format!("codex:gpt-5.6{rendered}")).expect("roundtrip");
+    assert_eq!(round.slug, "gpt-5.6");
+    assert_eq!(round.params, params);
 
     let rejects = [
         "x[",
@@ -347,4 +339,20 @@ fn every_registered_backend_spec_is_self_consistent() {
         assert_eq!(parsed.canonical(), sample);
         assert_eq!(backend.bridge_wire_model(&parsed), "openai/gpt-5");
     }
+}
+
+#[test]
+fn repeated_bracket_key_is_rejected_for_every_backend() {
+    for id in [
+        "claude:opus[effort=high,effort=low]",
+        "claude:opus[fast=true,fast=false]",
+        "pi:openai/gpt-4o[thinking=high,thinking=low]",
+        "cursor:claude-opus-5[effort=high,fast=true,effort=low]",
+    ] {
+        let err = parse_model_id(id).expect_err(id);
+        assert!(err.contains("is given more than once"), "{id}: {err}");
+        let unprefixed = id.split_once(':').map_or(id, |(_, rest)| rest);
+        assert!(err.contains(unprefixed), "{id}: {err}");
+    }
+    assert!(parse_model_id("claude:opus[effort=high,fast=true]").is_ok());
 }

@@ -1,6 +1,6 @@
 use super::super::Exit;
-use super::super::entrypoint::entrypoint_info_flags::entrypoint_advice_or_doc_exit;
-use super::super::entrypoint::print_command_error;
+use super::super::entrypoint_info_flags::entrypoint_advice_or_doc_exit;
+use super::super::entrypoint_support::print_command_error;
 use crate::cli::args::Cli;
 use crate::cli::config_defaults::is_gates_only_route;
 use crate::cli::entrypoint_checks::{
@@ -42,7 +42,7 @@ pub(super) fn entrypoint_before_dispatch(cli: &Cli, matches: &clap::ArgMatches) 
 fn entrypoint_commands_catalog(cli: &Cli) -> Option<Exit> {
     let _ = match &cli.command {
         None if !cli.has_request() && !is_gates_only_route(cli) => {
-            if cli.router.prints_nothing() {
+            if cli.router.verbosity() == crate::cli::shared_opts::Verbosity::Silent {
                 return Some(Exit::Success);
             }
             crate::cli::commands_help::print_commands_only_help()

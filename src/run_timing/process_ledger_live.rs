@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
-use super::RunTiming;
+use super::state::RunTiming;
 
 fn live_slot() -> &'static Mutex<Option<Weak<Mutex<RunTiming>>>> {
     static LIVE: OnceLock<Mutex<Option<Weak<Mutex<RunTiming>>>>> = OnceLock::new();
@@ -108,16 +108,16 @@ mod tests {
                 usd_per_megatoken_in: 1_000.0,
                 ..TokenCostRates::default()
             };
-            guard.tokens_in = Some(1_000_000);
-            (guard.ledger_cursor.tokens_in, guard.ledger_cursor.cost_tot)
+            guard.counters.tokens_in = Some(1_000_000);
+            (guard.ledger_cursor.counters.tokens_in, guard.ledger_cursor.cost)
         };
         assert_eq!(tokens_before, None);
         assert_eq!(cost_before, None);
         note_live(&timing);
         flush_open_timing();
         let cursor = timing.lock().expect("lock").ledger_cursor.clone();
-        assert_eq!(cursor.tokens_in, Some(1_000_000));
-        let cost = cursor.cost_tot.expect("cost");
+        assert_eq!(cursor.counters.tokens_in, Some(1_000_000));
+        let cost = cursor.cost.expect("cost").total;
         assert!((cost - 1_000.0).abs() < 1e-9, "cost_tot={cost}");
     }
 
@@ -129,13 +129,13 @@ mod tests {
         crate::output::set_stdout_log_path(None);
         crate::output::enable_stdout_capture();
         let timing = RunTiming::new_arc();
-        timing.lock().expect("lock").tokens_out = Some(4);
+        timing.lock().expect("lock").counters.tokens_out = Some(4);
         note_live(&timing);
         crate::run_timing::arm_process_footnotes();
         crate::run_timing::emit_process_footnotes_if_armed();
         let _ = crate::output::take_captured_stdout();
         assert_eq!(
-            timing.lock().expect("lock").ledger_cursor.tokens_out,
+            timing.lock().expect("lock").ledger_cursor.counters.tokens_out,
             Some(4)
         );
     }
@@ -143,13 +143,13 @@ mod tests {
     #[test]
     fn clearing_the_slot_folds_before_the_handle_is_dropped() {
         let timing = RunTiming::new_arc();
-        timing.lock().expect("lock").steps = 3;
+        timing.lock().expect("lock").counters.steps = 3;
         let mut slot = Some(Arc::clone(&timing));
         note_live(&timing);
         replace_tracked_timing(&mut slot, None);
         assert!(slot.is_none());
-        assert_eq!(timing.lock().expect("lock").ledger_cursor.steps, 3);
+        assert_eq!(timing.lock().expect("lock").ledger_cursor.counters.steps, 3);
         flush_open_timing();
-        assert_eq!(timing.lock().expect("lock").ledger_cursor.steps, 3);
+        assert_eq!(timing.lock().expect("lock").ledger_cursor.counters.steps, 3);
     }
 }

@@ -78,7 +78,7 @@ fn consume_dm_mark(stream: Stream, line: &str) -> bool {
     match crate::output::parse_dm_emit_mark(line) {
         None => false,
         Some(Ok(body)) => {
-            crate::output::deliver_finished_dm(&body);
+            crate::output::deliver_relayed_direct_message(&body);
             true
         }
         Some(Err(())) => {
@@ -100,7 +100,7 @@ fn emit(stream: Stream, line: &str) {
         (Stream::Stdout, false) => print_stdout_line(WHO_R, line),
         (Stream::Stderr, false) => print_stderr_line(WHO_R, line),
         (Stream::Stdout, true) => {
-            if !crate::output::stdout_display_discarded() {
+            if crate::output::stdout_shows(crate::output::OutputKind::Display) {
                 write_raw(&mut std::io::stdout().lock(), line);
             }
         }

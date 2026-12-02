@@ -146,7 +146,6 @@ fn is_existing_md_file_path_rejects_invalid_and_directory() {
     assert!(is_existing_md_file_path("fix plan.md").is_none());
     assert!(is_existing_md_file_path("missing.md").is_none());
     assert!(is_existing_md_file_path("../missing.md").is_none());
-    assert!(is_existing_md_file_path("./note.md").is_none());
     assert!(is_existing_md_file_path("plan.MD").is_none());
     let _guard = crate::test_support::test_utils::test_env_lock();
     let tmp = tempfile::tempdir().unwrap();

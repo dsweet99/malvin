@@ -22,6 +22,10 @@ mod tests {
         let text = String::from_utf8(buf).expect("utf8");
         assert!(text.contains("creative\n"));
         assert!(text.contains("kpop\n"));
+        assert!(text.contains("pws_writing\n"));
+        assert!(text.contains(
+            "Frankfurt, H. G. (2005). On bulls--t. Princeton University Press."
+        ));
         assert!(text.contains("scholar\n"));
         assert!(text.contains("tech_explain\n"));
         assert!(text.contains("Popper, K. (1959). The logic of scientific discovery"));

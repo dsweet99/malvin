@@ -1,13 +1,13 @@
 use crate::config::log_gc_config::{LogsGcConfig, parse_logs_gc_config};
 use crate::config::mem_limit_config::{default_mem_limit_gb, parse_mem_limit_gb};
-use crate::output::print_log_warning;
 use crate::terminal_palette::TerminalTheme;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use super::{
-    AgentConfig, DEFAULT_CONTEXT_SIZE, MalvinConfig, parse_agent_config, parse_aliases_lenient,
-    parse_context_size, parse_model_token_cost_rates, parse_theme,
+    AgentConfig, DEFAULT_CONTEXT_SIZE, DEFAULT_TIME_SINCE_LAST_CALL_SECONDS, MalvinConfig,
+    parse_agent_config, parse_aliases_lenient, parse_context_size, parse_model_token_cost_rates,
+    parse_theme, parse_time_since_last_call_seconds, warn_config_once,
 };
 
 pub(crate) fn parse_malvin_config(text: &str) -> MalvinConfig {
@@ -26,6 +26,12 @@ pub(crate) fn parse_malvin_config(text: &str) -> MalvinConfig {
         logs,
         agent,
         dm_on_emit: parse_dm_on_emit(text),
+        time_since_last_call_seconds: parse_or_warn(
+            parse_time_since_last_call_seconds(text),
+            "time_since_last_call_seconds",
+            DEFAULT_TIME_SINCE_LAST_CALL_SECONDS,
+        ),
+        experimental: crate::config::experimental_config::parse_experimental_features(text),
     }
 }
 
@@ -46,6 +52,9 @@ fn parse_token_cost_rates(text: &str) -> BTreeMap<String, super::TokenCostRates>
 fn parse_dm_on_emit(text: &str) -> Option<String> {
     let value = text.parse::<toml::Value>().ok()?;
     let raw = value.get("dm").and_then(|section| section.get("on_emit"))?;
+    if raw.as_array().is_some_and(Vec::is_empty) {
+        return None;
+    }
     match raw.as_str() {
         Some(command) if !command.trim().is_empty() => Some(command.to_string()),
         Some(_) => None,
@@ -108,47 +117,4 @@ fn parse_or_warn<T>(result: Result<T, String>, label: &str, fallback: T) -> T {
         warn_config_once(&format!("could not parse {label}: {msg}"));
         fallback
     })
-}
-
-pub(crate) fn warn_config_once(line: &str) {
-    static SHOWN: std::sync::Mutex<BTreeSet<String>> = std::sync::Mutex::new(BTreeSet::new());
-    let first = SHOWN
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .insert(line.to_string());
-    if first {
-        print_log_warning(line);
-    }
-}
-
-pub(crate) fn read_string(value: Option<&toml::Value>) -> Option<String> {
-    value?.as_str().map(str::to_string)
-}
-
-fn parse_toml_integer(value: Option<&toml::Value>) -> Option<i64> {
-    let v = value?;
-    if let Some(i) = v.as_integer() {
-        return Some(i);
-    }
-    v.as_str()?.parse().ok()
-}
-
-pub(crate) fn read_u32(value: Option<&toml::Value>) -> Option<u32> {
-    parse_toml_integer(value).and_then(|i| u32::try_from(i).ok())
-}
-
-pub(crate) fn read_u64(value: Option<&toml::Value>) -> Option<u64> {
-    parse_toml_integer(value).and_then(|i| u64::try_from(i).ok())
-}
-
-pub(crate) fn read_f64(value: Option<&toml::Value>) -> Option<f64> {
-    let v = value?;
-    if let Some(f) = v.as_float() {
-        return Some(f);
-    }
-    if let Some(i) = v.as_integer() {
-        #[allow(clippy::cast_precision_loss)]
-        return Some(i as f64);
-    }
-    v.as_str()?.parse().ok()
 }

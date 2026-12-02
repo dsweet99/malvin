@@ -8,6 +8,7 @@ mod human_a_done;
 mod human_b;
 #[cfg(test)]
 mod kiss_coverage;
+mod line_range;
 mod parse;
 mod parse_acp;
 #[cfg(test)]
@@ -25,7 +26,7 @@ pub use classify_bash::{
     format_classified_tool_line, tool_comment_log_prefix,
 };
 #[allow(unused_imports)]
-pub(crate) use human_a::{execute_effective_exit, execute_stdout_failed};
+pub(crate) use human_a_done::{execute_effective_exit, execute_stdout_failed};
 #[allow(unused_imports)]
 pub(crate) use human_a_done::{human_done_line, human_read_done};
 pub(crate) use human_b::escape_tool_subject_fragment;
@@ -60,10 +61,9 @@ pub fn tool_summary_lines(
     }
     notify_herdr_on_tracked_tool_start(&parsed, tracker);
     let log = format_tool_line(&parsed, tracker, ToolSummaryDetail::Log);
-    let mut stdout_deferred = None;
     let stdout = match detail {
         ToolSummaryDetail::Log => Some(log.clone()),
-        ToolSummaryDetail::Stdout => format_tool_stdout(&parsed, tracker, &mut stdout_deferred),
+        ToolSummaryDetail::Stdout => format_tool_stdout(&parsed, tracker),
     };
     if parsed.phase == TOOL_PHASE_DONE {
         tracker.record_tool_done(&parsed.id);
@@ -71,11 +71,7 @@ pub fn tool_summary_lines(
             tracker.calls.remove(&parsed.id);
         }
     }
-    Some(ToolSummaryLines {
-        log,
-        stdout,
-        stdout_deferred,
-    })
+    Some(ToolSummaryLines { log, stdout })
 }
 
 fn notify_herdr_on_tracked_tool_start(parsed: &ParsedToolUpdate, tracker: &ToolSummaryTracker) {
@@ -85,7 +81,7 @@ fn notify_herdr_on_tracked_tool_start(parsed: &ParsedToolUpdate, tracker: &ToolS
     let kind = tracker
         .record(&parsed.id)
         .map_or(parsed.kind.as_str(), |record| record.kind.as_str());
-    if matches!(kind, "read" | "search" | "edit" | "execute") {
+    if crate::run_timing::ToolKind::from_label(kind) != crate::run_timing::ToolKind::Other {
         crate::herdr::notify_working();
     }
 }

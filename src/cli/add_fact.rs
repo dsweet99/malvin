@@ -3,8 +3,8 @@ use std::time::Duration;
 
 use super::atomic_file::{lock_beside, replace_atomically};
 use super::fact_record::{FIELDS, FactRecord, facts_path, parse_facts};
-use super::tag_list::limit_words;
 use crate::desc_limit::MAX_DESC_WORDS;
+use crate::tag_list::limit_words;
 
 const ID_MAX: usize = 64;
 const FACT_MAX: usize = 4000;

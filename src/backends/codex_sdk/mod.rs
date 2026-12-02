@@ -27,7 +27,7 @@ mod session_turn_tests;
 mod turn_timeout_tests;
 
 pub(crate) use auth::ensure_codex_authenticated;
-pub use discover::list_codex_display_models;
+pub use discover::{list_codex_display_models, refresh_codex_models};
 pub(crate) use session::CodexSession;
 pub(crate) use session_spawn::codex_spawn_bridge as spawn_bridge;
 

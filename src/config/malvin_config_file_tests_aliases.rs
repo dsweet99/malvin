@@ -1,6 +1,6 @@
 use super::parse_malvin_config;
 use crate::test_support::test_utils::with_isolated_home;
-use crate::workspace::workspace_paths::malvin_config_path;
+use crate::workspace::workspace_paths::malvin_home_config_path;
 #[test]
 fn parse_model_aliases_from_config_and_removed_rpi_agent_model_falls_back_to_default() {
     {
@@ -55,8 +55,8 @@ localish = "rpi:openai/gpt-4o"
 
 #[test]
 fn parse_model_cli_arg_uses_home_model_aliases() {
-    with_isolated_home(|work| {
-        let path = malvin_config_path(work);
+    with_isolated_home(|_| {
+        let path = malvin_home_config_path();
         std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
         std::fs::write(
             &path,
@@ -109,9 +109,58 @@ fn remote_alias_names_are_validated() {
     assert!(err("\"a[b]\" = \"modal:sandbox\"").contains("must not contain"));
     assert!(err("big = 3").contains("aliases.remotes.big must be a string"));
     assert!(err("big = \"\"").contains("non-empty"));
-    let err = super::parse_model_aliases("[aliases.models]\n\"a:b\" = \"cursor:auto\"\n")
-        .expect_err("colon");
-    assert!(err.contains("must not contain ':'"), "{err}");
+    let kept = super::parse_model_aliases(
+        "[aliases.models]\n\"a:b\" = \"cursor:auto\"\nfast = \"claude:haiku\"\n",
+    )
+    .expect("one bad entry is skipped, not fatal");
+    assert_eq!(kept.keys().collect::<Vec<_>>(), ["fast"]);
+    assert!(super::parse_model_aliases("[aliases]\nmodels = 3\n").is_err());
+}
+
+fn write_home_config(body: &str) {
+    let path = malvin_home_config_path();
+    std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+    std::fs::write(&path, body).expect("write");
+}
+
+const RETRIES_ONE: &str = "[agent]\nmodel = \"claude:haiku\"\nmax_acp_retries = 1\n";
+
+#[test]
+fn strict_and_lenient_loaders_keep_agent_settings_when_one_alias_is_bad() {
+    with_isolated_home(|_| {
+        write_home_config(&format!(
+            "[aliases.models]\nfast = \"claude:haiku\"\n\"bad:name\" = \"claude:opus\"\n{RETRIES_ONE}"
+        ));
+        let strict = super::load_agent_config_strict().expect("bad alias is skipped");
+        assert_eq!(strict.max_acp_retries, 1);
+        let lenient = super::load_agent_config_lenient().expect("lenient");
+        assert_eq!(lenient.max_acp_retries, 1);
+        let model = super::parse_model_cli_arg("fast").expect("valid alias still resolves");
+        assert_eq!(model.canonical(), "claude:haiku");
+    });
+}
+
+#[test]
+fn leftover_nicknames_table_is_rejected_by_strict_and_lenient_loaders() {
+    with_isolated_home(|_| {
+        write_home_config(&format!("{RETRIES_ONE}[nicknames]\nfoo = \"codex:zzz\"\n"));
+        for err in [
+            super::load_agent_config_strict().expect_err("strict"),
+            super::load_agent_config_lenient().expect_err("lenient"),
+        ] {
+            assert!(err.contains("move its entries there"), "{err}");
+        }
+    });
+}
+
+#[test]
+fn lenient_loader_repairs_only_a_bad_agent_model() {
+    with_isolated_home(|_| {
+        write_home_config("[agent]\nmodel = [\"noprefix\"]\nmax_acp_retries = 1\n");
+        assert!(super::load_agent_config_strict().is_err());
+        let lenient = super::load_agent_config_lenient().expect("repaired");
+        assert_eq!(lenient.max_acp_retries, 1);
+    });
 }
 
 #[test]
@@ -125,8 +174,8 @@ fn one_bad_alias_entry_is_skipped_and_the_rest_are_kept() {
 
 #[test]
 fn load_aliases_read_home_config() {
-    with_isolated_home(|work| {
-        let path = malvin_config_path(work);
+    with_isolated_home(|_| {
+        let path = malvin_home_config_path();
         std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
         std::fs::write(
             &path,

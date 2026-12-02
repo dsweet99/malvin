@@ -9,7 +9,7 @@ fn session_log_oom_prose_does_not_trigger_retry_reason() {
         "Our test output exceeded memory limit in the benchmark harness\n",
     )
     .expect("write");
-    let line = format_current_state(tmp.path(), Some(2), Some(&artifacts));
+    let line = format_current_state(Some(2), Some(&artifacts));
     assert!(
         !line.contains("OOM"),
         "agent transcript prose must not infer malvin OOM kills: {line}"
@@ -27,7 +27,8 @@ fn sandbox_oom_marker_is_iteration_scoped() {
             3,
             malvin::SandboxOomKillFacts {
                 reason: malvin::OOM_REASON_MEMORY_LIMIT,
-                rss_bytes: Some(1),
+                memory_bytes: Some(1),
+                memory_metric: Some("USS"),
                 limit_bytes: 1,
                 pgid: 1,
             },

@@ -17,7 +17,7 @@ pub struct StreamLog {
     pub started_at: Instant,
     pub(crate) stdout_coalesce: StdoutCoalesceBuf,
     pub tool_starts: Mutex<HashMap<String, ToolCallStart>>,
-    pub thinking: Option<String>,
+    pub thinking: Option<crate::config::thinking_level::ThinkingLevel>,
 }
 
 impl StreamLog {
@@ -46,7 +46,7 @@ impl StreamLog {
                 .as_ref()
                 .map(|dir| dir.join(crate::malvin_constants::TRACE_JSONL))
         });
-        log.thinking = args.thinking.map(str::to_string);
+        log.thinking = args.thinking;
         log
     }
 

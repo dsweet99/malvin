@@ -1,4 +1,4 @@
-use super::entrypoint::run_async_cli;
+use super::entrypoint_support::run_async_cli;
 use super::{RouterOpts, SharedOpts, ml_loop, run_router};
 use crate::cli::request_argv::TaggedRequest;
 
@@ -8,8 +8,7 @@ pub struct DefaultRouteDispatch<'a> {
     pub router: &'a RouterOpts,
 }
 
-pub fn dispatch_default_route(input: DefaultRouteDispatch<'_>) -> Result<(), String> {
-    use crate::cli::router_flow::RouterArgs;
+pub fn dispatch_default_route(input: DefaultRouteDispatch<'_>) -> Result<(), crate::cli::CliError> {
     let DefaultRouteDispatch {
         jobs,
         shared,
@@ -30,33 +29,39 @@ pub fn dispatch_default_route(input: DefaultRouteDispatch<'_>) -> Result<(), Str
             &bootstrap,
         )
         .await?;
-        ml_loop::run_meta_loop(ml, || {
-            let jobs = jobs.clone();
-            let shared = shared.clone();
-            let router = router.clone();
-            async move {
-                for job in jobs {
-                    let mut shared = shared.clone();
-                    let mut router = router.clone();
-                    router.gates = job.gates.unwrap_or(router.gates);
-                    if let Some(model) = job.model {
-                        shared.model = model;
-                    }
-                    run_router(
-                        RouterArgs {
-                            request: Some(job.text),
-                            max_loops: router.max_loops,
-                        },
-                        crate::cli::AgentRouteOpts {
-                            shared: &shared,
-                            router: &router,
-                        },
-                    )
-                    .await?;
-                }
-                Ok(())
-            }
-        })
-        .await
+        ml_loop::run_meta_loop(ml, || run_pass(jobs.clone(), &shared, &router)).await
     })
+}
+
+async fn run_pass(
+    jobs: Vec<TaggedRequest>,
+    shared: &SharedOpts,
+    router: &RouterOpts,
+) -> Result<(), crate::cli::CliError> {
+    crate::cli::request_jobs::run_every_request(jobs, |job| {
+        run_request_job(job, shared.clone(), router.clone())
+    })
+    .await
+}
+
+async fn run_request_job(
+    job: TaggedRequest,
+    mut shared: SharedOpts,
+    mut router: RouterOpts,
+) -> Result<(), crate::cli::CliError> {
+    router.gates = job.gates.unwrap_or(router.gates);
+    if let Some(model) = job.model {
+        shared.model = model;
+    }
+    run_router(
+        crate::cli::router_flow::RouterArgs {
+            request: Some(job.text),
+            max_loops: router.max_loops,
+        },
+        crate::cli::AgentRouteOpts {
+            shared: &shared,
+            router: &router,
+        },
+    )
+    .await
 }

@@ -1,0 +1,56 @@
+use std::collections::BTreeMap;
+
+use crate::config::log_gc_config::LogsGcConfig;
+use crate::config::model_id::ParsedModel;
+
+use super::malvin_config_file::load_malvin_config;
+
+const GIB: u64 = 1024 * 1024 * 1024;
+
+pub fn load_logs_gc_config() -> LogsGcConfig {
+    load_malvin_config().logs
+}
+
+#[must_use]
+pub fn load_mem_limit_bytes() -> u64 {
+    let gb = load_mem_limit_gb();
+    gb.saturating_mul(GIB)
+}
+
+#[must_use]
+pub fn load_mem_limit_gb() -> u64 {
+    load_malvin_config().mem_limit_gb
+}
+
+#[must_use]
+pub fn facts_enabled() -> bool {
+    load_malvin_config().experimental.facts
+}
+
+pub fn parse_model_cli_arg(raw: &str) -> Result<ParsedModel, String> {
+    load_malvin_config().resolve_model(raw)
+}
+
+fn home_aliases() -> (BTreeMap<String, String>, BTreeMap<String, String>) {
+    let cfg = load_malvin_config();
+    (cfg.model_aliases, cfg.remote_aliases)
+}
+
+#[must_use]
+pub(crate) fn load_model_aliases() -> BTreeMap<String, String> {
+    home_aliases().0
+}
+
+#[must_use]
+pub fn load_remote_aliases() -> BTreeMap<String, String> {
+    home_aliases().1
+}
+
+pub fn parse_model_list_cli_arg(raw: &str) -> Result<crate::config::model_list::ModelList, String> {
+    let config = load_malvin_config();
+    let models = crate::config::model_list::split_model_list(raw)?
+        .into_iter()
+        .map(|model| config.resolve_model(model))
+        .collect::<Result<Vec<_>, _>>()?;
+    crate::config::model_list::ModelList::new(models)
+}

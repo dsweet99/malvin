@@ -47,7 +47,9 @@ Bracket overrides use the same shape as the Cursor agent CLI (`id[k=v,…]`):
 | `pi:` | `pi:openai/gpt-5[thinking=high]` | Passed to the npm Pi RPC agent (`--thinking`) |
 | `codex:` | `codex:gpt-5.6[thinking=high,service=priority]` | The slug is sent unchanged; `thinking` is sent as `turn/start.effort` and `service` as `serviceTier` |
 
-For `pi:` and `codex:`, `thinking` uses the same levels: `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, or `ultra`. Pi has no separate speed / `fast` switch. The `thinking=` levels in the listing are the ones the model accepts; the bracket sets the level for a run. Vendors that do not name a level are mapped at the wire (`ultra` → Pi `max`; `off`/`minimal` → Codex `low`).
+For `pi:` and `codex:`, `thinking` uses the same levels: `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, or `ultra`. Pi has no separate speed / `fast` switch. The `thinking=` levels in the listing are the ones the model accepts; the bracket sets the level for a run. Vendors that do not name a level are mapped at the wire (`ultra` → Pi `max`; `off`/`minimal` → Codex `low`). For `codex:`, the level sent on the wire must also be one the model lists in `~/.malvinconf/codex_models.json` (written by the catalog refresh below); for example `codex:gpt-6-luna[thinking=ultra]` is rejected when the cached catalog lists `low|medium|high|xhigh|max` for that model. Family names are checked against the variant they resolve to. Models missing from the cache, or a missing cache, are not checked.
+
+For `claude:`, `effort` and `fast` are checked against the model's record in `~/.malvinconf/claude_models.json` when that model is listed there: `effort` must be one of its `supportedEffortLevels`, and `fast=true` requires `supportsFastMode`. The listing shows the same record.
 
 For `codex:`, the other supported bracket key is `service` (a catalog `service=` tier id such as `priority`). Unknown catalog slugs are rejected when `model/list` succeeds.
 
@@ -55,7 +57,7 @@ Use `malvin admin models aliases` (also `malvin admin model aliases`) to print o
 
 Optional trailing words form a **prefix filter** on printed model ids. Words are joined with `/` inserted between path segments when needed (so `malvin admin models pi: open` → `pi:open`). Examples: `malvin admin models pi:` lists only Pi models; `malvin admin models pi:local` lists keyless local models; `malvin admin models pi:open` lists Pi ids whose full id starts with `pi:open`. Catalog sections that cannot match the prefix are not queried.
 
-`--refresh` runs `pi update --models` so Pi refetches its provider catalogs. Ollama models are read live on every list when Ollama is listening. Separately, every model catalog listing checks `~/.malvinconf/last_models_refresh.json`; if more than 24 hours have passed since the last refresh, malvin runs that same refresh automatically before listing.
+`--refresh` runs `pi update --models` so Pi refetches its provider catalogs. Ollama models are read live on every list when Ollama is listening. Separately, every model catalog listing checks `~/.malvinconf/last_models_refresh.json`; if more than 24 hours have passed since the last refresh, malvin runs that same refresh automatically before listing. The refresh also rewrites the Claude and Codex model caches (`~/.malvinconf/claude_models.json`, `~/.malvinconf/codex_models.json`) that bracket overrides are validated against.
 
 `--resolve <MODEL>` resolves one model id the way `--model` does (`[aliases.models]` entries expanded, whitespace trimmed, prefix checked) and prints one JSON line, for example `{"backend":"codex","canonical":"codex:gpt-5","local":false,"provider":null}`. `provider` is set for `pi:` ids; `local` is true for keyless local providers such as Ollama. An invalid id exits non-zero with the error on stderr. It does not list or refresh catalogs. Scripts (for example `src/python/fast_task.py`) use it instead of parsing model ids themselves.
 

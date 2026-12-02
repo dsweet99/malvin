@@ -1,4 +1,5 @@
-use super::model_id_params::{validate_codex_params, validate_pi_thinking_params};
+use super::model_id_params::RawParam;
+use crate::config::model_param::{codex_params, cursor_params, pi_params};
 use super::{
     CODEX_PREFIX, CURSOR_PREFIX, ModelBackend, PI_PREFIX, ParsedModel, UNPREFIXED_MODEL_MESSAGE,
     split_bracket_params,
@@ -57,7 +58,12 @@ impl BackendSpec for CursorSpec {
     }
 
     fn parse_slug(&self, rest: &str) -> Result<ParsedModel, String> {
-        parsed(ModelBackend::Cursor, rest)
+        let (slug, raw) = split_slug(rest)?;
+        Ok(ParsedModel {
+            backend: ModelBackend::Cursor,
+            slug,
+            params: cursor_params(raw),
+        })
     }
 }
 
@@ -117,9 +123,13 @@ impl BackendSpec for CodexSpec {
     }
 
     fn parse_slug(&self, rest: &str) -> Result<ParsedModel, String> {
-        let model = parsed(ModelBackend::Codex, rest)?;
-        validate_codex_params(&model.params)?;
-        Ok(model)
+        let (slug, raw) = split_slug(rest)?;
+        let params = codex_params(&slug, &raw)?;
+        Ok(ParsedModel {
+            backend: ModelBackend::Codex,
+            slug,
+            params,
+        })
     }
 }
 
@@ -132,7 +142,7 @@ fn parse_provider_slash_model(
     if rest.is_empty() {
         return Err(UNPREFIXED_MODEL_MESSAGE.to_string());
     }
-    let (slug, params) = split_bracket_params(rest)?;
+    let (slug, raw) = split_bracket_params(rest)?;
     let err = || {
         format!(
             "{prefix_label} model id must be `{prefix_label}:<provider>/<model>` (got `{prefix_label}:{rest}`)"
@@ -144,22 +154,17 @@ fn parse_provider_slash_model(
     if provider.is_empty() || model.is_empty() {
         return Err(err());
     }
-    validate_pi_thinking_params(&params)?;
     Ok(ParsedModel {
         backend,
         slug,
-        params,
+        params: pi_params(&raw)?,
     })
 }
 
-pub(super) fn parsed(backend: ModelBackend, slug: &str) -> Result<ParsedModel, String> {
-    let (slug, params) = split_bracket_params(slug)?;
+pub(super) fn split_slug(rest: &str) -> Result<(String, Vec<RawParam>), String> {
+    let (slug, raw) = split_bracket_params(rest)?;
     if slug.is_empty() {
         return Err(UNPREFIXED_MODEL_MESSAGE.to_string());
     }
-    Ok(ParsedModel {
-        backend,
-        slug,
-        params,
-    })
+    Ok((slug, raw))
 }

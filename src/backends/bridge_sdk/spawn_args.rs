@@ -16,7 +16,7 @@ pub struct ToolCallStart {
 pub struct BridgeSpawnArgs<'a> {
     pub cwd: &'a Path,
     pub model: &'a ParsedModel,
-    pub thinking: Option<&'a str>,
+    pub thinking: Option<crate::config::thinking_level::ThinkingLevel>,
     pub io: AgentIoOptions,
     pub run_dir: Option<PathBuf>,
     pub trace_path: Option<PathBuf>,

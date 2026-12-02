@@ -84,8 +84,76 @@ mod tests {
             "--model=cursor:opus",
             "b.md",
             "--model=cursor:sonnet",
+            "c.md",
         ]);
         assert_eq!(got[0], got[1]);
+        assert_ne!(got[1], got[2]);
+    }
+
+    fn parse_error(argv: &[&str]) -> String {
+        crate::cli::config_defaults::parse_cli_with_config_defaults(argv.iter().copied())
+            .err()
+            .unwrap_or_else(|| panic!("{argv:?} should be rejected"))
+            .to_string()
+    }
+
+    #[test]
+    fn every_later_model_is_validated_even_when_no_request_follows_it() {
+        for argv in [
+            &[
+                "malvin",
+                "a",
+                "--model=claude:haiku",
+                "--model=foo:bar",
+                "--doc",
+            ][..],
+            &[
+                "malvin",
+                "a",
+                "--model",
+                "claude:haiku",
+                "--model",
+                "foo:bar",
+                "--doc",
+            ],
+            &["malvin", "a", "--model=claude:haiku", "--model=", "--doc"],
+            &["malvin", "--model=claude:haiku", "a", "--model=foo:bar"],
+        ] {
+            let err = parse_error(argv);
+            assert!(err.contains("prefix") || err.contains("empty"), "{argv:?}: {err}");
+        }
+    }
+
+    #[test]
+    fn a_later_model_that_applies_to_no_request_is_rejected() {
+        for argv in [
+            &[
+                "malvin",
+                "a",
+                "--model=claude:haiku",
+                "--model=claude:sonnet",
+            ][..],
+            &[
+                "malvin",
+                "--model=claude:haiku",
+                "a",
+                "--model=claude:sonnet",
+            ],
+            &[
+                "malvin",
+                "--model=claude:haiku",
+                "a",
+                "--model=claude:sonnet",
+                "--model=claude:opus",
+                "b",
+            ],
+        ] {
+            let err = parse_error(argv);
+            assert!(
+                err.contains("`--model claude:sonnet` applies to no REQUEST"),
+                "{argv:?}: {err}"
+            );
+        }
     }
 
     fn gates(argv: &[&str]) -> Vec<Option<bool>> {
@@ -95,6 +163,7 @@ mod tests {
         cli.tagged_requests.iter().map(|t| t.gates).collect()
     }
 
+    #[test]
     fn gates_apply_only_to_prompts_after_the_flag() {
         let argv = [
             "malvin",
@@ -116,10 +185,14 @@ mod tests {
         );
         assert_eq!(gates(&["malvin", "a.md"]), vec![None]);
         assert_eq!(gates(&["malvin", "a.md", "-g"]), vec![None]);
-        assert_eq!(gates(&["malvin", "a.md", "b.md", "--gates"]), vec![None, None]);
+        assert_eq!(
+            gates(&["malvin", "a.md", "b.md", "--gates"]),
+            vec![None, None]
+        );
         assert!(Cli::try_parse_from(["malvin", "--ml=2", "--ml=3", "a.md"]).is_err());
     }
 
+    #[test]
     fn short_clusters_and_double_dash_keep_assignments() {
         let got = models(&[
             "malvin",
@@ -142,16 +215,20 @@ mod tests {
         assert!(got[1].as_deref().is_some_and(|m| m.contains("sonnet")));
         let (f, t) = (Some(false), Some(true));
         assert_eq!(gates(&["malvin", "-qq", "a.md", "-g", "b.md"]), vec![f, t]);
-        assert_eq!(gates(&["malvin", "-qq", "a.md", "b.md", "-g", "c.md"]), vec![f, f, t]);
+        assert_eq!(
+            gates(&["malvin", "-qq", "a.md", "b.md", "-g", "c.md"]),
+            vec![f, f, t]
+        );
         assert_eq!(gates(&["malvin", "a.md", "-qg", "b.md"]), vec![f, t]);
         assert_eq!(gates(&["malvin", "-qg", "a.md", "-g", "b.md"]), vec![t, t]);
-        assert_eq!(gates(&["malvin", "a.md", "-g", "b.md", "-gq", "c.md"]), vec![f, t, t]);
+        assert_eq!(
+            gates(&["malvin", "a.md", "-g", "b.md", "-gq", "c.md"]),
+            vec![f, t, t]
+        );
     }
 
     #[test]
     fn single_model_leaves_requests_untagged() {
-        gates_apply_only_to_prompts_after_the_flag();
-        short_clusters_and_double_dash_keep_assignments();
         let got = models(&["malvin", "--model=cursor:opus", "a.md", "b.md"]);
         assert_eq!(got, vec![None, None]);
         assert!(Cli::try_parse_from(["malvin", "--model=cursor:opus", "a.md"]).is_ok());

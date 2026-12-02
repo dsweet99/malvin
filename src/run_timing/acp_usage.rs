@@ -1,4 +1,6 @@
-use super::RunTiming;
+use super::cost_breakdown::CostBreakdown;
+use super::policy::CostPolicy;
+use super::state::RunTiming;
 
 pub(super) struct AcpUsageFields {
     pub input: Option<u64>,
@@ -8,14 +10,6 @@ pub(super) struct AcpUsageFields {
     pub reasoning: Option<u64>,
     pub total: Option<u64>,
     pub skip_rate_estimate: bool,
-}
-
-pub(super) struct ReportedCostUsd {
-    pub input: f64,
-    pub output: f64,
-    pub cache_read: f64,
-    pub cache_write: f64,
-    pub total: f64,
 }
 
 pub(super) fn u64_field(
@@ -31,10 +25,6 @@ fn f64_field(obj: &serde_json::Map<String, serde_json::Value>, key: &str) -> Opt
 
 pub(super) fn add_optional_sum(slot: &mut Option<u64>, n: u64) {
     *slot = Some(slot.unwrap_or(0).saturating_add(n));
-}
-
-fn add_optional_f64_sum(slot: &mut Option<f64>, n: f64) {
-    *slot = Some(slot.unwrap_or(0.0) + n);
 }
 
 struct FoldedUsage {
@@ -140,7 +130,7 @@ pub(super) fn usage_payload_is_observable(
 
 pub(super) fn reported_cost_usd(
     obj: &serde_json::Map<String, serde_json::Value>,
-) -> Option<ReportedCostUsd> {
+) -> Option<CostBreakdown> {
     let cost = obj.get("costUsd")?.as_object()?;
     let input = f64_field(cost, "input").unwrap_or(0.0);
     let output = f64_field(cost, "output").unwrap_or(0.0);
@@ -150,23 +140,19 @@ pub(super) fn reported_cost_usd(
     if total == 0.0 && input == 0.0 && output == 0.0 && cache_read == 0.0 && cache_write == 0.0 {
         return None;
     }
-    Some(ReportedCostUsd {
+    Some(CostBreakdown {
         input,
         output,
-        cache_read,
-        cache_write,
+        read: cache_read,
+        write: cache_write,
         total,
     })
 }
 
 impl RunTiming {
-    pub(super) fn record_reported_cost_usd(&mut self, cost: &ReportedCostUsd) {
-        add_optional_f64_sum(&mut self.reported_cost_in, cost.input);
-        add_optional_f64_sum(&mut self.reported_cost_out, cost.output);
-        add_optional_f64_sum(&mut self.reported_cost_read, cost.cache_read);
-        add_optional_f64_sum(&mut self.reported_cost_write, cost.cache_write);
-        add_optional_f64_sum(&mut self.reported_cost_total, cost.total);
-        self.tx_costs.push(cost.total);
+    pub(super) fn record_reported_cost_usd(&mut self, cost: CostBreakdown) {
+        CostBreakdown::accumulate(&mut self.reported_cost, cost);
+        self.tx_count = self.tx_count.saturating_add(1);
     }
 
     pub(super) fn apply_acp_usage_fields(&mut self, fields: AcpUsageFields) {
@@ -183,19 +169,19 @@ impl RunTiming {
 
     fn add_folded_token_counts(&mut self, fields: &AcpUsageFields, folded: &FoldedUsage) {
         if fields.input.is_some() || fields.cache_read.is_some() || fields.cache_write.is_some() {
-            add_optional_sum(&mut self.tokens_in, folded.tokens_in);
+            add_optional_sum(&mut self.counters.tokens_in, folded.tokens_in);
         }
         if let Some(n) = fields.cache_read {
-            add_optional_sum(&mut self.cache_read, n);
+            add_optional_sum(&mut self.counters.cache_read, n);
         }
         if let Some(n) = fields.cache_write {
-            add_optional_sum(&mut self.cache_write, n);
+            add_optional_sum(&mut self.counters.cache_write, n);
         }
         if fields.output.is_some() || folded.reasoning_additive {
-            add_optional_sum(&mut self.tokens_out, folded.output_for_totals);
+            add_optional_sum(&mut self.counters.tokens_out, folded.output_for_totals);
         }
         if let Some(n) = fields.reasoning.filter(|_| folded.reasoning_n > 0) {
-            add_optional_sum(&mut self.reasoning_tokens, n);
+            add_optional_sum(&mut self.counters.reasoning, n);
         }
     }
 
@@ -207,20 +193,15 @@ impl RunTiming {
         cache_n: (u64, u64),
     ) {
         let (cache_read_n, cache_write_n) = cache_n;
-        if !skip_rate_estimate && matches!(self.cost_policy, super::CostPolicy::EstimateFromRates) {
+        if !skip_rate_estimate && matches!(self.cost_policy, CostPolicy::EstimateFromRates) {
             let (cost_in, cost_out, cost_read, cost_write) = self
                 .token_cost_rates
                 .estimate_components(input_n, output_n, cache_read_n, cache_write_n);
-            add_optional_f64_sum(&mut self.estimated_cost_in, cost_in);
-            add_optional_f64_sum(&mut self.estimated_cost_out, cost_out);
-            add_optional_f64_sum(&mut self.estimated_cost_read, cost_read);
-            add_optional_f64_sum(&mut self.estimated_cost_write, cost_write);
-            let estimated =
-                self.token_cost_rates
-                    .estimate_usd(input_n, output_n, cache_read_n, cache_write_n);
-            self.tx_costs.push(estimated);
-        } else if matches!(self.cost_policy, super::CostPolicy::Zero) {
-            self.tx_costs.push(0.0);
+            let estimated = CostBreakdown::from_components(cost_in, cost_out, cost_read, cost_write);
+            CostBreakdown::accumulate(&mut self.estimated_cost, estimated);
+            self.tx_count = self.tx_count.saturating_add(1);
+        } else if matches!(self.cost_policy, CostPolicy::Zero) {
+            self.tx_count = self.tx_count.saturating_add(1);
         }
     }
 }
@@ -242,14 +223,8 @@ mod unit_tests {
         };
         assert!(reasoning_is_additive(&fields));
         assert!(fields.skip_rate_estimate);
-        let cost = ReportedCostUsd {
-            input: 0.1,
-            output: 0.2,
-            cache_read: 0.01,
-            cache_write: 0.02,
-            total: 0.33,
-        };
-        assert!((cost.total - 0.33).abs() < f64::EPSILON);
+        let cost = CostBreakdown::from_components(0.1, 0.2, 0.01, 0.02);
+        assert!((cost.total - 0.33).abs() < 1e-12);
     }
 
     #[test]
@@ -263,8 +238,8 @@ mod unit_tests {
             }
         });
         let cost = reported_cost_usd(obj.as_object().expect("obj")).expect("cost");
-        assert_eq!(cost.cache_read, 0.0);
-        assert_eq!(cost.cache_write, 0.0);
+        assert_eq!(cost.read, 0.0);
+        assert_eq!(cost.write, 0.0);
         assert_eq!(cost.total, 0.3);
     }
 

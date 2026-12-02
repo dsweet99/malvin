@@ -75,8 +75,8 @@ pub use workspace::workspace_paths::{
     MALVIN_LOGS_REL, MALVIN_TEST_ALLOW_HOME_CONFIG_MUTATION, MALVIN_USER_HOME_DIR,
     WORK_DIR_MANIFEST, canonical_work_dir_for_logs, find_malvin_logs_root, git_worktree_toplevel,
     is_malvin_workspace, legacy_malvin_checks_path, malvin_acp_spawn_chamber_dir,
-    malvin_advice_path, malvin_checks_path, malvin_config_path, malvin_data_root,
-    malvin_home_config_path, malvin_home_logs_root, malvin_logs_root, malvin_user_home_root,
+    malvin_advice_path, malvin_checks_path, malvin_data_root, malvin_home_config_path,
+    malvin_home_logs_root, malvin_logs_root, malvin_user_home_root,
     migrate_legacy_malvin_user_home, read_work_dir_manifest, remove_legacy_malvin_checks_file,
     resolve_malvin_checks_path, workspace_logs_hash, write_work_dir_manifest,
 };
@@ -92,8 +92,10 @@ pub mod slow_task_watch;
 pub mod task_summary;
 pub(crate) mod time_format;
 mod tracing_init;
+pub mod worker_dispatch;
 pub use agent_process::active_agent_heartbeat::active_agent_heartbeat_stats;
 pub use workspace::user_home::user_home_dir;
+pub(crate) mod advice_registry;
 #[cfg(test)]
 #[allow(dead_code)]
 #[path = "advice_registry_build.rs"]
@@ -108,6 +110,7 @@ mod npm_bridge_install;
 pub mod pricing;
 #[cfg(test)]
 pub(crate) mod sdk_bridge_build;
+pub(crate) mod tag_list;
 pub mod tool_summary;
 pub use agent_process::{AgentError, AgentFault, AgentIoOptions, AuthError, CoderPromptOptions};
 #[cfg(unix)]
@@ -141,9 +144,11 @@ pub use test_support::test_poll::{
     test_post_teardown_poll_interval, test_post_teardown_wait_budget, test_wait_until_async,
 };
 pub mod config;
+pub use tracing_init::init_from_env;
 pub use workspace::support_paths::{
-    agent_or_cursor_agent_bin, command_line, format_logs_dir, init_from_env, lookup_bin_on_path,
+    agent_or_cursor_agent_bin, command_line, format_logs_dir, lookup_bin_on_path,
 };
+pub mod command_output_pipes;
 pub mod command_output_timeout;
 pub mod orchestrator;
 pub mod sdk_drain_timeout;
@@ -156,6 +161,7 @@ pub use workflow_context::{
 };
 pub mod acp_trace_impersonation;
 pub mod coder_prompt_phase;
+pub mod heartbeat;
 pub mod nested_budget_scopes;
 pub mod observability;
 pub mod output;

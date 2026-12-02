@@ -5,32 +5,26 @@ pub mod config;
 mod credentials;
 pub mod gpu_types;
 mod image;
+mod invocation;
 pub mod options;
 mod remote;
 mod remote_output;
 mod results;
 mod session;
+mod session_state;
 mod sweep;
 mod workspace;
 
 use std::ffi::OsString;
-use std::path::PathBuf;
 
 pub const REMOTE_FLAG: &str = "--remote";
-pub const MODAL_REMOTE: &str = "modal";
+pub use crate::malvin_constants::MODAL_REMOTE;
+pub use invocation::ModalInvocation;
 pub const MODAL_SERVICE: &str = "sandbox";
 pub const MODAL_REMOTE_ID: &str = "modal:sandbox";
 pub const REMOTE_MODAL_ARG: &str = "--remote=modal:sandbox";
 pub const MODAL_ABOUT: &str =
     "Run in a Modal Sandbox, then apply its file changes and copy its run logs here";
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ModalInvocation {
-    pub remote_args: Vec<OsString>,
-    pub model: String,
-    pub request_files: Vec<PathBuf>,
-    pub options: options::ModalOptions,
-}
 
 #[must_use]
 pub fn remote_args(raw: &[OsString]) -> Vec<OsString> {
@@ -67,11 +61,11 @@ fn announce_sweep(result: Result<usize, String>) {
     }
 }
 
-fn load_plan(cwd: &std::path::Path, inv: &ModalInvocation) -> Result<session::Plan, String> {
+fn load_plan(inv: &ModalInvocation) -> Result<session::Plan, String> {
     let cfg_root = config::read_config_root(&crate::malvin_home_config_path())?;
     let cfg = config::parse_modal_config(
         &cfg_root,
-        crate::config::mem_limit_config::load_mem_limit_gb(cwd),
+        crate::config::mem_limit_config::load_mem_limit_gb(),
     )?
     .with_options(&inv.options);
     let spec = image::image_spec(&cfg, &inv.model, image::uploadable_binary())?;
@@ -97,7 +91,7 @@ pub fn run_modal(inv: &ModalInvocation) -> Result<i32, String> {
         &std::env::current_dir().map_err(|e| format!("current dir: {e}"))?,
     );
     workspace::check_upload_size(&cwd, workspace::MAX_NON_GIT_UPLOAD_BYTES)?;
-    let plan = load_plan(&cwd, inv)?;
+    let plan = load_plan(inv)?;
     let mut bridge = start_bridge()?;
     announce_sweep(sweep::sweep_stale(&mut bridge, &sweep::host_name()));
     bridge.call("ensure_image", plan.spec.request(false))?;

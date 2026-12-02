@@ -17,16 +17,20 @@ pub(crate) fn list_line(tag: &str, description: &str) -> String {
     format!("{tag}: {description}")
 }
 
-pub(crate) fn write_list(mut out: impl Write, flag: &str, lines: &[String]) -> Result<(), String> {
-    write!(
-        out,
-        "Type `malvin {flag} TAG` to see a full document.\n\nTAG: Description\n"
-    )
-    .map_err(|e| out_err(&e))?;
+pub(crate) fn list_text(flag: &str, lines: &[String]) -> String {
+    let mut text =
+        format!("Type `malvin {flag} TAG` to see a full document.\n\nTAG: Description\n");
     for line in lines {
-        writeln!(out, "{line}").map_err(|e| out_err(&e))?;
+        text.push_str(line);
+        text.push('\n');
     }
-    writeln!(out).map_err(|e| out_err(&e))
+    text.push('\n');
+    text
+}
+
+pub(crate) fn write_list(mut out: impl Write, flag: &str, lines: &[String]) -> Result<(), String> {
+    out.write_all(list_text(flag, lines).as_bytes())
+        .map_err(|e| out_err(&e))
 }
 
 pub(crate) fn write_body(mut out: impl Write, text: &str) -> Result<(), String> {

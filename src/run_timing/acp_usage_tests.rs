@@ -21,8 +21,8 @@ fn codex_additive_reasoning_folds_into_tokens_out_and_cost() {
         "reasoningTokens": 3,
         "totalTokens": 10
     }));
-    assert_eq!(r.tokens_out, Some(5));
-    assert_eq!(r.reasoning_tokens, Some(3));
+    assert_eq!(r.counters.tokens_out, Some(5));
+    assert_eq!(r.counters.reasoning, Some(3));
     let stats = super::super::cost::cost_stats(&r).expect("stats");
     assert!((stats["cost_out"].as_f64().unwrap() - 0.005).abs() < 1e-12);
 }
@@ -47,10 +47,10 @@ fn codex_total_keeps_cache_inside_input_tokens() {
         "reasoningTokens": 37,
         "totalTokens": 35677
     }));
-    assert_eq!(r.tokens_in, Some(35576));
-    assert_eq!(r.cache_read, Some(27136));
-    assert_eq!(r.tokens_out, Some(101));
-    assert_eq!(r.reasoning_tokens, Some(37));
+    assert_eq!(r.counters.tokens_in, Some(35576));
+    assert_eq!(r.counters.cache_read, Some(27136));
+    assert_eq!(r.counters.tokens_out, Some(101));
+    assert_eq!(r.counters.reasoning, Some(37));
     let stats = super::super::cost::cost_stats(&r).expect("stats");
     assert!((stats["cost_in"].as_f64().unwrap() - 8440.0).abs() < 1e-6);
     assert!((stats["cost_read"].as_f64().unwrap() - 27136.0).abs() < 1e-6);
@@ -66,8 +66,8 @@ fn cursor_total_still_folds_cache_into_tokens_in() {
         "cacheWriteTokens": 0,
         "totalTokens": 27602
     }));
-    assert_eq!(r.tokens_in, Some(27548));
-    assert_eq!(r.cache_read, Some(8704));
+    assert_eq!(r.counters.tokens_in, Some(27548));
+    assert_eq!(r.counters.cache_read, Some(8704));
 }
 
 #[test]
@@ -81,8 +81,8 @@ fn cursor_subset_reasoning_does_not_inflate_tokens_out() {
         "reasoningTokens": 10,
         "totalTokens": 150
     }));
-    assert_eq!(r.tokens_out, Some(50));
-    assert_eq!(r.reasoning_tokens, Some(10));
+    assert_eq!(r.counters.tokens_out, Some(50));
+    assert_eq!(r.counters.reasoning, Some(10));
 }
 
 #[test]
@@ -138,7 +138,8 @@ fn reported_cost_usd_skips_rate_estimate() {
             "total": 0.03
         }
     }));
-    assert_eq!(r.tx_costs, vec![0.03]);
+    assert_eq!(r.tx_count, 1);
+    assert!(r.estimated_cost.is_none());
     let stats = super::super::cost::cost_stats(&r).expect("stats");
     assert_eq!(stats["source"], "reported");
     assert!((stats["cost_tot"].as_f64().unwrap() - 0.03).abs() < 1e-12);
@@ -165,7 +166,8 @@ fn mixed_reported_and_estimated_turns_merge_cost_components() {
         "inputTokens": 10,
         "outputTokens": 0
     }));
-    assert_eq!(r.tx_costs, vec![0.01, 10.0]);
+    assert_eq!(r.tx_count, 2);
+    assert!((r.estimated_cost.expect("estimated").total - 10.0).abs() < 1e-12);
     let stats = super::super::cost::cost_stats(&r).expect("stats");
     assert_eq!(stats["source"], "mixed");
     assert!((stats["cost_in"].as_f64().unwrap() - 10.01).abs() < 1e-12);

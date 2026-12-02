@@ -1,5 +1,5 @@
-use super::model_id_params::validate_claude_params;
-use super::model_id_spec::{BackendSpec, parsed};
+use super::model_id_spec::{BackendSpec, split_slug};
+use crate::config::model_param::claude_params;
 use super::{CLAUDE_PREFIX, ModelBackend, ParsedModel};
 
 pub(super) struct ClaudeSpec;
@@ -24,8 +24,12 @@ impl BackendSpec for ClaudeSpec {
         model.slug.clone()
     }
     fn parse_slug(&self, rest: &str) -> Result<ParsedModel, String> {
-        let model = parsed(ModelBackend::Claude, rest)?;
-        validate_claude_params(&model.params)?;
-        Ok(model)
+        let (slug, raw) = split_slug(rest)?;
+        let params = claude_params(&slug, &raw)?;
+        Ok(ParsedModel {
+            backend: ModelBackend::Claude,
+            slug,
+            params,
+        })
     }
 }

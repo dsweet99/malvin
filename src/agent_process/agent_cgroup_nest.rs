@@ -4,40 +4,13 @@ use std::path::{Path, PathBuf};
 use tracing::warn;
 
 use super::agent_cgroup::pid_cgroup_dir;
+pub use super::agent_cgroup_tree::{LEAF_NAME, child_cgroup_dirs, remove_cgroup_tree};
 
-pub const LEAF_NAME: &str = "agent";
 pub const LEAF_SHIM_MARKER: &str = "__agent-cgroup-leaf";
 pub const OWN_GROUP_ARG: &str = ".";
 const SCOPE_PREFIX: &str = "malvin-agent-";
 const NESTED_PREFIX: &str = "malvin-nested-";
 const STALE_KILL_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
-
-#[must_use]
-pub fn child_cgroup_dirs(dir: &Path) -> Vec<PathBuf> {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return Vec::new();
-    };
-    entries
-        .filter_map(Result::ok)
-        .filter(is_dir_entry)
-        .map(|entry| entry.path())
-        .collect()
-}
-
-fn is_dir_entry(entry: &std::fs::DirEntry) -> bool {
-    entry.file_type().is_ok_and(|t| t.is_dir())
-}
-
-pub fn remove_cgroup_tree(dir: &Path) {
-    for child in child_cgroup_dirs(dir) {
-        remove_cgroup_tree(&child);
-    }
-    match std::fs::remove_dir(dir) {
-        Ok(()) => {}
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-        Err(e) => warn!(error = %e, dir = %dir.display(), "cannot remove nested agent cgroup"),
-    }
-}
 
 #[must_use]
 pub fn is_malvin_group_name(name: &str) -> bool {
@@ -62,7 +35,11 @@ pub fn nested_group_name(pid: u32, serial: u64) -> String {
     format!("{NESTED_PREFIX}{pid}-{serial}")
 }
 
-pub fn create_nested_group(parent: &Path, name: &str, limit_bytes: u64) -> std::io::Result<PathBuf> {
+pub fn create_nested_group(
+    parent: &Path,
+    name: &str,
+    limit_bytes: u64,
+) -> std::io::Result<PathBuf> {
     sweep_stale_groups(parent);
     let group = parent.join(name);
     std::fs::create_dir(&group)?;
@@ -131,7 +108,8 @@ fn shim_group(arg: &OsStr) -> Option<PathBuf> {
     } else {
         PathBuf::from(arg)
     };
-    dir.starts_with(super::agent_cgroup::CGROUP_ROOT).then_some(dir)
+    dir.starts_with(super::agent_cgroup::CGROUP_ROOT)
+        .then_some(dir)
 }
 
 pub type ShimArgs = (OsString, OsString, Vec<OsString>);
@@ -156,7 +134,9 @@ pub struct ShimUsageError;
 pub fn run_if_leaf_shim() -> Option<crate::Exit> {
     use std::os::unix::process::CommandExt;
     let Ok((group, program, args)) = leaf_shim_invocation(std::env::args_os().skip(1))? else {
-        eprintln!("malvin: usage: malvin {LEAF_SHIM_MARKER} <GROUP> <PROGRAM> [ARGS...] (internal launcher)");
+        eprintln!(
+            "malvin: usage: malvin {LEAF_SHIM_MARKER} <GROUP> <PROGRAM> [ARGS...] (internal launcher)"
+        );
         return Some(crate::Exit::Failure);
     };
     let entered = shim_group(&group).map_or_else(
@@ -164,10 +144,15 @@ pub fn run_if_leaf_shim() -> Option<crate::Exit> {
         |dir| enter_leaf(&dir),
     );
     if let Err(e) = entered {
-        eprintln!("malvin: agent stays outside its cgroup leaf ({e}); using process-group containment");
+        eprintln!(
+            "malvin: agent stays outside its cgroup leaf ({e}); using process-group containment"
+        );
     }
     let error = std::process::Command::new(&program).args(args).exec();
-    eprintln!("malvin: cannot start {}: {error}", program.to_string_lossy());
+    eprintln!(
+        "malvin: cannot start {}: {error}",
+        program.to_string_lossy()
+    );
     Some(crate::Exit::Failure)
 }
 

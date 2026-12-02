@@ -2,7 +2,7 @@ use std::io::{self, Write};
 use std::path::Path;
 
 use super::fact_record::{FactRecord, facts_path, parse_facts};
-use super::tag_list::{limit_words, list_line, write_body, write_list};
+use crate::tag_list::{limit_words, list_line, write_body, write_list};
 
 const NO_FACTS_MESSAGE: &str = "No facts saved yet.";
 
@@ -136,7 +136,9 @@ mod tests {
             symptoms: vec!["s".into()],
         };
         let line = serde_json::to_string(&fact).unwrap();
-        let text = format!("{line}\nnot json\n{{\"fact_id\":\"b\",\"fact\":7}}\n{{\"fact_id\":\"c\",\"fact\":\"x\"}}\n");
+        let text = format!(
+            "{line}\nnot json\n{{\"fact_id\":\"b\",\"fact\":7}}\n{{\"fact_id\":\"c\",\"fact\":\"x\"}}\n"
+        );
         let ids: Vec<String> = parse_facts(&text).map(|f| f.fact_id).collect();
         assert_eq!(ids, ["a", "c"]);
         assert_eq!(FactRecord::from_line(&line), Some(fact));

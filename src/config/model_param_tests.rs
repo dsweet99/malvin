@@ -1,0 +1,67 @@
+use crate::config::model_id::{ModelParam, parse_model_id};
+use crate::config::claude_model_caps::claude_models_cache_path;
+use crate::config::codex_model_caps::codex_models_cache_path;
+use crate::config::thinking_level::ThinkingLevel;
+
+const CODEX_CACHE: &str = r#"[
+    {"id": "gpt-6-luna", "thinking": ["low", "medium", "high", "xhigh", "max"]},
+    {"id": "gpt-6-sol", "thinking": ["low", "medium", "high", "xhigh", "max", "ultra"]}
+]"#;
+
+const CLAUDE_CACHE: &str = r#"[
+    {"value": "opus", "resolvedModel": "claude-opus-5-5", "supportsEffort": true,
+     "supportedEffortLevels": ["low", "max"], "supportsFastMode": true},
+    {"value": "haiku", "resolvedModel": "claude-haiku-5-5", "supportsEffort": true,
+     "supportedEffortLevels": ["low", "max"]}
+]"#;
+
+fn with_caches(test: impl FnOnce()) {
+    crate::test_support::test_utils::with_isolated_home(|_| {
+        let codex = codex_models_cache_path();
+        std::fs::create_dir_all(codex.parent().expect("dir")).expect("mkdir");
+        std::fs::write(&codex, CODEX_CACHE).expect("codex cache");
+        std::fs::write(claude_models_cache_path(), CLAUDE_CACHE).expect("claude cache");
+        test();
+    });
+}
+
+#[test]
+fn codex_thinking_is_checked_against_the_cached_catalog() {
+    with_caches(|| {
+        let err = parse_model_id("codex:gpt-6-luna[thinking=ultra]").expect_err("luna lacks ultra");
+        assert!(err.contains("low|medium|high|xhigh|max"), "{err}");
+        assert!(parse_model_id("codex:gpt-6-sol[thinking=ultra]").is_ok());
+        assert!(parse_model_id("codex:gpt-6[thinking=ultra]").is_err(), "family resolves to luna");
+        assert!(parse_model_id("codex:gpt-6-luna[thinking=off]").is_ok());
+        assert!(parse_model_id("codex:unlisted[thinking=ultra]").is_ok());
+    });
+}
+
+#[test]
+fn claude_fast_is_checked_against_the_same_cache_record_as_effort() {
+    with_caches(|| {
+        assert!(parse_model_id("claude:opus[effort=max,fast=true]").is_ok());
+        let err = parse_model_id("claude:haiku[fast=true]").expect_err("haiku lacks fast");
+        assert!(err.contains("does not support `fast=true`"), "{err}");
+        assert!(parse_model_id("claude:haiku[fast=false]").is_ok());
+        assert!(parse_model_id("claude:haiku[effort=high]").is_err());
+    });
+}
+
+#[test]
+fn params_are_typed_once_at_parse_time() {
+    with_caches(|| {
+        let claude = parse_model_id("claude:opus[effort=low,fast=false]").expect("claude");
+        assert_eq!(
+            claude.params,
+            [ModelParam::Effort(ThinkingLevel::Low), ModelParam::Fast(false)]
+        );
+        let codex = parse_model_id("codex:gpt-6-sol[thinking=high,service=flex]").expect("codex");
+        assert_eq!(codex.thinking_level(), Some(ThinkingLevel::High));
+        assert_eq!(codex.service_param(), Some("flex"));
+        assert_eq!(codex.params[0].id(), "thinking");
+        assert_eq!(codex.params[0].value_text(), "high");
+        assert!(parse_model_id("claude:opus[fast=yes]").is_err());
+        assert!(parse_model_id("codex:gpt-6-sol[service=]").is_err());
+    });
+}

@@ -6,8 +6,6 @@ pub(crate) mod gate_restore_repair;
 mod gitignore_tree;
 mod named_file_tree;
 mod slots;
-#[cfg(test)]
-mod tree_test_support;
 mod typed_slot_backups;
 mod vision_tree;
 mod wrappers;
@@ -51,8 +49,8 @@ impl SessionDotfileBackups {
 
     #[allow(clippy::missing_errors_doc)]
     pub fn snapshot_after_ensuring_home_config(work_dir: &Path) -> Result<Self, String> {
-        repair_invalid_malvin_home_config_on_disk(work_dir)?;
-        crate::config::malvin_config_file::ensure_malvin_config_file_if_missing(work_dir)?;
+        repair_invalid_malvin_home_config_on_disk()?;
+        crate::config::malvin_config_file::ensure_malvin_config_file_if_missing()?;
         Self::snapshot(work_dir)
     }
 

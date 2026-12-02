@@ -18,11 +18,10 @@ fn finalize_shared_model(matches: &ArgMatches, shared: &mut SharedOpts) -> Resul
 }
 
 fn load_agent_config(matches: &ArgMatches) -> Result<AgentConfig, String> {
-    let cwd = std::env::current_dir().map_err(|e| e.to_string())?;
     if global_flag_from_command_line(matches, "model") {
-        return Ok(malvin::config::malvin_config_file::load_agent_config_lenient(&cwd));
+        return malvin::config::malvin_config_file::load_agent_config_lenient();
     }
-    malvin::config::malvin_config_file::load_agent_config_strict(&cwd)
+    malvin::config::malvin_config_file::load_agent_config_strict()
 }
 
 fn apply_shared_and_finalize(
@@ -89,7 +88,8 @@ fn tag_per_request_models(
         .unwrap_or_default();
     let indices = seg.arg_positions(&clap_indices);
     let models = if seg.has_multiple_models() {
-        seg.models_at(&indices, &cli.shared.model)
+        seg.check_later_models(&indices)
+            .and_then(|()| seg.models_at(&indices, &cli.shared.model))
             .map_err(|e| usage_error(clap::error::ErrorKind::InvalidValue, &e))?
     } else {
         Vec::new()
@@ -111,11 +111,18 @@ pub fn parse_cli_with_config_defaults(
     let segments = crate::cli::model_segments::split_repeated_model_flags(&args);
     let cmd = Cli::command();
     let matches = match &segments {
-        Some(seg) => cmd.try_get_matches_from(seg.args.clone())?,
-        None => cmd.try_get_matches_from(args)?,
+        Some(seg) => crate::cli::doc_parse::parse_matches(cmd, seg.args.clone())?,
+        None => crate::cli::doc_parse::parse_matches(cmd, args)?,
     };
     let mut cli = Cli::from_arg_matches(&matches)?;
     cli.tagged_requests = tag_per_request_models(&matches, &cli, segments.as_ref())?;
+    if let Some(msg) = cli
+        .requests
+        .iter()
+        .find_map(|request| malvin::artifacts::refused_md_request(request))
+    {
+        return Err(usage_error(clap::error::ErrorKind::InvalidValue, &msg));
+    }
     if let Err(e) = apply_workspace_config_defaults(&matches, &mut cli) {
         return Err(usage_error(clap::error::ErrorKind::InvalidValue, &e));
     }

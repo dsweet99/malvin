@@ -16,7 +16,7 @@ async fn session_create_send_close_records_usage_and_closes() {
     prompt_once(&mut client, &tmp.path().join("prompts.log")).await;
     let (tokens_in, tokens_out) = {
         let guard = timing.lock().expect("timing lock");
-        (guard.tokens_in, guard.tokens_out)
+        (guard.counters.tokens_in, guard.counters.tokens_out)
     };
     assert_eq!(
         tokens_in,
@@ -71,8 +71,8 @@ async fn assert_streamed_turn_usage(ending: &str, expected: (u64, u64), fails: b
     assert_eq!(result.is_err(), fails, "{ending}: {result:?}");
     {
         let timing = timing.lock().unwrap();
-        assert_eq!(timing.tokens_in, Some(expected.0), "{ending}");
-        assert_eq!(timing.tokens_out, Some(expected.1), "{ending}");
+        assert_eq!(timing.counters.tokens_in, Some(expected.0), "{ending}");
+        assert_eq!(timing.counters.tokens_out, Some(expected.1), "{ending}");
         assert_eq!(timing.usage_tx_count, 1, "{ending}");
     }
     client.end_coder_session().await.expect("end");
