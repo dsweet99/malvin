@@ -1,16 +1,11 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use serde_json::Value;
 
+use super::agy_cli_map_event_usage::{add_usage, usage_from_agy};
 use crate::backends::cursor_sdk::protocol::BridgeEvent;
 use crate::tool_summary::{TOOL_DISPLAY_MAX_WIDTH, shorten_middle};
 
-const USAGE_FIELDS: [(&str, &str); 4] = [
-    ("input_tokens", "inputTokens"),
-    ("output_tokens", "outputTokens"),
-    ("cache_read_tokens", "cacheReadTokens"),
-    ("thinking_tokens", "reasoningTokens"),
-];
 const SUMMARY_ARG_KEYS: [&str; 10] = [
     "CommandLine",
     "Action",
@@ -32,6 +27,7 @@ pub(crate) struct TurnState {
     pub(crate) response_text: String,
     pub(crate) usage: Option<Value>,
     started_tools: HashSet<u64>,
+    open_tools: HashMap<u64, ToolStep>,
     pub(crate) end: Option<TurnEnd>,
 }
 
@@ -47,8 +43,16 @@ pub(crate) fn map_agy_event(value: &Value, state: &mut TurnState) -> Vec<BridgeE
             .get("step_update")
             .map_or_else(Vec::new, |step| map_step(step, state)),
         Some("result") => {
-            state.end = value.get("result").map(|result| turn_end(result, state));
-            Vec::new()
+            if let Some(result) = value.get("result") {
+                if let Some(usage) = result.get("usage") {
+                    state.usage = usage_from_agy(usage);
+                }
+                let events = close_open_tools(state, result);
+                state.end = Some(turn_end(result, state));
+                events
+            } else {
+                Vec::new()
+            }
         }
         _ => Vec::new(),
     }
@@ -58,7 +62,7 @@ fn map_step(step: &Value, state: &mut TurnState) -> Vec<BridgeEvent> {
     let wire_state = step.get("state").and_then(Value::as_str).unwrap_or("");
     let finished = step_finished(wire_state);
     if finished && let Some(usage) = step.get("usage") {
-        add_usage(state, usage);
+        add_usage(&mut state.usage, usage);
     }
     let kind = step.get("step_type").and_then(Value::as_str).unwrap_or("");
     let mut events = match kind {
@@ -92,6 +96,7 @@ fn text_event(step: &Value, state: &mut TurnState) -> Vec<BridgeEvent> {
     }]
 }
 
+#[derive(Clone, Debug)]
 struct ToolStep {
     index: u64,
     name: Option<String>,
@@ -134,9 +139,11 @@ fn tool_events(
     let tool = ToolStep::of(step);
     let mut events = Vec::new();
     if state.started_tools.insert(tool.index) {
+        state.open_tools.insert(tool.index, tool.clone());
         events.push(tool.event("start", None));
     }
     if finished {
+        state.open_tools.remove(&tool.index);
         let error = step
             .get("tool_info")
             .and_then(|i| i.get("error"))
@@ -144,6 +151,25 @@ fn tool_events(
             .or_else(|| (wire_state == STEP_ERROR).then(|| "tool failed".to_string()));
         let phase = if error.is_some() { "error" } else { "complete" };
         events.push(tool.event(phase, error));
+    }
+    events
+}
+
+fn close_open_tools(state: &mut TurnState, result: &Value) -> Vec<BridgeEvent> {
+    let detail = result
+        .get("error")
+        .and_then(Value::as_str)
+        .filter(|text| !text.is_empty())
+        .unwrap_or("tool did not finish")
+        .to_string();
+    let mut open: Vec<_> = state.open_tools.drain().map(|(_, tool)| tool).collect();
+    open.sort_by_key(|tool| tool.index);
+    let mut events = Vec::with_capacity(open.len().saturating_mul(2));
+    for tool in open {
+        events.push(tool.event("error", Some(detail.clone())));
+        events.push(BridgeEvent::Step {
+            kind: Some("tool".to_string()),
+        });
     }
     events
 }
@@ -185,19 +211,6 @@ fn fallback_summary_arg(params: &serde_json::Map<String, Value>) -> Option<Strin
         .then(|| serde_json::to_string(&Value::Object(params.clone())).ok())
         .flatten()
         .filter(|text| !text.is_empty())
-}
-
-fn add_usage(state: &mut TurnState, usage: &Value) {
-    let total = state.usage.get_or_insert_with(|| Value::Object(serde_json::Map::new()));
-    let Some(total) = total.as_object_mut() else {
-        return;
-    };
-    for (wire, key) in USAGE_FIELDS {
-        if let Some(add) = usage.get(wire).and_then(Value::as_u64) {
-            let sum = total.get(key).and_then(Value::as_u64).unwrap_or(0) + add;
-            total.insert(key.to_string(), Value::from(sum));
-        }
-    }
 }
 
 fn turn_end(result: &Value, state: &TurnState) -> TurnEnd {

@@ -1,8 +1,9 @@
 use serde_json::{Value, json};
 
 use super::map_event::{TurnEnd, TurnState, map_agy_event, tool_summary};
+use super::session::AgySession;
 use super::session_spawn::{agy_args, is_teardown_cancel_line};
-use super::session_turn::{prefer_turn_error, run_done_event, user_message};
+use super::session_turn::{finish_turn, prefer_turn_error, run_done_event, user_message};
 use crate::agent_process::AgentError;
 use crate::backends::cursor_sdk::protocol::{BridgeEvent, RunDoneStatus};
 use crate::config::model_id::parse_model_id;
@@ -60,6 +61,64 @@ fn recorded_tool_turn_maps_text_tools_usage_and_result() {
     assert_eq!(
         usage,
         Some(json!({"inputTokens": 12028, "outputTokens": 92, "reasoningTokens": 47, "cacheReadTokens": 7812}))
+    );
+}
+
+#[test]
+fn interrupted_result_usage_is_preferred_over_partial_step_sum() {
+    // Live interrupted ERROR turns omit DONE usage for in-progress steps, but result.usage
+    // still carries the full turn totals (see agy_ask_stream.jsonl). Codex falls back to
+    // turn-level usage; agy must not under-report by summing only finished steps.
+    let mut state = TurnState::default();
+    let _ = map_agy_event(
+        &json!({
+            "event": "step_update",
+            "step_update": {
+                "step_index": 1,
+                "state": "DONE",
+                "step_type": "agent_response",
+                "usage": {
+                    "input_tokens": 2102,
+                    "output_tokens": 252,
+                    "thinking_tokens": 205,
+                    "cache_read_tokens": 7092,
+                    "total_tokens": 2354
+                }
+            }
+        }),
+        &mut state,
+    );
+    let _ = map_agy_event(
+        &json!({
+            "event": "result",
+            "result": {
+                "status": "ERROR",
+                "response": "",
+                "error": "interrupted",
+                "usage": {
+                    "input_tokens": 8895,
+                    "output_tokens": 466,
+                    "thinking_tokens": 372,
+                    "cache_read_tokens": 29264,
+                    "total_tokens": 9361
+                }
+            }
+        }),
+        &mut state,
+    );
+    let BridgeEvent::RunDone { usage, status, .. } = run_done_event(&mut state) else {
+        panic!("run_done");
+    };
+    assert_eq!(status, RunDoneStatus::Error);
+    assert_eq!(
+        usage,
+        Some(json!({
+            "inputTokens": 8895,
+            "outputTokens": 466,
+            "reasoningTokens": 372,
+            "cacheReadTokens": 29264
+        })),
+        "result.usage must win over the partial finished-step sum"
     );
 }
 
@@ -144,6 +203,84 @@ fn live_tool_error_state_emits_tool_error_phase() {
     assert!(
         matches!(&end[1], BridgeEvent::Step { kind: Some(kind) } if kind == "tool"),
         "finished ERROR tools must still count as a step: {end:?}"
+    );
+}
+
+#[test]
+fn interrupted_result_closes_active_tools_with_error_phase() {
+    // Live interrupted turns can emit result while a tool is still ACTIVE (no DONE/ERROR
+    // tool step) — see agy_ask_stream.jsonl schedule step. Peers terminalize tool calls
+    // (pi tool_execution_end; bridge done-lines). Silent clear_tool_starts on RunDone is
+    // not a substitute for emitting an error phase.
+    let mut state = TurnState::default();
+    let start = map_agy_event(
+        &json!({
+            "event": "step_update",
+            "step_update": {
+                "step_index": 6,
+                "state": "ACTIVE",
+                "step_type": "tool",
+                "tool_name": "schedule",
+                "tool_info": {
+                    "name": "schedule",
+                    "parameters": {
+                        "DurationSeconds": 60,
+                        "Prompt": "Tiny scheduled task notification"
+                    }
+                }
+            }
+        }),
+        &mut state,
+    );
+    assert_eq!(
+        tool_phases(&start),
+        [("start".into(), Some("schedule Tiny scheduled task notification".into()))]
+    );
+    let closed = map_agy_event(
+        &json!({
+            "event": "result",
+            "result": {
+                "status": "ERROR",
+                "response": "",
+                "error": "interrupted",
+                "usage": {
+                    "input_tokens": 8895,
+                    "output_tokens": 466,
+                    "thinking_tokens": 372,
+                    "cache_read_tokens": 29264
+                }
+            }
+        }),
+        &mut state,
+    );
+    assert!(
+        matches!(
+            &closed[0],
+            BridgeEvent::ToolCall {
+                phase,
+                name: Some(name),
+                error: Some(message),
+                summary: Some(summary),
+                tool_call_id: Some(id),
+                ..
+            } if phase == "error"
+                && name == "schedule"
+                && message == "interrupted"
+                && summary.contains("Tiny scheduled task notification")
+                && id == "agy-step-6"
+        ),
+        "ACTIVE tools must error-close on interrupted result: {closed:?}"
+    );
+    assert!(
+        matches!(&closed[1], BridgeEvent::Step { kind: Some(kind) } if kind == "tool"),
+        "closed tools must still count as a step: {closed:?}"
+    );
+    assert_eq!(
+        state.end,
+        Some(TurnEnd {
+            response: String::new(),
+            error: Some("agy turn ended with status ERROR: interrupted".into()),
+        })
     );
 }
 
@@ -261,4 +398,65 @@ fn startup_rejection_reports_the_agy_result_instead_of_the_broken_pipe() {
     let err = prefer_turn_error(pipe(), Ok(())).expect_err("pipe");
     assert!(err.message.contains("Broken pipe"), "{}", err.message);
     assert!(prefer_turn_error(Ok(()), Ok(())).is_ok());
+}
+
+fn cat_agy_session() -> AgySession {
+    AgySession {
+        stdio: crate::backends::bridge_sdk::turn_timeout_tests::stdio_child_from(
+            crate::backends::bridge_sdk::turn_timeout_tests::cat_child(),
+        ),
+    }
+}
+
+#[tokio::test]
+async fn empty_run_done_clears_prior_last_response() {
+    // Cursor/bridge_sdk finish_run_done always assigns result.unwrap_or_default().
+    // Agy must not leave a prior __MALVIN_DONE__ for router last_response checks.
+    let session = cat_agy_session();
+    *session
+        .last_response
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = "__MALVIN_DONE__\n".into();
+    let mut state = TurnState::default();
+    state.end = Some(TurnEnd {
+        response: String::new(),
+        error: None,
+    });
+    finish_turn(&session, &mut state).expect("empty success");
+    let leftover = session
+        .last_response
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone();
+    assert!(
+        leftover.is_empty(),
+        "missing RunDone.result must not leave prior turn text: {leftover:?}"
+    );
+    let _ = session.shutdown().await;
+}
+
+#[tokio::test]
+async fn error_run_done_without_response_clears_prior_last_response() {
+    let session = cat_agy_session();
+    *session
+        .last_response
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = "__MALVIN_DONE__\n".into();
+    let mut state = TurnState::default();
+    state.end = Some(TurnEnd {
+        response: String::new(),
+        error: Some("agy turn ended with status ERROR: interrupted".into()),
+    });
+    let err = finish_turn(&session, &mut state).expect_err("error status");
+    assert!(err.message.contains("interrupted"), "{err}");
+    let leftover = session
+        .last_response
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone();
+    assert!(
+        leftover.is_empty(),
+        "failed empty RunDone must clear prior turn text: {leftover:?}"
+    );
+    let _ = session.shutdown().await;
 }

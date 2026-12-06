@@ -44,6 +44,8 @@ pub(super) mod agy_cli_auth;
 pub mod agy_cli_discover;
 #[path = "agy_cli/map_event.rs"]
 pub(super) mod agy_cli_map_event;
+#[path = "agy_cli/map_event_usage.rs"]
+pub(super) mod agy_cli_map_event_usage;
 #[path = "agy_cli/models_list.rs"]
 pub mod agy_cli_models_list;
 #[path = "agy_cli/session.rs"]

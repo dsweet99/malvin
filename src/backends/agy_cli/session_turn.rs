@@ -53,16 +53,15 @@ fn handle_line(
     state.end.is_some().then(|| finish_turn(session, state))
 }
 
-fn finish_turn(session: &AgySession, state: &mut TurnState) -> Result<(), AgentError> {
+pub(crate) fn finish_turn(session: &AgySession, state: &mut TurnState) -> Result<(), AgentError> {
     let ev = run_done_event(state);
     if let BridgeEvent::RunDone { result, usage, .. } = &ev {
+        *session
+            .last_response
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) =
+            result.clone().unwrap_or_default();
         if let Some(text) = result {
-            text.clone_into(
-                &mut session
-                    .last_response
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner),
-            );
             crate::backends::bridge_sdk::feed_do_dm_run_result(text);
         }
         if let Some(usage) = usage {
