@@ -94,6 +94,20 @@ fn tool_summary_uses_the_first_known_parameter() {
 }
 
 #[test]
+fn tool_summary_includes_live_path_parameter() {
+    // Live agy stream-json uses PascalCase `Path` for read_file/write_file (not AbsolutePath).
+    // Pi/other backends include path args in tool summaries; agy must too.
+    assert_eq!(
+        tool_summary(Some("read_file"), Some(&json!({"Path": "/tmp/nosuch.txt"}))),
+        "read_file /tmp/nosuch.txt"
+    );
+    assert_eq!(
+        tool_summary(Some("write_file"), Some(&json!({"Path": "/tmp/hello.txt", "Contents": "hi"}))),
+        "write_file /tmp/hello.txt"
+    );
+}
+
+#[test]
 fn spawn_args_and_stdin_message_follow_the_headless_protocol() {
     let model = parse_model_id("agy:gemini-4-hydrogen[effort=high]").expect("model");
     let argv = agy_args(&model);

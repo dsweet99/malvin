@@ -11,8 +11,9 @@ const USAGE_FIELDS: [(&str, &str); 4] = [
     ("cache_read_tokens", "cacheReadTokens"),
     ("thinking_tokens", "reasoningTokens"),
 ];
-const SUMMARY_ARG_KEYS: [&str; 8] = [
+const SUMMARY_ARG_KEYS: [&str; 9] = [
     "CommandLine",
+    "Path",
     "AbsolutePath",
     "TargetFile",
     "SearchPath",
