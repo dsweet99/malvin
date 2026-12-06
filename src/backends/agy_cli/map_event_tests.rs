@@ -86,6 +86,68 @@ fn failed_tool_and_failed_result_report_errors() {
 }
 
 #[test]
+fn live_tool_error_state_emits_tool_error_phase() {
+    // Live agy ends failed tools with state ERROR (not DONE) plus tool_info.error.
+    // Fixtures that only cover DONE+error miss this shape; peers still surface tool errors.
+    let mut state = TurnState::default();
+    let active = json!({
+        "event": "step_update",
+        "step_update": {
+            "step_index": 2,
+            "state": "ACTIVE",
+            "step_type": "tool",
+            "tool_name": "read_file",
+            "tool_info": {
+                "name": "read_file",
+                "parameters": {"Path": "/definitely/does/not/exist_agy_qa_404.txt"}
+            }
+        }
+    });
+    let errored = json!({
+        "event": "step_update",
+        "step_update": {
+            "step_index": 2,
+            "state": "ERROR",
+            "step_type": "tool",
+            "tool_name": "read_file",
+            "duration_seconds": 0.525164,
+            "tool_info": {
+                "name": "read_file",
+                "parameters": {"Path": "/definitely/does/not/exist_agy_qa_404.txt"},
+                "error": {"type": "TOOL_ERROR", "message": "file does not exist"}
+            }
+        }
+    });
+    let start = map_agy_event(&active, &mut state);
+    assert_eq!(
+        tool_phases(&start),
+        [(
+            "start".into(),
+            Some("read_file /definitely/does/not/exist_agy_qa_404.txt".into())
+        )]
+    );
+    let end = map_agy_event(&errored, &mut state);
+    assert!(
+        matches!(
+            &end[0],
+            BridgeEvent::ToolCall {
+                phase,
+                error: Some(message),
+                summary: Some(summary),
+                ..
+            } if phase == "error"
+                && message == "file does not exist"
+                && summary.contains("/definitely/does/not/exist_agy_qa_404.txt")
+        ),
+        "{end:?}"
+    );
+    assert!(
+        matches!(&end[1], BridgeEvent::Step { kind: Some(kind) } if kind == "tool"),
+        "finished ERROR tools must still count as a step: {end:?}"
+    );
+}
+
+#[test]
 fn tool_summary_uses_the_first_known_parameter() {
     let params = json!({"Query": "needle", "SearchPath": "/src\n  tree"});
     assert_eq!(tool_summary(Some("grep_search"), Some(&params)), "grep_search /src tree");
@@ -118,6 +180,37 @@ fn tool_summary_includes_live_search_web_query() {
     assert_eq!(
         tool_summary(Some("search_web"), Some(&json!({"Query": "malvin cli"}))),
         "search_web malvin cli"
+    );
+}
+
+#[test]
+fn tool_summary_includes_live_manage_task_action() {
+    // Live agy manage_task emits PascalCase `Action` (e.g. list/create).
+    // Pi falls back to compact JSON when known keys miss; agy must not drop Action.
+    assert_eq!(
+        tool_summary(Some("manage_task"), Some(&json!({"Action": "list"}))),
+        "manage_task list"
+    );
+    assert_eq!(
+        tool_summary(Some("manage_task"), Some(&json!({"action": "create"}))),
+        "manage_task create"
+    );
+}
+
+#[test]
+fn tool_summary_falls_back_for_non_allowlisted_args() {
+    // Live schedule may emit DurationSeconds (number) without a Prompt.
+    // Allowlist-only matching would yield a bare tool name; peers still show args.
+    assert_eq!(
+        tool_summary(Some("schedule"), Some(&json!({"DurationSeconds": 60}))),
+        "schedule {\"DurationSeconds\":60}"
+    );
+    assert_eq!(
+        tool_summary(
+            Some("schedule"),
+            Some(&json!({"DurationSeconds": 60, "Prompt": "ping later"}))
+        ),
+        "schedule ping later"
     );
 }
 

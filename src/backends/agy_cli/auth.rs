@@ -73,7 +73,7 @@ pub(crate) fn agy_keyring_login_present() -> bool {
 
 #[cfg(target_os = "macos")]
 fn macos_keyring_probe() -> Command {
-    let mut cmd = Command::new("security");
+    let mut cmd = Command::new("/usr/bin/security");
     cmd.args([
         "find-generic-password",
         "-s",
@@ -86,7 +86,7 @@ fn macos_keyring_probe() -> Command {
 
 #[cfg(target_os = "linux")]
 fn linux_keyring_probe() -> Command {
-    let mut cmd = Command::new("secret-tool");
+    let mut cmd = Command::new("/usr/bin/secret-tool");
     cmd.args([
         "lookup",
         "service",
@@ -170,7 +170,9 @@ mod tests {
         {
             let rendered = format!("{:?}", super::macos_keyring_probe());
             assert!(
-                rendered.contains(KEYRING_SERVICE) && rendered.contains(KEYRING_ACCOUNT),
+                rendered.contains("/usr/bin/security")
+                    && rendered.contains(KEYRING_SERVICE)
+                    && rendered.contains(KEYRING_ACCOUNT),
                 "{rendered}"
             );
         }
@@ -178,7 +180,9 @@ mod tests {
         {
             let rendered = format!("{:?}", super::linux_keyring_probe());
             assert!(
-                rendered.contains(KEYRING_SERVICE) && rendered.contains(KEYRING_ACCOUNT),
+                rendered.contains("/usr/bin/secret-tool")
+                    && rendered.contains(KEYRING_SERVICE)
+                    && rendered.contains(KEYRING_ACCOUNT),
                 "{rendered}"
             );
         }
@@ -189,6 +193,52 @@ mod tests {
         let _ = KEYRING_SERVICE;
         let _ = KEYRING_ACCOUNT;
         let _ = agy_keyring_login_present();
+    }
+
+    #[test]
+    fn keyring_probe_ignores_path_shadowed_security_cli() {
+        // Live agy uses native keyring APIs. A PATH-shadowed failing `security` stub must
+        // not make malvin report unauthenticated when /usr/bin/security can see the entry.
+        #[cfg(target_os = "macos")]
+        {
+            let _lock = crate::test_support::test_utils::test_env_lock();
+            let tmp = tempfile::tempdir().expect("tmp");
+            let shadow = tmp.path().join("security");
+            std::fs::write(&shadow, "#!/bin/sh\nexit 44\n").expect("shadow");
+            use std::os::unix::fs::PermissionsExt;
+            let mut perms = std::fs::metadata(&shadow).expect("meta").permissions();
+            perms.set_mode(0o755);
+            std::fs::set_permissions(&shadow, perms).expect("chmod");
+            let mut shadowed = std::ffi::OsString::from(tmp.path().as_os_str());
+            shadowed.push(":");
+            if let Some(rest) = std::env::var_os("PATH") {
+                shadowed.push(rest);
+            }
+            let absolute_sees_login = std::process::Command::new("/usr/bin/security")
+                .args(["find-generic-password", "-s", KEYRING_SERVICE, "-a", KEYRING_ACCOUNT])
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .is_ok_and(|status| status.success());
+            crate::agent_process::with_env(
+                "PATH",
+                Some(shadowed.to_str().expect("utf8 path")),
+                || {
+                    if absolute_sees_login {
+                        assert!(
+                            agy_keyring_login_present(),
+                            "PATH stub must not hide a keyring login /usr/bin/security can see"
+                        );
+                    }
+                    let rendered = format!("{:?}", super::macos_keyring_probe());
+                    assert!(
+                        rendered.contains("/usr/bin/security"),
+                        "probe must not resolve `security` via PATH: {rendered}"
+                    );
+                },
+            );
+        }
     }
 
     #[test]

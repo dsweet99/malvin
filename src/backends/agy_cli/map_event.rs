@@ -11,8 +11,9 @@ const USAGE_FIELDS: [(&str, &str); 4] = [
     ("cache_read_tokens", "cacheReadTokens"),
     ("thinking_tokens", "reasoningTokens"),
 ];
-const SUMMARY_ARG_KEYS: [&str; 9] = [
+const SUMMARY_ARG_KEYS: [&str; 10] = [
     "CommandLine",
+    "Action",
     "Path",
     "AbsolutePath",
     "TargetFile",
@@ -23,6 +24,7 @@ const SUMMARY_ARG_KEYS: [&str; 9] = [
     "Prompt",
 ];
 const STEP_DONE: &str = "DONE";
+const STEP_ERROR: &str = "ERROR";
 const RESULT_SUCCESS: &str = "SUCCESS";
 
 #[derive(Debug, Default)]
@@ -53,22 +55,27 @@ pub(crate) fn map_agy_event(value: &Value, state: &mut TurnState) -> Vec<BridgeE
 }
 
 fn map_step(step: &Value, state: &mut TurnState) -> Vec<BridgeEvent> {
-    let done = step.get("state").and_then(Value::as_str) == Some(STEP_DONE);
-    if done && let Some(usage) = step.get("usage") {
+    let wire_state = step.get("state").and_then(Value::as_str).unwrap_or("");
+    let finished = step_finished(wire_state);
+    if finished && let Some(usage) = step.get("usage") {
         add_usage(state, usage);
     }
     let kind = step.get("step_type").and_then(Value::as_str).unwrap_or("");
     let mut events = match kind {
         "agent_response" => text_event(step, state),
-        "tool" => tool_events(step, done, state),
+        "tool" => tool_events(step, finished, wire_state, state),
         _ => Vec::new(),
     };
-    if done && kind != "user_input" {
+    if finished && kind != "user_input" {
         events.push(BridgeEvent::Step {
             kind: Some(kind.to_string()),
         });
     }
     events
+}
+
+fn step_finished(wire_state: &str) -> bool {
+    matches!(wire_state, STEP_DONE | STEP_ERROR)
 }
 
 fn text_event(step: &Value, state: &mut TurnState) -> Vec<BridgeEvent> {
@@ -118,17 +125,23 @@ impl ToolStep {
     }
 }
 
-fn tool_events(step: &Value, done: bool, state: &mut TurnState) -> Vec<BridgeEvent> {
+fn tool_events(
+    step: &Value,
+    finished: bool,
+    wire_state: &str,
+    state: &mut TurnState,
+) -> Vec<BridgeEvent> {
     let tool = ToolStep::of(step);
     let mut events = Vec::new();
     if state.started_tools.insert(tool.index) {
         events.push(tool.event("start", None));
     }
-    if done {
+    if finished {
         let error = step
             .get("tool_info")
             .and_then(|i| i.get("error"))
-            .map(tool_error_text);
+            .map(tool_error_text)
+            .or_else(|| (wire_state == STEP_ERROR).then(|| "tool failed".to_string()));
         let phase = if error.is_some() { "error" } else { "complete" };
         events.push(tool.event(phase, error));
     }
@@ -145,19 +158,33 @@ fn tool_error_text(error: &Value) -> String {
 pub(crate) fn tool_summary(name: Option<&str>, params: Option<&Value>) -> String {
     let label = name.map(str::trim).filter(|n| !n.is_empty()).unwrap_or("tool");
     let params = params.and_then(Value::as_object);
-    let arg = SUMMARY_ARG_KEYS.iter().find_map(|key| {
-        let value = params?.iter().find_map(|(wire, value)| {
-            wire.eq_ignore_ascii_case(key).then_some(value)
-        })?;
-        value
-            .as_str()
-            .map(|text| text.split_whitespace().collect::<Vec<_>>().join(" "))
-            .filter(|text| !text.is_empty())
-    });
+    let arg = SUMMARY_ARG_KEYS
+        .iter()
+        .find_map(|key| {
+            let value = params?.iter().find_map(|(wire, value)| {
+                wire.eq_ignore_ascii_case(key).then_some(value)
+            })?;
+            summary_arg_text(value)
+        })
+        .or_else(|| params.and_then(fallback_summary_arg));
     arg.map_or_else(
         || label.to_string(),
         |arg| format!("{label} {}", shorten_middle(&arg, TOOL_DISPLAY_MAX_WIDTH)),
     )
+}
+
+fn summary_arg_text(value: &Value) -> Option<String> {
+    value
+        .as_str()
+        .map(|text| text.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|text| !text.is_empty())
+}
+
+fn fallback_summary_arg(params: &serde_json::Map<String, Value>) -> Option<String> {
+    (!params.is_empty())
+        .then(|| serde_json::to_string(&Value::Object(params.clone())).ok())
+        .flatten()
+        .filter(|text| !text.is_empty())
 }
 
 fn add_usage(state: &mut TurnState, usage: &Value) {
