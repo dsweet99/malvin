@@ -59,7 +59,7 @@ impl BackendSpec for AgySpec {
         let (slug, raw) = split_slug(rest)?;
         Ok(ParsedModel {
             backend: ModelBackend::Agy,
-            params: agy_params(&raw)?,
+            params: agy_params(&slug, &raw)?,
             slug,
         })
     }

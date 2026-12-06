@@ -39,7 +39,7 @@ pub(crate) fn parse_models(body: &str) -> Vec<(String, String)> {
     let mut rows: Vec<ModelRow> = Vec::new();
     for (slug, display) in body.lines().filter_map(|line| line.split_once('\t')) {
         let (slug, display) = (slug.trim(), display.trim());
-        let Some((base, level)) = effort_suffix(slug) else {
+        let Some((base, level)) = crate::config::model_param::agy_effort_suffix(slug) else {
             rows.push(ModelRow {
                 slug: slug.to_string(),
                 display: display.to_string(),
@@ -58,13 +58,6 @@ pub(crate) fn parse_models(body: &str) -> Vec<(String, String)> {
         });
     }
     rows.into_iter().map(display_row).collect()
-}
-
-fn effort_suffix(slug: &str) -> Option<(&str, ThinkingLevel)> {
-    let (base, suffix) = slug.rsplit_once('-')?;
-    ThinkingLevel::parse(suffix)
-        .filter(|level| ThinkingLevel::AGY_EFFORT.contains(level))
-        .map(|level| (base, level))
 }
 
 fn base_display(display: &str) -> String {

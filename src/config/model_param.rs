@@ -79,7 +79,14 @@ pub(crate) fn claude_params(
         .collect()
 }
 
-pub(crate) fn agy_params(raw: &[(String, String)]) -> Result<Vec<ModelParam>, String> {
+pub(crate) fn agy_params(slug: &str, raw: &[(String, String)]) -> Result<Vec<ModelParam>, String> {
+    if let Some((base, _)) = agy_effort_suffix(slug)
+        && raw.iter().any(|(id, _)| id == EFFORT)
+    {
+        return Err(format!(
+            "agy model slug `{slug}` already names an effort level; omit `[effort=…]` or use base slug `{base}` with `[effort=…]`"
+        ));
+    }
     raw.iter()
         .map(|(id, value)| match id.as_str() {
             EFFORT => parse_level(EFFORT, &ThinkingLevel::AGY_EFFORT, value).map(ModelParam::Effort),
@@ -88,6 +95,13 @@ pub(crate) fn agy_params(raw: &[(String, String)]) -> Result<Vec<ModelParam>, St
             )),
         })
         .collect()
+}
+
+pub(crate) fn agy_effort_suffix(slug: &str) -> Option<(&str, ThinkingLevel)> {
+    let (base, suffix) = slug.rsplit_once('-')?;
+    ThinkingLevel::parse(suffix)
+        .filter(|level| ThinkingLevel::AGY_EFFORT.contains(level))
+        .map(|level| (base, level))
 }
 
 fn codex_thinking(slug: &str, value: &str) -> Result<ThinkingLevel, String> {

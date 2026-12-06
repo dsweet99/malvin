@@ -87,3 +87,18 @@ fn agy_models_accept_only_cli_effort_levels() {
     assert!(thinking.contains("only support `effort`"), "{thinking}");
     assert!(parse_model_id("agy:").is_err());
 }
+
+#[test]
+fn agy_rejects_effort_bracket_on_effort_suffixed_slug() {
+    // Live `agy` rejects mismatched suffix+effort at spawn time; docs also say the forms
+    // cannot be combined. Parse must fail fast like other invalid model params.
+    let conflict = parse_model_id("agy:gemini-4-hydrogen-low[effort=high]").expect_err("conflict");
+    assert!(
+        conflict.contains("gemini-4-hydrogen-low") && conflict.contains("effort"),
+        "{conflict}"
+    );
+    let redundant = parse_model_id("agy:gemini-4-hydrogen-low[effort=low]").expect_err("redundant");
+    assert!(redundant.contains("effort"), "{redundant}");
+    assert!(parse_model_id("agy:gemini-4-hydrogen-low").is_ok());
+    assert!(parse_model_id("agy:gemini-4-hydrogen[effort=low]").is_ok());
+}
