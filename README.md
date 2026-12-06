@@ -52,11 +52,14 @@ keeps one `agy` process per agent session and approves every tool call
 (`--dangerously-skip-permissions`). Install the CLI with
 `curl -fsSL https://antigravity.google/cli/install.sh | bash`; malvin finds it
 on your `PATH`, in `~/.local/bin`, or at `MALVIN_AGY`. Run `agy` once and sign in
-with Google; malvin uses that login. `AGY_ADC_AUTH=true` (Application Default
-Credentials) and a Gemini API key (`GEMINI_API_KEY` with `"modelProvider":
-"gemini"` in `~/.gemini/antigravity-cli/settings.json`) also work. Model ids are
-the CLI's model names, as in `agy:gemini-4-hydrogen[effort=high]` or
-`agy:claude-opus-5-5`; `effort` is passed to `agy --effort`.
+with Google; malvin detects that OS keyring login (service `gemini`, account
+`antigravity`), the file fallback
+`~/.gemini/antigravity-cli/antigravity-oauth-token` when there is no keyring,
+`AGY_ADC_AUTH=true` (Application Default Credentials), or a Gemini API key
+(`GEMINI_API_KEY` with `"modelProvider": "gemini"` in
+`~/.gemini/antigravity-cli/settings.json`). Model ids are the CLI's model
+names, as in `agy:gemini-4-hydrogen[effort=high]` or `agy:claude-opus-5-5`;
+`effort` is passed to `agy --effort`.
 
 To check your setup, list the models malvin can use:
 
