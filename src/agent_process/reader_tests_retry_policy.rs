@@ -1,8 +1,8 @@
 use crate::agent_process::{
-    AgentRetryOutcome, agent_string_is_cannot_use_model,
-    agent_string_is_model_does_not_support_tools, agent_string_is_openrouter_billing_failure,
-    agent_string_is_upgrade_plan, agent_string_is_usage_limit, plan_text_retry, retries_noun,
-    upgrade_plan_stream_from_buffer,
+    AgentFault, AgentRetryOutcome, agent_string_is_cannot_use_model,
+    agent_string_is_invalid_model, agent_string_is_model_does_not_support_tools,
+    agent_string_is_openrouter_billing_failure, agent_string_is_upgrade_plan,
+    agent_string_is_usage_limit, plan_text_retry, retries_noun, upgrade_plan_stream_from_buffer,
 };
 use crate::workspace::support_paths::DEFAULT_MAX_ACP_RETRIES;
 use std::time::Duration;
@@ -52,8 +52,20 @@ fn upgrade_plan_stream_from_buffer_tracks_split_coalesce() {
 fn cannot_use_model_errors_do_not_retry() {
     let msg = "Error: Cannot use this model with that provider";
     assert!(agent_string_is_cannot_use_model(msg));
-    let err = plan_text_retry(msg, 1, TEST_MAX_ATTEMPTS).expect_err("invalid model must fail fast");
+    let err =
+        plan_text_retry(msg, 1, TEST_MAX_ATTEMPTS).expect_err("cannot-use-model must fail fast");
     assert_eq!(err.message, msg);
+    assert_eq!(err.fault, AgentFault::NonRetryable);
+}
+
+fn invalid_model_selection_errors_do_not_retry() {
+    let msg = "agy turn ended with status ERROR: invalid model selection (--model \"hydrogen\" --effort \"\"): model hydrogen is not recognized as a known model or custom model in settings";
+    assert!(agent_string_is_invalid_model(msg));
+    assert!(!agent_string_is_cannot_use_model(msg));
+    let err = plan_text_retry(msg, 1, 9999).expect_err("invalid model must fail fast");
+    assert_eq!(err.message, msg);
+    assert_eq!(err.fault, AgentFault::NonRetryable);
+    assert!(!agent_string_is_invalid_model("request timed out"));
 }
 
 fn model_does_not_support_tools_errors_do_not_retry() {
@@ -222,6 +234,7 @@ fn kiss_bundled_acp_reader_tests_retry_policy() {
     upgrade_plan_errors_do_not_retry();
     upgrade_plan_stream_from_buffer_tracks_split_coalesce();
     cannot_use_model_errors_do_not_retry();
+    invalid_model_selection_errors_do_not_retry();
     model_does_not_support_tools_errors_do_not_retry();
     usage_limit_substring_is_detected_case_insensitively();
     usage_limit_errors_do_not_retry_even_with_high_max();

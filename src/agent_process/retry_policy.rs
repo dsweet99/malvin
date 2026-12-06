@@ -12,6 +12,10 @@ pub(crate) fn agent_string_is_cannot_use_model(msg: &str) -> bool {
     msg.to_ascii_lowercase().contains("cannot use this model")
 }
 
+pub(crate) fn agent_string_is_invalid_model(msg: &str) -> bool {
+    msg.to_ascii_lowercase().contains("invalid model")
+}
+
 pub(crate) fn agent_string_is_model_does_not_support_tools(msg: &str) -> bool {
     msg.to_ascii_lowercase().contains("does not support tools")
 }
@@ -86,6 +90,7 @@ pub(crate) fn agent_text_is_non_retryable(msg: &str) -> bool {
         || agent_string_is_upgrade_plan(msg)
         || agent_string_is_openrouter_billing_failure(msg)
         || agent_string_is_cannot_use_model(msg)
+        || agent_string_is_invalid_model(msg)
         || agent_string_is_model_does_not_support_tools(msg)
         || agent_string_is_openrouter_missing_content(msg)
         || crate::agent_process::agent_string_is_backend_not_installed(msg)
