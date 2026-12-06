@@ -23,9 +23,25 @@ fn dispatch(state: RouterState, event: RouterEvent) -> Result<Transition, super:
         } => restored(iteration, completion, event),
         RouterState::AwaitingGates(i) => gates(i, event),
         RouterState::Summarizing { outcome } => summary(outcome, event),
-        RouterState::ClosingThenStart(i) => closing_then_start(i, event),
-        RouterState::ClosingThenFinish(outcome) => closing_then_finish(outcome, event),
+        other => dispatch_closing(other, event),
+    }
+}
+
+const fn dispatch_closing(
+    state: RouterState,
+    event: RouterEvent,
+) -> Result<Transition, super::ProtocolError> {
+    match state {
+        RouterState::ClosingThenStart(i) if matches!(event, RouterEvent::SessionClosed) => {
+            next(RouterState::Starting(i), Effect::StartIterationSession)
+        }
+        RouterState::ClosingThenStart(i) => invalid(RouterState::ClosingThenStart(i), event),
+        RouterState::ClosingThenFinish(o) if matches!(event, RouterEvent::SessionClosed) => {
+            finish(o)
+        }
+        RouterState::ClosingThenFinish(o) => invalid(RouterState::ClosingThenFinish(o), event),
         RouterState::Finished(outcome) => invalid(RouterState::Finished(outcome), event),
+        _ => invalid(state, event),
     }
 }
 
@@ -118,26 +134,6 @@ const fn summary(o: RunOutcome, e: RouterEvent) -> Result<Transition, super::Pro
         close_then_finish(o)
     } else {
         invalid(RouterState::Summarizing { outcome: o }, e)
-    }
-}
-const fn closing_then_start(
-    i: super::Iteration,
-    e: RouterEvent,
-) -> Result<Transition, super::ProtocolError> {
-    if matches!(e, RouterEvent::SessionClosed) {
-        next(RouterState::Starting(i), Effect::StartIterationSession)
-    } else {
-        invalid(RouterState::ClosingThenStart(i), e)
-    }
-}
-const fn closing_then_finish(
-    o: RunOutcome,
-    e: RouterEvent,
-) -> Result<Transition, super::ProtocolError> {
-    if matches!(e, RouterEvent::SessionClosed) {
-        finish(o)
-    } else {
-        invalid(RouterState::ClosingThenFinish(o), e)
     }
 }
 #[expect(

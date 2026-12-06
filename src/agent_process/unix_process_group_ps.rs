@@ -172,10 +172,7 @@ pub(crate) fn pid_alive(pid: u32) -> bool {
 
 #[cfg(unix)]
 fn is_zombie(pid: u32) -> bool {
-    std::fs::read_to_string(format!("/proc/{pid}/stat")).is_ok_and(|stat| {
-        stat.rsplit_once(") ")
-            .is_some_and(|(_, fields)| fields.starts_with('Z'))
-    })
+    crate::agent_process::child_health::sample_child_health(pid).zombie
 }
 
 #[cfg(unix)]

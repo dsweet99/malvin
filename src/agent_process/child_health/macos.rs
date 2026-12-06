@@ -8,6 +8,7 @@ use std::time::Instant;
 const P_STATUS_ZOMB: u32 = 5;
 
 #[must_use]
+#[allow(unsafe_code)]
 pub(super) fn sample_child_health_macos(pid: u32) -> ChildHealth {
     let Ok(pid_i) = i32::try_from(pid) else {
         return ChildHealth::cannot_sample();
@@ -16,9 +17,26 @@ pub(super) fn sample_child_health_macos(pid: u32) -> ChildHealth {
         return child_health_from_sampled_task(&info);
     }
     if errno().0 == ESRCH {
+        if unsafe { libc::kill(pid_i, 0) } == 0 {
+            return zombie_without_task_info();
+        }
         return ChildHealth::process_absent();
     }
     ChildHealth::cannot_sample()
+}
+
+#[must_use]
+fn zombie_without_task_info() -> ChildHealth {
+    ChildHealth {
+        exists: true,
+        zombie: true,
+        state_hint: Some('Z'),
+        counters_trusted: false,
+        cpu_time_total: 0,
+        thread_count: None,
+        voluntary_ctxt: None,
+        sample_time: Instant::now(),
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -187,5 +205,6 @@ mod kiss_cov_gate_refs {
     fn kiss_cov_unit_names() {
         let _ = child_health_from_sampled_task;
         let _ = status_char_hint;
+        let _ = zombie_without_task_info;
     }
 }

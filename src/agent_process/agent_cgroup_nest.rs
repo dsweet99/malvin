@@ -59,7 +59,7 @@ pub fn group_owner_pid(name: &str) -> Option<u32> {
 }
 
 fn pid_alive(pid: u32) -> bool {
-    Path::new(&format!("/proc/{pid}")).exists()
+    crate::agent_process::pid_alive(pid)
 }
 
 #[must_use]

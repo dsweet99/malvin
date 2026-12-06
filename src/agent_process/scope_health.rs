@@ -67,10 +67,18 @@ pub(crate) fn proc_stat_state(stat: &str) -> Option<char> {
 
 #[must_use]
 pub(crate) fn pid_has_exited(pid: u32) -> bool {
-    std::fs::read_to_string(format!("/proc/{pid}/stat"))
-        .ok()
-        .and_then(|stat| proc_stat_state(&stat))
-        .is_none_or(|state| matches!(state, 'Z' | 'X' | 'x'))
+    if i32::try_from(pid).is_err() {
+        return true;
+    }
+    if let Ok(stat) = std::fs::read_to_string(format!("/proc/{pid}/stat")) {
+        return proc_stat_state(&stat).is_none_or(|state| matches!(state, 'Z' | 'X' | 'x'));
+    }
+    let health = crate::agent_process::child_health::sample_child_health(pid);
+    !health.exists
+        || health.zombie
+        || health
+            .state_hint
+            .is_some_and(|state| matches!(state, 'Z' | 'X' | 'x'))
 }
 
 #[cfg(test)]

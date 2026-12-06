@@ -15,9 +15,11 @@ fn macos_host_pids_sandbox_bytes_positive() {
 #[tokio::test]
 async fn macos_agent_launch_uses_isolated_process_group_without_cgroups() {
     use malvin::agent_process::agent_scope::{agent_cgroups_enabled, malvin_agent_tokio_command};
+    use malvin::agent_process::malvin_sandbox::take_sandbox_spawn_ticket;
 
     assert!(!agent_cgroups_enabled());
-    let mut cmd = malvin_agent_tokio_command("sh");
+    let mut ticket = take_sandbox_spawn_ticket().expect("sandbox ticket");
+    let mut cmd = malvin_agent_tokio_command("sh", &mut ticket);
     assert_eq!(cmd.as_std().get_program(), "sh");
     cmd.args(["-c", "ps -o pgid= -p $$"])
         .stdout(std::process::Stdio::piped());

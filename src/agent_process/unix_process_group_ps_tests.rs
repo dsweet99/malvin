@@ -196,10 +196,7 @@ fn pid_alive_reports_self_alive_and_reaped_child_dead() {
         .expect("spawn child left unreaped");
     let zombie_pid = zombie.id();
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
-    while !std::fs::read_to_string(format!("/proc/{zombie_pid}/stat")).is_ok_and(|stat| {
-        stat.rsplit_once(") ")
-            .is_some_and(|(_, rest)| rest.starts_with('Z'))
-    }) {
+    while !crate::agent_process::child_health::sample_child_health(zombie_pid).zombie {
         assert!(
             std::time::Instant::now() < deadline,
             "child never became a zombie"
