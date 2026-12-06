@@ -146,9 +146,11 @@ pub(crate) fn tool_summary(name: Option<&str>, params: Option<&Value>) -> String
     let label = name.map(str::trim).filter(|n| !n.is_empty()).unwrap_or("tool");
     let params = params.and_then(Value::as_object);
     let arg = SUMMARY_ARG_KEYS.iter().find_map(|key| {
-        params?
-            .get(*key)
-            .and_then(Value::as_str)
+        let value = params?.iter().find_map(|(wire, value)| {
+            wire.eq_ignore_ascii_case(key).then_some(value)
+        })?;
+        value
+            .as_str()
             .map(|text| text.split_whitespace().collect::<Vec<_>>().join(" "))
             .filter(|text| !text.is_empty())
     });

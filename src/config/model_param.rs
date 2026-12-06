@@ -1,3 +1,6 @@
+use crate::config::agy_model_caps::{
+    agy_effort_suffix, cached_agy_model_caps, find_agy_model,
+};
 use crate::config::claude_model_caps::{cached_claude_model_caps, find_claude_model};
 use crate::config::codex_model_caps::{cached_codex_model_caps, find_codex_model};
 use crate::config::model_id_types::ModelParam;
@@ -80,16 +83,20 @@ pub(crate) fn claude_params(
 }
 
 pub(crate) fn agy_params(slug: &str, raw: &[(String, String)]) -> Result<Vec<ModelParam>, String> {
-    if let Some((base, _)) = agy_effort_suffix(slug)
-        && raw.iter().any(|(id, _)| id == EFFORT)
-    {
-        return Err(format!(
-            "agy model slug `{slug}` already names an effort level; omit `[effort=…]` or use base slug `{base}` with `[effort=…]`"
-        ));
+    if let Some((base, level)) = agy_effort_suffix(slug) {
+        if raw.iter().any(|(id, _)| id == EFFORT) {
+            return Err(format!(
+                "agy model slug `{slug}` already names an effort level; omit `[effort=…]` or use base slug `{base}` with `[effort=…]`"
+            ));
+        }
+        let caps = cached_agy_model_caps();
+        if let Some(model) = find_agy_model(&caps, base) {
+            model.check_effort(level)?;
+        }
     }
     raw.iter()
         .map(|(id, value)| match id.as_str() {
-            EFFORT => parse_level(EFFORT, &ThinkingLevel::AGY_EFFORT, value).map(ModelParam::Effort),
+            EFFORT => agy_effort(slug, value).map(ModelParam::Effort),
             other => Err(format!(
                 "agy model bracket overrides only support `effort` (got `{other}`)"
             )),
@@ -97,11 +104,12 @@ pub(crate) fn agy_params(slug: &str, raw: &[(String, String)]) -> Result<Vec<Mod
         .collect()
 }
 
-pub(crate) fn agy_effort_suffix(slug: &str) -> Option<(&str, ThinkingLevel)> {
-    let (base, suffix) = slug.rsplit_once('-')?;
-    ThinkingLevel::parse(suffix)
-        .filter(|level| ThinkingLevel::AGY_EFFORT.contains(level))
-        .map(|level| (base, level))
+fn agy_effort(slug: &str, value: &str) -> Result<ThinkingLevel, String> {
+    let level = parse_level(EFFORT, &ThinkingLevel::AGY_EFFORT, value)?;
+    let caps = cached_agy_model_caps();
+    find_agy_model(&caps, slug).map_or(Ok(level), |model| {
+        model.check_effort(level).map(|()| level)
+    })
 }
 
 fn codex_thinking(slug: &str, value: &str) -> Result<ThinkingLevel, String> {

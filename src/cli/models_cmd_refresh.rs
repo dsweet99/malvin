@@ -46,6 +46,7 @@ pub fn perform_models_refresh() {
     let _ = malvin::backends::pi_backend::refresh_npm_pi_models();
     let _ = malvin::backends::claude_sdk::models_list::refresh_claude_models();
     let _ = malvin::backends::codex_sdk::refresh_codex_models();
+    let _ = malvin::backends::agy_cli::models_list::refresh_agy_models();
     let _ = save_last_refresh_secs(now);
 }
 

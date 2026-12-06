@@ -1,3 +1,4 @@
+pub(crate) mod agy_model_caps;
 pub(crate) mod claude_model_caps;
 pub(crate) mod codex_model_caps;
 pub mod experimental_config;

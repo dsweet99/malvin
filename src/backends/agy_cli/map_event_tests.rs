@@ -108,6 +108,20 @@ fn tool_summary_includes_live_path_parameter() {
 }
 
 #[test]
+fn tool_summary_includes_live_search_web_query() {
+    // Live agy search_web emits lowercase `query` (not PascalCase `Query`).
+    // Pi search summaries include query/pattern; agy must too.
+    assert_eq!(
+        tool_summary(Some("search_web"), Some(&json!({"query": "malvin cli"}))),
+        "search_web malvin cli"
+    );
+    assert_eq!(
+        tool_summary(Some("search_web"), Some(&json!({"Query": "malvin cli"}))),
+        "search_web malvin cli"
+    );
+}
+
+#[test]
 fn spawn_args_and_stdin_message_follow_the_headless_protocol() {
     let model = parse_model_id("agy:gemini-4-hydrogen[effort=high]").expect("model");
     let argv = agy_args(&model);
@@ -132,8 +146,12 @@ fn model_listing_groups_effort_variants() {
                 gemini-4-hydrogen-low\tGemini 4 Hydrogen (Low)\n\
                 gemini-pro-orchestrator\tOrchestrator (Carbon)\n\
                 not a row\n";
+    let rows: Vec<_> = crate::config::agy_model_caps::parse_agy_model_caps(body)
+        .iter()
+        .map(crate::config::agy_model_caps::AgyModelCaps::display_row)
+        .collect();
     assert_eq!(
-        super::models_list::parse_models(body),
+        rows,
         [
             ("gemini-4-hydrogen".to_string(), "Gemini 4 Hydrogen effort=low|high".to_string()),
             ("gemini-pro-orchestrator".to_string(), "Orchestrator (Carbon)".to_string()),
