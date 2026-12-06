@@ -24,7 +24,7 @@ one backend. The default model is `cursor:auto`.
 | claude  | Node.js ≥ 22.13 with npm                    | `ANTHROPIC_API_KEY`, or run `claude login` |
 | codex   | the `codex` CLI                             | `codex login`, or `OPENAI_API_KEY`         |
 | pi      | Node.js ≥ 22.19 with npm, plus the Pi agent | the key for your Pi provider               |
-| agy     | Python ≥ 3.10 with `venv` and `pip`         | `GEMINI_API_KEY`, or Vertex AI             |
+| agy     | the `agy` CLI (Google Antigravity)          | run `agy` once and sign in with Google     |
 
 **cursor.** The first time a `cursor:` model runs, malvin installs the Cursor
 SDK under `~/.malvinconf/sdk-bridges/`. You do not need the `cursor-agent` CLI.
@@ -46,16 +46,17 @@ npm install --prefix ~/.malvinconf/sdk-bridges @earendil-works/pi-coding-agent
 Pi model ids name a provider and a model, as in `pi:openrouter/<model>`. Set the
 provider's key (here, `OPENROUTER_API_KEY`) or log in with Pi itself.
 
-**agy.** The `agy:` backend runs Google Antigravity agents through the
-Antigravity SDK (`google-antigravity`). The first time an `agy:` model runs,
-malvin creates a Python virtual environment under
-`~/.malvinconf/sdk-bridges/agy-sdk-bridge/` and installs the SDK there with
-`pip`. To use a Python that already has the SDK, set `MALVIN_AGY_PYTHON` to it.
-The SDK calls the Gemini API, so it needs `GEMINI_API_KEY` (or
-`GOOGLE_API_KEY`), or Vertex AI (`GOOGLE_GENAI_USE_VERTEXAI=true` plus
-`GOOGLE_CLOUD_PROJECT` and `GOOGLE_CLOUD_LOCATION`). Signing in to the `agy` CLI
-does not authenticate the SDK. Model ids are Gemini API names, as in
-`agy:gemini-4-hydrogen[thinking=high]`.
+**agy.** The `agy:` backend runs the Google Antigravity CLI, `agy`, in headless
+mode (`agy --input-format stream-json --output-format stream-json`). malvin
+keeps one `agy` process per agent session and approves every tool call
+(`--dangerously-skip-permissions`). Install the CLI with
+`curl -fsSL https://antigravity.google/cli/install.sh | bash`; malvin finds it
+on your `PATH`, in `~/.local/bin`, or at `MALVIN_AGY`. Run `agy` once and sign in
+with Google; malvin uses that login. `AGY_ADC_AUTH=true` (Application Default
+Credentials) and a Gemini API key (`GEMINI_API_KEY` with `"modelProvider":
+"gemini"` in `~/.gemini/antigravity-cli/settings.json`) also work. Model ids are
+the CLI's model names, as in `agy:gemini-4-hydrogen[effort=high]` or
+`agy:claude-opus-5-5`; `effort` is passed to `agy --effort`.
 
 To check your setup, list the models malvin can use:
 

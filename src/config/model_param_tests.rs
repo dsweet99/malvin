@@ -73,16 +73,17 @@ fn params_are_typed_once_at_parse_time() {
 }
 
 #[test]
-fn agy_models_accept_only_gemini_thinking_levels() {
-    let model = parse_model_id("agy:gemini-4-hydrogen[thinking=xhigh]").expect("agy");
+fn agy_models_accept_only_cli_effort_levels() {
+    let model = parse_model_id("agy:gemini-4-hydrogen[effort=xhigh]").expect("agy");
     assert_eq!(model.backend, crate::config::model_id::ModelBackend::Agy);
     assert_eq!(model.slug, "gemini-4-hydrogen");
-    assert_eq!(model.thinking_level(), Some(ThinkingLevel::Xhigh));
-    assert_eq!(model.canonical(), "agy:gemini-4-hydrogen[thinking=xhigh]");
+    assert_eq!(model.params, [ModelParam::Effort(ThinkingLevel::Xhigh)]);
+    assert_eq!(model.canonical(), "agy:gemini-4-hydrogen[effort=xhigh]");
     assert_eq!(parse_model_id("agy:gemini-4-neon").expect("bare").params, []);
-    let max = parse_model_id("agy:gemini-4-neon[thinking=max]").expect_err("max");
-    assert!(max.contains("minimal|low|medium|high|xhigh"), "{max}");
-    let effort = parse_model_id("agy:gemini-4-neon[effort=high]").expect_err("effort");
-    assert!(effort.contains("only support `thinking`"), "{effort}");
+    assert!(parse_model_id("agy:claude-opus-5-5[effort=max]").is_ok());
+    let minimal = parse_model_id("agy:gemini-4-neon[effort=minimal]").expect_err("minimal");
+    assert!(minimal.contains("low|medium|high|xhigh|max"), "{minimal}");
+    let thinking = parse_model_id("agy:gemini-4-neon[thinking=high]").expect_err("thinking");
+    assert!(thinking.contains("only support `effort`"), "{thinking}");
     assert!(parse_model_id("agy:").is_err());
 }

@@ -1,0 +1,189 @@
+use std::collections::HashSet;
+
+use serde_json::Value;
+
+use crate::backends::cursor_sdk::protocol::BridgeEvent;
+use crate::tool_summary::{TOOL_DISPLAY_MAX_WIDTH, shorten_middle};
+
+const USAGE_FIELDS: [(&str, &str); 4] = [
+    ("input_tokens", "inputTokens"),
+    ("output_tokens", "outputTokens"),
+    ("cache_read_tokens", "cacheReadTokens"),
+    ("thinking_tokens", "reasoningTokens"),
+];
+const SUMMARY_ARG_KEYS: [&str; 8] = [
+    "CommandLine",
+    "AbsolutePath",
+    "TargetFile",
+    "SearchPath",
+    "DirectoryPath",
+    "Query",
+    "Url",
+    "Prompt",
+];
+const STEP_DONE: &str = "DONE";
+const RESULT_SUCCESS: &str = "SUCCESS";
+
+#[derive(Debug, Default)]
+pub(crate) struct TurnState {
+    pub(crate) response_text: String,
+    pub(crate) usage: Option<Value>,
+    started_tools: HashSet<u64>,
+    pub(crate) end: Option<TurnEnd>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct TurnEnd {
+    pub(crate) response: String,
+    pub(crate) error: Option<String>,
+}
+
+pub(crate) fn map_agy_event(value: &Value, state: &mut TurnState) -> Vec<BridgeEvent> {
+    match value.get("event").and_then(Value::as_str) {
+        Some("step_update") => value
+            .get("step_update")
+            .map_or_else(Vec::new, |step| map_step(step, state)),
+        Some("result") => {
+            state.end = value.get("result").map(|result| turn_end(result, state));
+            Vec::new()
+        }
+        _ => Vec::new(),
+    }
+}
+
+fn map_step(step: &Value, state: &mut TurnState) -> Vec<BridgeEvent> {
+    let done = step.get("state").and_then(Value::as_str) == Some(STEP_DONE);
+    if done && let Some(usage) = step.get("usage") {
+        add_usage(state, usage);
+    }
+    let kind = step.get("step_type").and_then(Value::as_str).unwrap_or("");
+    let mut events = match kind {
+        "agent_response" => text_event(step, state),
+        "tool" => tool_events(step, done, state),
+        _ => Vec::new(),
+    };
+    if done && kind != "user_input" {
+        events.push(BridgeEvent::Step {
+            kind: Some(kind.to_string()),
+        });
+    }
+    events
+}
+
+fn text_event(step: &Value, state: &mut TurnState) -> Vec<BridgeEvent> {
+    let Some(text) = step
+        .get("text_delta")
+        .and_then(Value::as_str)
+        .filter(|text| !text.is_empty())
+    else {
+        return Vec::new();
+    };
+    state.response_text.push_str(text);
+    vec![BridgeEvent::Assistant {
+        text: text.to_string(),
+    }]
+}
+
+struct ToolStep {
+    index: u64,
+    name: Option<String>,
+    summary: String,
+}
+
+impl ToolStep {
+    fn of(step: &Value) -> Self {
+        let info = step.get("tool_info");
+        let name = step
+            .get("tool_name")
+            .or_else(|| info.and_then(|i| i.get("name")))
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        let summary = tool_summary(name.as_deref(), info.and_then(|i| i.get("parameters")));
+        Self {
+            index: step.get("step_index").and_then(Value::as_u64).unwrap_or(0),
+            name,
+            summary,
+        }
+    }
+
+    fn event(&self, phase: &str, error: Option<String>) -> BridgeEvent {
+        BridgeEvent::ToolCall {
+            phase: phase.into(),
+            name: self.name.clone(),
+            summary: Some(self.summary.clone()),
+            tool_call_id: Some(format!("agy-step-{}", self.index)),
+            error,
+        }
+    }
+}
+
+fn tool_events(step: &Value, done: bool, state: &mut TurnState) -> Vec<BridgeEvent> {
+    let tool = ToolStep::of(step);
+    let mut events = Vec::new();
+    if state.started_tools.insert(tool.index) {
+        events.push(tool.event("start", None));
+    }
+    if done {
+        let error = step
+            .get("tool_info")
+            .and_then(|i| i.get("error"))
+            .map(tool_error_text);
+        let phase = if error.is_some() { "error" } else { "complete" };
+        events.push(tool.event(phase, error));
+    }
+    events
+}
+
+fn tool_error_text(error: &Value) -> String {
+    error
+        .get("message")
+        .and_then(Value::as_str)
+        .map_or_else(|| error.to_string(), str::to_string)
+}
+
+pub(crate) fn tool_summary(name: Option<&str>, params: Option<&Value>) -> String {
+    let label = name.map(str::trim).filter(|n| !n.is_empty()).unwrap_or("tool");
+    let params = params.and_then(Value::as_object);
+    let arg = SUMMARY_ARG_KEYS.iter().find_map(|key| {
+        params?
+            .get(*key)
+            .and_then(Value::as_str)
+            .map(|text| text.split_whitespace().collect::<Vec<_>>().join(" "))
+            .filter(|text| !text.is_empty())
+    });
+    arg.map_or_else(
+        || label.to_string(),
+        |arg| format!("{label} {}", shorten_middle(&arg, TOOL_DISPLAY_MAX_WIDTH)),
+    )
+}
+
+fn add_usage(state: &mut TurnState, usage: &Value) {
+    let total = state.usage.get_or_insert_with(|| Value::Object(serde_json::Map::new()));
+    let Some(total) = total.as_object_mut() else {
+        return;
+    };
+    for (wire, key) in USAGE_FIELDS {
+        if let Some(add) = usage.get(wire).and_then(Value::as_u64) {
+            let sum = total.get(key).and_then(Value::as_u64).unwrap_or(0) + add;
+            total.insert(key.to_string(), Value::from(sum));
+        }
+    }
+}
+
+fn turn_end(result: &Value, state: &TurnState) -> TurnEnd {
+    let status = result.get("status").and_then(Value::as_str).unwrap_or("");
+    let response = result
+        .get("response")
+        .and_then(Value::as_str)
+        .filter(|text| !text.is_empty())
+        .map_or_else(|| state.response_text.clone(), str::to_string);
+    let error = (status != RESULT_SUCCESS).then(|| {
+        let detail = result
+            .get("error")
+            .and_then(Value::as_str)
+            .filter(|text| !text.is_empty())
+            .unwrap_or("no error message");
+        format!("agy turn ended with status {status}: {detail}")
+    });
+    TurnEnd { response, error }
+}

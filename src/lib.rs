@@ -109,7 +109,6 @@ pub mod modal_run;
 pub mod model_blacklist;
 pub mod model_fallback;
 mod npm_bridge_install;
-mod venv_bridge_install;
 pub mod pricing;
 #[cfg(test)]
 pub(crate) mod sdk_bridge_build;

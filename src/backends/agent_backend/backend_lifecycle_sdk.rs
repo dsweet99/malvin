@@ -40,7 +40,7 @@ impl BackendLifecycle for ClaudeLifecycle {
 
 impl BackendLifecycle for AgyLifecycle {
     fn supports_thinking_wire(&self) -> bool {
-        true
+        false
     }
     fn supports_service_wire(&self) -> bool {
         false
@@ -51,7 +51,7 @@ impl BackendLifecycle for AgyLifecycle {
 
     fn ensure_authenticated(&self, model: &ParsedModel) -> Result<(), AuthError> {
         debug_assert_eq!(model.backend, ModelBackend::Agy);
-        crate::backends::agy_sdk::ensure_agy_authenticated()
+        crate::backends::agy_cli::ensure_agy_authenticated()
     }
 
     fn spawn_session<'a>(
@@ -61,7 +61,7 @@ impl BackendLifecycle for AgyLifecycle {
         _service: Option<&'a str>,
     ) -> SpawnFuture<'a> {
         Box::pin(async move {
-            crate::backends::agy_sdk::spawn_bridge(args)
+            crate::backends::agy_cli::spawn_session(args)
                 .await
                 .map(SdkSession::new)
         })

@@ -61,7 +61,7 @@ impl ModelCatalog for AgyCatalog {
     }
 
     fn list_display_models(&self) -> ModelListing {
-        match malvin::backends::agy_sdk::models_list::list_agy_display_models() {
+        match malvin::backends::agy_cli::models_list::list_agy_display_models() {
             Ok(models) => ModelListing::rows(prefixed_rows(self.prefix(), models)),
             Err(e) => ModelListing::unavailable(e),
         }

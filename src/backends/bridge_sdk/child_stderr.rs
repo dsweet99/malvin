@@ -3,10 +3,6 @@ use tokio::process::{Child, ChildStderr, ChildStdin, ChildStdout};
 
 use crate::agent_process::AgentError;
 
-pub(crate) fn start_warning_forward(stderr: ChildStderr) {
-    start_warning_forward_filtered(stderr, |_| false);
-}
-
 pub(crate) fn start_warning_forward_filtered(
     stderr: ChildStderr,
     drop_line: impl Fn(&str) -> bool + Send + 'static,
@@ -20,6 +16,14 @@ pub(crate) fn take_stdio_forward_stderr(
     child: &mut Child,
     label: &str,
 ) -> Result<(ChildStdin, ChildStdout), AgentError> {
+    take_stdio_forward_stderr_filtered(child, label, |_| false)
+}
+
+pub(crate) fn take_stdio_forward_stderr_filtered(
+    child: &mut Child,
+    label: &str,
+    drop_line: impl Fn(&str) -> bool + Send + 'static,
+) -> Result<(ChildStdin, ChildStdout), AgentError> {
     let stdin = child
         .stdin
         .take()
@@ -32,7 +36,7 @@ pub(crate) fn take_stdio_forward_stderr(
         .stderr
         .take()
         .ok_or_else(|| AgentError(format!("{label} stderr missing")))?;
-    start_warning_forward(stderr);
+    start_warning_forward_filtered(stderr, drop_line);
     Ok((stdin, stdout))
 }
 

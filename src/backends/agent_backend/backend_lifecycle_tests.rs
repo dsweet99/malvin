@@ -22,7 +22,7 @@ fn lifecycle_capability_matrix() {
     assert!(!codex.forgets_resume_id_on_busy_teardown());
 
     let agy = backend_lifecycle(ModelBackend::Agy);
-    assert!(agy.supports_thinking_wire());
+    assert!(!agy.supports_thinking_wire());
     assert!(!agy.supports_service_wire());
     assert!(!agy.tracks_resume_agent_id());
 }

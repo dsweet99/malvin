@@ -30,7 +30,10 @@ pub(crate) fn fnv1a64(data: &[u8]) -> u64 {
 impl NpmBridgePackage {
     #[must_use]
     pub fn default_install_dir(&self) -> PathBuf {
-        sdk_bridge_dir(self.dir_name)
+        crate::workspace::user_home::user_home_dir()
+            .join(crate::MALVIN_USER_HOME_DIR)
+            .join("sdk-bridges")
+            .join(self.dir_name)
     }
 
     pub fn install_into(&self, dest: &Path) -> Result<PathBuf, String> {
@@ -79,14 +82,6 @@ impl NpmBridgePackage {
     }
 }
 
-#[must_use]
-pub(crate) fn sdk_bridge_dir(dir_name: &str) -> PathBuf {
-    crate::workspace::user_home::user_home_dir()
-        .join(crate::MALVIN_USER_HOME_DIR)
-        .join("sdk-bridges")
-        .join(dir_name)
-}
-
 pub fn ensure_installed_cached(
     package: &NpmBridgePackage,
     cache: &OnceLock<Result<PathBuf, String>>,
@@ -96,7 +91,7 @@ pub fn ensure_installed_cached(
         .clone()
 }
 
-pub(crate) fn lock_install_dir(dest: &Path) -> Result<fs::File, String> {
+fn lock_install_dir(dest: &Path) -> Result<fs::File, String> {
     let path = dest.join(INSTALL_LOCK);
     let file = fs::OpenOptions::new()
         .create(true)
@@ -109,7 +104,7 @@ pub(crate) fn lock_install_dir(dest: &Path) -> Result<fs::File, String> {
     Ok(file)
 }
 
-pub(crate) fn write_payload(payload: PayloadFiles, dest: &Path) -> Result<(), String> {
+fn write_payload(payload: PayloadFiles, dest: &Path) -> Result<(), String> {
     for (rel, bytes) in payload {
         let path = dest.join(rel);
         if fs::read(&path).is_ok_and(|on_disk| on_disk == *bytes) {

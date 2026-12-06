@@ -82,9 +82,9 @@ pub(crate) fn claude_params(
 pub(crate) fn agy_params(raw: &[(String, String)]) -> Result<Vec<ModelParam>, String> {
     raw.iter()
         .map(|(id, value)| match id.as_str() {
-            THINKING => parse_level(THINKING, &ThinkingLevel::AGY, value).map(ModelParam::Thinking),
+            EFFORT => parse_level(EFFORT, &ThinkingLevel::AGY_EFFORT, value).map(ModelParam::Effort),
             other => Err(format!(
-                "agy model bracket overrides only support `thinking` (got `{other}`)"
+                "agy model bracket overrides only support `effort` (got `{other}`)"
             )),
         })
         .collect()

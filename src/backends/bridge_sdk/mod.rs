@@ -43,7 +43,9 @@ pub(crate) use drain_idle::{
 pub(crate) use drain_idle::{DrainIdleWaitOpts, await_next_with_idle_using};
 
 pub(crate) use child_process_session::{ChildProcessSession, TurnWait, await_turn_event};
-pub(crate) use child_stderr::{start_warning_forward_filtered, take_stdio_forward_stderr};
+pub(crate) use child_stderr::{
+    start_warning_forward_filtered, take_stdio_forward_stderr, take_stdio_forward_stderr_filtered,
+};
 pub(crate) use create_spawn::spawn_create_bridge;
 pub(crate) use json_line_session::JsonLineSession;
 #[cfg(test)]

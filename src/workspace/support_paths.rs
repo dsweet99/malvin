@@ -6,7 +6,7 @@ use std::sync::OnceLock;
 static COMMAND_LINE: OnceLock<String> = OnceLock::new();
 
 #[cfg(unix)]
-fn is_executable_file(candidate: &Path) -> bool {
+pub(crate) fn is_executable_file(candidate: &Path) -> bool {
     use std::os::unix::fs::PermissionsExt;
 
     candidate.is_file()
@@ -15,7 +15,7 @@ fn is_executable_file(candidate: &Path) -> bool {
 }
 
 #[cfg(not(unix))]
-fn is_executable_file(candidate: &Path) -> bool {
+pub(crate) fn is_executable_file(candidate: &Path) -> bool {
     candidate.is_file()
 }
 
