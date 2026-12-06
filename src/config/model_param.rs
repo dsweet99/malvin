@@ -79,6 +79,17 @@ pub(crate) fn claude_params(
         .collect()
 }
 
+pub(crate) fn agy_params(raw: &[(String, String)]) -> Result<Vec<ModelParam>, String> {
+    raw.iter()
+        .map(|(id, value)| match id.as_str() {
+            THINKING => parse_level(THINKING, &ThinkingLevel::AGY, value).map(ModelParam::Thinking),
+            other => Err(format!(
+                "agy model bracket overrides only support `thinking` (got `{other}`)"
+            )),
+        })
+        .collect()
+}
+
 fn codex_thinking(slug: &str, value: &str) -> Result<ThinkingLevel, String> {
     let level = parse_level(THINKING, &ThinkingLevel::ALL, value)?;
     let caps = cached_codex_model_caps();

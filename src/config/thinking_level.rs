@@ -44,6 +44,9 @@ impl ThinkingLevel {
     pub(crate) const CLAUDE_EFFORT: [Self; 5] =
         [Self::Low, Self::Medium, Self::High, Self::Xhigh, Self::Max];
 
+    pub(crate) const AGY: [Self; 5] =
+        [Self::Minimal, Self::Low, Self::Medium, Self::High, Self::Xhigh];
+
     #[must_use]
     pub(crate) const fn name(self) -> &'static str {
         match self {

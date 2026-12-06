@@ -151,3 +151,17 @@ fn model_lists_prepare_each_backend_once_and_copy_all_login_files() {
     assert!(login_files_for(models, tmp.path()).unwrap().contains(&auth));
     assert!(setups_for("cursor:auto,").is_err());
 }
+
+#[test]
+fn agy_models_are_refused_on_modal_with_a_clear_message() {
+    let home = tempfile::tempdir().expect("tempdir");
+    let setup = setup_for("agy:gemini-4-hydrogen").expect("setup");
+    let model = crate::config::model_id::parse_model_id("agy:gemini-4-hydrogen").expect("model");
+    let err = setup
+        .credential_preflight(&model, home.path())
+        .expect_err("agy is local-only");
+    assert!(err.contains("does not support agy:"), "{err}");
+    assert!(setup.image_layer(home.path()).is_none());
+    assert!(setup.sandbox_env().is_empty());
+    assert!(setup.login_files(home.path()).is_empty());
+}

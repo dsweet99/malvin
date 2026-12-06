@@ -1,8 +1,8 @@
 #[path = "model_id_params.rs"]
 mod model_id_params;
 pub use model_id_params::{RawParam, format_bracket_params, split_bracket_params};
-#[path = "model_id_claude_spec.rs"]
-mod model_id_claude_spec;
+#[path = "model_id_bridge_specs.rs"]
+mod model_id_bridge_specs;
 #[path = "model_id_legacy.rs"]
 mod model_id_legacy;
 #[path = "model_id_spec.rs"]
@@ -10,13 +10,13 @@ mod model_id_spec;
 pub use model_id_spec::BackendSpec;
 
 pub use super::model_id_types::{
-    CLAUDE_PREFIX, CODEX_PREFIX, CURSOR_PREFIX, LOCAL_PREFIX, MINI_PREFIX, ModelBackend,
+    AGY_PREFIX, CLAUDE_PREFIX, CODEX_PREFIX, CURSOR_PREFIX, LOCAL_PREFIX, MINI_PREFIX, ModelBackend,
     ModelParam, OPENROUTER_PREFIX, PI_PREFIX, PRIME_PREFIX, ParsedModel, RPI_PREFIX,
     UNPREFIXED_MODEL_MESSAGE,
 };
 
 impl ModelBackend {
-    pub const ALL: [Self; 4] = [Self::Cursor, Self::Pi, Self::Codex, Self::Claude];
+    pub const ALL: [Self; 5] = [Self::Cursor, Self::Pi, Self::Codex, Self::Claude, Self::Agy];
 
     #[must_use]
     pub const fn spec(self) -> &'static dyn BackendSpec {
@@ -24,7 +24,8 @@ impl ModelBackend {
             Self::Cursor => &model_id_spec::CursorSpec,
             Self::Pi => &model_id_spec::PiSpec,
             Self::Codex => &model_id_spec::CodexSpec,
-            Self::Claude => &model_id_claude_spec::ClaudeSpec,
+            Self::Claude => &model_id_bridge_specs::ClaudeSpec,
+            Self::Agy => &model_id_bridge_specs::AgySpec,
         }
     }
 

@@ -1,34 +1,17 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+pub use super::backend_setup_trait::ModalBackendSetup;
 use crate::config::model_id::{ModelBackend, ParsedModel, parse_model_id};
 
 use super::backends::{PI_DIR, PI_ENTRY, PI_PACKAGE, local_codex_version, local_pi_version};
 use super::credentials::modal_credentials_present;
-use crate::backends::{
-    claude_sdk::auth::{claude_keys, has_claude_login},
-    cursor_sdk::auth::CURSOR_KEYS,
-};
+use crate::backends::cursor_sdk::auth::CURSOR_KEYS;
 use crate::local_llm::provider_metadata::OPENAI_API_KEY;
-
-pub trait ModalBackendSetup: Sync {
-    fn image_layer(&self, home: &Path) -> Option<Vec<String>>;
-    fn sandbox_env(&self) -> BTreeMap<String, String>;
-    fn login_candidates(&self, home: &Path) -> Vec<PathBuf>;
-    fn credential_preflight(&self, model: &ParsedModel, home: &Path) -> Result<(), String>;
-
-    fn login_files(&self, home: &Path) -> Vec<PathBuf> {
-        self.login_candidates(home)
-            .into_iter()
-            .filter(|p| p.is_file())
-            .collect()
-    }
-}
 
 struct CursorSetup;
 struct PiSetup;
 struct CodexSetup;
-struct ClaudeSetup;
 
 #[must_use]
 pub const fn modal_backend_setup(backend: ModelBackend) -> &'static dyn ModalBackendSetup {
@@ -36,7 +19,8 @@ pub const fn modal_backend_setup(backend: ModelBackend) -> &'static dyn ModalBac
         ModelBackend::Cursor => &CursorSetup,
         ModelBackend::Pi => &PiSetup,
         ModelBackend::Codex => &CodexSetup,
-        ModelBackend::Claude => &ClaudeSetup,
+        ModelBackend::Claude => &super::backend_setup_sdk::ClaudeSetup,
+        ModelBackend::Agy => &super::backend_setup_sdk::AgySetup,
     }
 }
 
@@ -137,30 +121,6 @@ impl ModalBackendSetup for CodexSetup {
         }
         Err(format!(
             "malvin --remote=modal:sandbox with a codex: model needs {OPENAI_API_KEY} or ~/.codex/auth.json."
-        ))
-    }
-}
-
-impl ModalBackendSetup for ClaudeSetup {
-    fn image_layer(&self, _home: &Path) -> Option<Vec<String>> {
-        None
-    }
-
-    fn sandbox_env(&self) -> BTreeMap<String, String> {
-        BTreeMap::from([("IS_SANDBOX".to_string(), "1".to_string())])
-    }
-
-    fn login_candidates(&self, home: &Path) -> Vec<PathBuf> {
-        crate::backends::claude_sdk::auth::claude_login_candidates(home)
-    }
-
-    fn credential_preflight(&self, _model: &ParsedModel, home: &Path) -> Result<(), String> {
-        if has_claude_login(home) {
-            return Ok(());
-        }
-        Err(format!(
-            "malvin --remote=modal:sandbox with a claude: model needs {} or a Claude Code login.",
-            claude_keys().collect::<Vec<_>>().join(" or ")
         ))
     }
 }

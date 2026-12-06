@@ -8,6 +8,7 @@ use super::models_cmd_listing::{ModelCatalog, ModelListing};
 struct CursorCatalog;
 struct PiCatalog;
 struct CodexCatalog;
+struct AgyCatalog;
 
 impl ModelCatalog for CursorCatalog {
     fn prefix(&self) -> &'static str {
@@ -54,12 +55,26 @@ impl ModelCatalog for CodexCatalog {
     }
 }
 
+impl ModelCatalog for AgyCatalog {
+    fn prefix(&self) -> &'static str {
+        ModelBackend::Agy.spec().prefix()
+    }
+
+    fn list_display_models(&self) -> ModelListing {
+        match malvin::backends::agy_sdk::models_list::list_agy_display_models() {
+            Ok(models) => ModelListing::rows(prefixed_rows(self.prefix(), models)),
+            Err(e) => ModelListing::unavailable(e),
+        }
+    }
+}
+
 const fn catalog_for(backend: ModelBackend) -> &'static dyn ModelCatalog {
     match backend {
         ModelBackend::Cursor => &CursorCatalog,
         ModelBackend::Pi => &PiCatalog,
         ModelBackend::Codex => &CodexCatalog,
         ModelBackend::Claude => &super::models_cmd_claude_catalog::ClaudeCatalog,
+        ModelBackend::Agy => &AgyCatalog,
     }
 }
 

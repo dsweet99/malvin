@@ -68,7 +68,7 @@ fn npm_command(npm: &Path, node: &Path, dest: &Path) -> Command {
     cmd
 }
 
-fn attach_npm_stdio(cmd: &mut Command) {
+pub(crate) fn attach_npm_stdio(cmd: &mut Command) {
     #[cfg(unix)]
     {
         use std::os::fd::AsFd;

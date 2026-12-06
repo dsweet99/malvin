@@ -1,5 +1,6 @@
 pub(crate) use super::bridge_sdk_child_process_session as child_process_session;
 pub(crate) use super::bridge_sdk_child_stderr as child_stderr;
+pub(crate) use super::bridge_sdk_create_spawn as create_spawn;
 pub(crate) use super::bridge_sdk_drain_idle as drain_idle;
 pub(crate) use super::bridge_sdk_json_line_session as json_line_session;
 pub(crate) use super::bridge_sdk_log_adapter as log_adapter;
@@ -43,6 +44,7 @@ pub(crate) use drain_idle::{DrainIdleWaitOpts, await_next_with_idle_using};
 
 pub(crate) use child_process_session::{ChildProcessSession, TurnWait, await_turn_event};
 pub(crate) use child_stderr::{start_warning_forward_filtered, take_stdio_forward_stderr};
+pub(crate) use create_spawn::spawn_create_bridge;
 pub(crate) use json_line_session::JsonLineSession;
 #[cfg(test)]
 pub(crate) use json_line_session::json_parse_error;

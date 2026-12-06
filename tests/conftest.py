@@ -8,8 +8,10 @@ import pytest
 
 _REPO = Path(__file__).resolve().parents[1]
 _SRC_PYTHON = _REPO / "src" / "python"
-if str(_SRC_PYTHON) not in sys.path:
-    sys.path.insert(0, str(_SRC_PYTHON))
+_AGY_BRIDGE = _REPO / "bridges" / "agy-sdk-bridge"
+for _path in (_SRC_PYTHON, _AGY_BRIDGE):
+    if str(_path) not in sys.path:
+        sys.path.insert(0, str(_path))
 
 
 def pytest_configure(config: pytest.Config) -> None:

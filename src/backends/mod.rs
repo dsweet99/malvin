@@ -1,4 +1,5 @@
 pub mod agent_backend;
+pub mod agy_sdk;
 pub mod bridge_sdk;
 pub mod claude_sdk;
 pub mod codex_sdk;
@@ -13,6 +14,10 @@ pub(super) mod agent_backend_backend_error_stop;
 pub mod agent_backend_backend_error_tracker;
 #[path = "agent_backend/backend_lifecycle.rs"]
 pub(super) mod agent_backend_backend_lifecycle;
+#[path = "agent_backend/backend_lifecycle_sdk.rs"]
+pub(super) mod agent_backend_backend_lifecycle_sdk;
+#[path = "agent_backend/backend_lifecycle_trait.rs"]
+pub(super) mod agent_backend_backend_lifecycle_trait;
 #[path = "agent_backend/factory.rs"]
 pub(super) mod agent_backend_factory;
 #[path = "agent_backend/sdk_client.rs"]
@@ -33,10 +38,20 @@ pub(super) mod agent_backend_sdk_client_session_header;
 pub(super) mod agent_backend_sdk_client_session_spawn;
 #[path = "agent_backend/sdk_session.rs"]
 pub(super) mod agent_backend_sdk_session;
+#[path = "agy_sdk/auth.rs"]
+pub(super) mod agy_sdk_auth;
+#[path = "agy_sdk/bridge_install.rs"]
+pub mod agy_sdk_bridge_install;
+#[path = "agy_sdk/models_list.rs"]
+pub mod agy_sdk_models_list;
+#[path = "agy_sdk/session_spawn.rs"]
+pub(super) mod agy_sdk_session_spawn;
 #[path = "bridge_sdk/child_process_session.rs"]
 pub(super) mod bridge_sdk_child_process_session;
 #[path = "bridge_sdk/child_stderr.rs"]
 pub(super) mod bridge_sdk_child_stderr;
+#[path = "bridge_sdk/create_spawn.rs"]
+pub(super) mod bridge_sdk_create_spawn;
 #[path = "bridge_sdk/drain_idle.rs"]
 pub(super) mod bridge_sdk_drain_idle;
 #[path = "bridge_sdk/drain_idle_health.rs"]

@@ -21,6 +21,7 @@ mod tests {
             crate::backends::pi_backend::discover::NPM_PI_MISSING_HINT.to_string(),
             crate::backends::claude_sdk::bridge_install::install_failed_message("npm missing"),
             crate::backends::cursor_sdk::bridge_install::install_failed_message("npm missing"),
+            crate::backends::agy_sdk::bridge_install::install_failed_message("python3 missing"),
             backend_not_installed_message("x", "y"),
         ] {
             assert!(agent_string_is_backend_not_installed(&message), "{message}");

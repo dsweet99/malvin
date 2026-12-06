@@ -2,6 +2,8 @@ pub(crate) use super::agent_backend_acp_attempt_loop as acp_attempt_loop;
 pub(crate) use super::agent_backend_backend_error_stop as backend_error_stop;
 pub use super::agent_backend_backend_error_tracker as backend_error_tracker;
 pub(crate) use super::agent_backend_backend_lifecycle as backend_lifecycle;
+pub(crate) use super::agent_backend_backend_lifecycle_sdk as backend_lifecycle_sdk;
+pub(crate) use super::agent_backend_backend_lifecycle_trait as backend_lifecycle_trait;
 pub(crate) use super::agent_backend_factory as factory;
 pub(crate) use super::agent_backend_sdk_client as sdk_client;
 pub(crate) use super::agent_backend_sdk_client_active as sdk_client_active;
