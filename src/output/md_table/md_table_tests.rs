@@ -184,3 +184,61 @@ fn merged_aligned_table_matches_mdless_borders_and_rules() {
     end_message_drops_an_unclosed_fence();
     end_message_on_another_thread_clears_a_fence_opened_on_a_worker();
 }
+
+#[test]
+fn escaped_pipe_stays_inside_its_cell() {
+    let lines = rendered(
+        "| Flag | Values |\n| --- | --- |\n| `--ml` | `N \\| inf` |\n",
+        80,
+    );
+    assert_eq!(
+        lines,
+        vec![
+            "┌────────┬───────────┐",
+            "│ Flag   │ Values    │",
+            "├────────┼───────────┤",
+            "│ `--ml` │ `N | inf` │",
+            "└────────┴───────────┘",
+        ]
+    );
+}
+
+#[test]
+fn escaped_backslash_before_pipe_still_splits_cells() {
+    let lines = rendered("| a | b |\n| --- | --- |\n| x\\\\| y |\n", 80);
+    assert_eq!(lines[3], "│ x\\\\ │ y │");
+}
+
+#[test]
+fn escaped_closing_pipe_is_cell_text() {
+    let lines = rendered("| a | b |\n| --- | --- |\n| x | y \\|\n", 80);
+    assert_eq!(lines[3], "│ x │ y | │");
+}
+
+#[test]
+fn double_width_text_never_pushes_a_row_past_its_borders() {
+    let lines = rendered(
+        "| a | b |\n| --- | --- |\n| 中文字中文字中文字 | 中文字中文字中文字中文字 |\n",
+        20,
+    );
+    let widths: Vec<usize> = lines
+        .iter()
+        .map(|line| unicode_width::UnicodeWidthStr::width(line.as_str()))
+        .collect();
+    assert!(
+        widths.iter().all(|width| *width == widths[0] && *width <= 20),
+        "line widths {widths:?} in {lines:#?}"
+    );
+}
+
+#[test]
+fn double_width_text_in_a_one_column_cell_keeps_every_character() {
+    let lines = rendered("| a | 中文字 |\n| --- | --- |\n| b | 中文字 |\n", 9);
+    let rule = lines.iter().position(|line| line.starts_with('├')).unwrap_or(0);
+    let body: String = lines[rule + 1..lines.len() - 1]
+        .iter()
+        .flat_map(|line| line.split('│').nth(2))
+        .collect::<String>()
+        .replace(' ', "");
+    assert_eq!(body, "中文字", "{lines:#?}");
+}

@@ -131,3 +131,31 @@ pub(crate) fn gitignore_restore_failure_fixture(
     std::fs::create_dir(work.join(".gitignore")).expect("gitignore dir");
     (artifacts, backups)
 }
+
+pub(crate) fn post_gate_restore_keeps_gitignore_created_by_gate_command() {
+    malvin::test_support::test_utils::with_isolated_home(|_| {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let work = tmp.path();
+        malvin::test_support::test_utils::ensure_git_repo(work);
+        std::fs::write(work.join(".gitignore"), "target/\n").expect("root gitignore");
+        std::fs::create_dir_all(work.join(".malvin")).expect("mkdir");
+        std::fs::write(
+            work.join(".malvin/gates"),
+            "mkdir -p .pytest_cache && printf '*\\n' > .pytest_cache/.gitignore\n",
+        )
+        .expect("gates");
+        let artifacts = malvin::artifacts::create_run_artifacts_from_text("code", Some(work))
+            .expect("artifacts");
+        let backups = malvin::artifacts::SessionDotfileBackups::snapshot(work).expect("snapshot");
+        run_router_workspace_gates(&artifacts, &backups, true).expect("gates pass");
+        assert_eq!(
+            std::fs::read_to_string(work.join(".pytest_cache/.gitignore")).ok(),
+            Some("*\n".to_string()),
+            "a .gitignore written by a gate command (pytest's cache) must survive the post-gate restore"
+        );
+        assert_eq!(
+            std::fs::read_to_string(work.join(".gitignore")).expect("root"),
+            "target/\n"
+        );
+    });
+}

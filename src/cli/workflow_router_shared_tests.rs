@@ -211,7 +211,8 @@ fn prefer_gate_outcome_keeps_gate_error_when_restore_also_fails() {
 mod workflow_router_shared_tests_tail;
 pub(crate) use workflow_router_shared_tests_tail::artifact_storage_available;
 pub(crate) use workflow_router_shared_tests_tail::{
-    gitignore_restore_failure_fixture, router_gates_restore_fixture,
+    gitignore_restore_failure_fixture, post_gate_restore_keeps_gitignore_created_by_gate_command,
+    router_gates_restore_fixture,
 };
 
 #[test]
@@ -230,4 +231,5 @@ fn kiss_bundled_cli_workflow_router_shared_tests() {
     run_router_workspace_gates_leaves_session_gitignore_after_post_gate_restore();
     restore_failure_prevents_gate_run();
     prefer_gate_outcome_keeps_gate_error_when_restore_also_fails();
+    post_gate_restore_keeps_gitignore_created_by_gate_command();
 }

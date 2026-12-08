@@ -11,7 +11,7 @@ Every major front section answers the same spine:
 - **Z** — How do we solve it (our contribution)?
 - **1** — How do we verify? Experiments/results and/or theory.
 
-**Abstract:** Short XYZ+1.
+**Abstract:** See `malvin --advice good_abstract`.
 **Introduction:** Longer XYZ+1; list contributions as bullets; aim for Figure 1 on page 1; optional future-work teaser if space.
 **Related Work:** Academic siblings—compare and contrast assumptions/methods. Description alone is not enough. If a method applies to your setting, compare it in experiments; if not, say why.
 **Background:** Academic ancestors needed to understand the method; usually includes formalism and unusual assumptions.

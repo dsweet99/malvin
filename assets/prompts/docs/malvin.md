@@ -172,7 +172,7 @@ Durations on the `TIMING` line are seconds. A span of 0 ms prints as `0.0s`. A s
   - `cost_read = usd_per_megatoken_cache_read × cache_read / 1_000_000`
   - `cost_write = usd_per_megatoken_cache_write × cache_write / 1_000_000`
   - `cost_tot` = sum of the four components
-  All rates default to `0`, so with unset rates the estimate is `0` (shown as `0.0000`), not `n/a`. Set rates for a non-zero estimate. When usage was never observed, cost fields stay `n/a`.
+  All rates default to `0`, so with unset rates the estimate is `0` (shown as `0.0000`), not `n/a`. Set rates for a non-zero estimate. When usage was never observed, cost fields stay `n/a`. Each rate must be a finite number `>= 0`; a negative, NaN, or infinite rate is rejected with a warning, and the whole `[agent.<provider>.<name>]` rate table is then treated as unset.
 
 ### Narrative vs audit (trust rule)
 

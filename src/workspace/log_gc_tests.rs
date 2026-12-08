@@ -257,3 +257,16 @@ fn kiss_bundled_log_gc_tests() {
     prune_removes_oldest_when_over_byte_cap();
     prune_aborts_when_delete_fails_and_limits_still_exceeded();
 }
+
+#[test]
+fn huge_max_age_days_keeps_runs_instead_of_panicking() {
+    let old = PathBuf::from(RUN_OLD_AGE);
+    for max_age_days in [100_000_000, 1_000_000_000_000_000, u64::MAX] {
+        let over = std::panic::catch_unwind(|| over_age_limit(Some(&old), Some(max_age_days)));
+        assert_eq!(
+            over.ok(),
+            Some(false),
+            "max_age_days = {max_age_days} must keep the run, not panic"
+        );
+    }
+}

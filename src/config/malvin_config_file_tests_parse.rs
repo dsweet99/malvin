@@ -217,3 +217,31 @@ fn invalid_max_acp_retries_keeps_the_other_agent_settings() {
         super::AgentConfig::default().max_acp_retries
     );
 }
+
+#[test]
+fn parse_model_token_cost_rates_rejects_nan_and_infinite_rates() {
+    use super::parse_model_token_cost_rates;
+    for raw in [
+        "nan",
+        "+inf",
+        "-nan",
+        "\"NaN\"",
+        "\"inf\"",
+        "\"infinity\"",
+        "\"1e400\"",
+    ] {
+        let text = format!("[agent.cursor.auto]\nusd_per_megatoken_in = {raw}\n");
+        let parsed = parse_model_token_cost_rates(&text).unwrap();
+        assert!(
+            parsed.rates.is_empty() && parsed.table_errors.len() == 1,
+            "rate {raw} must be rejected as non-finite; got rates={:?} errors={:?}",
+            parsed.rates,
+            parsed.table_errors
+        );
+        assert!(
+            parsed.table_errors[0].contains("usd_per_megatoken_in must be a finite number (got "),
+            "error should name the key and the rejected value: {:?}",
+            parsed.table_errors
+        );
+    }
+}

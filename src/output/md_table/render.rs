@@ -1,5 +1,6 @@
 use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
+use super::cells::split_cells;
 use super::fit::column_widths;
 
 pub(crate) fn render_table(lines: &[String], max_width: usize) -> Option<Vec<String>> {
@@ -150,16 +151,6 @@ fn align_of(cell: &str) -> Align {
     }
 }
 
-fn split_cells(line: &str) -> Vec<String> {
-    let trimmed = line.trim();
-    let without_lead = trimmed.strip_prefix('|').unwrap_or(trimmed);
-    let inner = without_lead.strip_suffix('|').unwrap_or(without_lead);
-    inner
-        .split('|')
-        .map(|cell| cell.trim().to_string())
-        .collect()
-}
-
 fn wrap_cell(text: &str, width: usize) -> Vec<String> {
     let width = width.max(1);
     if UnicodeWidthStr::width(text) <= width {
@@ -201,12 +192,16 @@ fn wrap_end(chars: &[char], start: usize, width: usize) -> usize {
     let mut vis = 0usize;
     let mut index = start;
     let mut last_space = None;
-    while index < chars.len() && vis < width {
+    while index < chars.len() {
         let ch = chars[index];
+        let ch_width = char_width(ch);
+        if vis + ch_width > width && index > start {
+            break;
+        }
         if ch == ' ' {
             last_space = Some(index);
         }
-        vis += char_width(ch);
+        vis += ch_width;
         index += 1;
     }
     if index >= chars.len() {

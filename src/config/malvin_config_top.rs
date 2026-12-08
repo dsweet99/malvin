@@ -147,8 +147,8 @@ fn non_negative_rate(value: Option<&toml::Value>, key: &str) -> Result<f64, Stri
     let Some(v) = value else {
         return Ok(0.0);
     };
-    let Some(n) = super::read_f64(Some(v)) else {
-        return Err(format!("{key} must be a number"));
+    let Some(n) = super::read_f64(Some(v)).filter(|n| n.is_finite()) else {
+        return Err(format!("{key} must be a finite number (got {v})"));
     };
     if n < 0.0 {
         return Err(format!("{key} must be >= 0"));

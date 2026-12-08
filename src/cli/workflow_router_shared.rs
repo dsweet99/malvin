@@ -60,12 +60,19 @@ pub(crate) fn run_router_workspace_gates(
             .as_ref()
             .map_or_else(GateRunError::is_command_failure, |()| true),
     );
-    let restore_result = restore_session_dotfiles_for_gates(
-        work_dir,
-        session_dotfile_backups,
-        restore_malvin_checks,
-    );
+    let restore_result =
+        restore_dotfiles_after_gates(work_dir, session_dotfile_backups, restore_malvin_checks);
     prefer_gate_outcome_over_post_gate_cleanup(gate_result, restore_result)
+}
+
+fn restore_dotfiles_after_gates(
+    work_dir: &Path,
+    pre_gate: &SessionDotfileBackups,
+    restore_malvin_checks: bool,
+) -> Result<(), String> {
+    let post_gate = SessionDotfileBackups::snapshot(work_dir).unwrap_or_else(|_| pre_gate.clone());
+    let merged = malvin::session_dotfile_backup::merge_for_gate_restore(pre_gate, &post_gate);
+    restore_session_dotfiles_for_gates(work_dir, &merged, restore_malvin_checks)
 }
 
 pub(crate) fn prefer_gate_outcome_over_post_gate_cleanup(

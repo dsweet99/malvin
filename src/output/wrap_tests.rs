@@ -121,3 +121,44 @@ fn line_wrap_meta_exercises_remaining_helpers() {
     assert!(smax > 0);
     let _ = columns_from_tty();
 }
+
+fn terminal_end_column(start: usize, text: &str) -> usize {
+    text.chars().fold(start, |col, ch| {
+        if ch == '\t' {
+            (col / 8 + 1) * 8
+        } else {
+            col + unicode_width::UnicodeWidthChar::width(ch).unwrap_or(0)
+        }
+    })
+}
+
+#[test]
+#[allow(unsafe_code)]
+fn lines_with_tabs_never_run_past_the_terminal_edge() {
+    let _env_lock = crate::test_support::test_utils::test_env_lock();
+    let _saved_prev = crate::test_support::test_utils::SavedEnvVars::capture(&["COLUMNS"]);
+    unsafe {
+        std::env::set_var("COLUMNS", "80");
+    }
+    let short_with_many_tabs = format!("{}end", "x\t".repeat(10));
+    let long_with_indent_tabs = format!("\t\t\t{}", "word ".repeat(20));
+    for prefix in [0usize, 13, 30] {
+        for line in [short_with_many_tabs.as_str(), long_with_indent_tabs.as_str()] {
+            let (max, wrap) = line_wrap_for_prefix_len(prefix, line, true);
+            let segments = if wrap {
+                wrap_words_bounded(max, line)
+            } else {
+                vec![line.to_string()]
+            };
+            for seg in &segments {
+                let end = terminal_end_column(prefix, seg);
+                assert!(
+                    end <= 80,
+                    "prefix {prefix}: segment {seg:?} ends at column {end}, past 80 ({segments:?})"
+                );
+            }
+            let visible = |s: &str| s.split_whitespace().collect::<String>();
+            assert_eq!(visible(&segments.concat()), visible(line), "text was lost");
+        }
+    }
+}

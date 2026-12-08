@@ -90,9 +90,16 @@ pub(crate) fn over_age_limit(oldest: Option<&PathBuf>, max_age_days: Option<u64>
     let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
         return false;
     };
+    let Some(cutoff) = age_cutoff(max_age_days) else {
+        return false;
+    };
     let ts = run_dir_timestamp(name).or_else(|| mtime_as_utc(path));
-    let cutoff = Utc::now() - Duration::days(i64::try_from(max_age_days).unwrap_or(i64::MAX));
     ts.is_some_and(|t| t < cutoff)
+}
+
+fn age_cutoff(max_age_days: u64) -> Option<DateTime<Utc>> {
+    let days = Duration::try_days(i64::try_from(max_age_days).ok()?)?;
+    Utc::now().checked_sub_signed(days)
 }
 
 pub(crate) fn mtime_as_utc(path: &Path) -> Option<DateTime<Utc>> {
