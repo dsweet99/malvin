@@ -6,3 +6,4 @@ description: Write a good abstract
 - Give the main result in numbers. For estimated effects, report their magnitude and uncertainty. Use boldface.
 - Close by explaining how the findings answer the question. Limit the conclusion to what the evidence supports.
 - Make the abstract understandable on its own.
+- Make it 150-200 words.
