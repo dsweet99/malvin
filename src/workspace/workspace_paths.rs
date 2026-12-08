@@ -74,18 +74,7 @@ pub fn logs_root_in(malvin_home: &Path, work_dir: &Path) -> PathBuf {
 
 #[must_use]
 pub fn malvin_user_home_root() -> PathBuf {
-    let configured = test_storage_home_dir().join(MALVIN_USER_HOME_DIR);
-    #[cfg(test)]
-    {
-        if directory_is_writable_for_tests(&configured) {
-            return configured;
-        }
-        std::env::temp_dir()
-            .join(format!("malvin-test-home-{}", std::process::id()))
-            .join(MALVIN_USER_HOME_DIR)
-    }
-    #[cfg(not(test))]
-    configured
+    test_storage_home_dir().join(MALVIN_USER_HOME_DIR)
 }
 
 #[cfg(test)]
@@ -117,15 +106,21 @@ fn test_storage_home_dir() -> PathBuf {
     #[cfg(test)]
     {
         let configured = crate::user_home_dir();
-        let probe = configured.join(format!(".malvin-write-probe-{}", std::process::id()));
-        if std::fs::write(&probe, []).is_ok() {
-            let _ = std::fs::remove_file(probe);
+        if home_malvin_config_disk_io_allowed() && directory_is_writable_for_tests(&configured) {
             return configured;
         }
-        std::env::temp_dir().join(format!("malvin-test-home-{}", std::process::id()))
+        test_scratch_home_dir()
     }
     #[cfg(not(test))]
     crate::user_home_dir()
+}
+
+#[cfg(test)]
+pub(crate) fn test_scratch_home_dir() -> PathBuf {
+    #[allow(unsafe_code)]
+    // SAFETY: getuid has no preconditions and cannot fail.
+    let uid = unsafe { libc::getuid() };
+    std::env::temp_dir().join(format!("malvin-test-home-{uid}"))
 }
 
 #[must_use]

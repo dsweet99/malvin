@@ -98,10 +98,12 @@ fn format_prompt_path_falls_back_when_outside_work_dir() {
 
 #[test]
 fn merged_workflow_context_paths_include_plan() {
-    workflow_context_paths_include_plan();
+    with_isolated_home(|_, _| {
+        workflow_context_paths_include_plan();
+        workflow_context_paths_include_exp_and_gates_log();
+        workflow_context_paths_use_relative_prompt_paths();
+    });
     format_prompt_path_strips_base();
-    workflow_context_paths_include_exp_and_gates_log();
-    workflow_context_paths_use_relative_prompt_paths();
     workflow_context_paths_include_quality_gates_log_alias();
     format_prompt_path_resolves_relative_under_work_dir();
     format_prompt_path_handles_non_canonical_file_path();

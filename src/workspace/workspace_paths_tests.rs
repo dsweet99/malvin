@@ -65,8 +65,7 @@ fn workspace_logs_hash_differs_for_different_paths() {
 fn malvin_user_home_root_uses_malvin_home_dir() {
     let root = malvin_user_home_root();
     assert!(root.ends_with(MALVIN_USER_HOME_DIR));
-    let temporary_fallback =
-        std::env::temp_dir().join(format!("malvin-test-home-{}", std::process::id()));
+    let temporary_fallback = test_scratch_home_dir();
     assert!(
         root.starts_with(crate::user_home_dir()) || root.starts_with(temporary_fallback),
         "unexpected Malvin home root: {}",
@@ -136,9 +135,28 @@ fn home_malvin_config_write_blocked_without_test_mutation_flag() {
         crate::test_support::test_utils::revoke_home_malvin_config_mutation_for_test();
         let value: toml::Value = toml::from_str("mem_limit_gb = 99").expect("toml");
         assert!(
-            write_config_value(&cfg, &value).is_err(),
+            write_config_value(&malvin_home_config_path(), &value).is_err(),
             "write must fail without mutation consent"
         );
+        crate::test_support::test_utils::allow_home_malvin_config_mutation_for_test();
+    });
+}
+
+fn storage_roots_leave_home_alone_without_test_isolation() {
+    crate::test_support::test_utils::with_isolated_home(|_| {
+        let home = crate::user_home_dir();
+        assert!(malvin_home_logs_root().starts_with(&home));
+        assert!(malvin_home_snapshots_root().starts_with(&home));
+        crate::test_support::test_utils::revoke_home_malvin_config_mutation_for_test();
+        let scratch = test_scratch_home_dir();
+        for root in [malvin_home_logs_root(), malvin_home_snapshots_root()] {
+            assert!(
+                !root.starts_with(&home) && root.starts_with(&scratch),
+                "unisolated test storage must use {}, got {}",
+                scratch.display(),
+                root.display()
+            );
+        }
         crate::test_support::test_utils::allow_home_malvin_config_mutation_for_test();
     });
 }
@@ -157,4 +175,5 @@ fn kiss_bundled_workspace_paths_tests() {
     work_dir_manifest_round_trip();
     remove_legacy_malvin_checks_file_deletes_legacy_not_layout_checks();
     home_malvin_config_write_blocked_without_test_mutation_flag();
+    storage_roots_leave_home_alone_without_test_isolation();
 }
