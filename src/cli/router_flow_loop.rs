@@ -97,6 +97,7 @@ async fn run_one_router_loop_step(
     } else {
         RunTimingSessionEnd::AccumulateRun
     };
+    input.client.gate_iteration.set(agent_loop);
     let open = run_router_acp_open_iteration(RouterAcpIterationInput {
         client: input.client,
         artifacts: input.artifacts,

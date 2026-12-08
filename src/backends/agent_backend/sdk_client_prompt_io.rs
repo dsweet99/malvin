@@ -65,7 +65,7 @@ fn append_prompt_log_bytes(path: &Path, bytes: &[u8]) -> Result<(), AgentError> 
         .append(true)
         .open(path)
         .and_then(|mut f| std::io::Write::write_all(&mut f, bytes))
-        .map_err(|e| AgentError(format!("prompt log write failed: {e}")))
+        .map_err(|e| AgentError::ordinary(format!("prompt log write failed: {e}")))
 }
 
 fn format_prompt_line(client: &SdkClient, prompt: &str, who: &str) -> String {

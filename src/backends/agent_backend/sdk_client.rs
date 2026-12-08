@@ -65,6 +65,7 @@ pub struct SdkClient {
     pub io: AgentIoOptions,
     pub prompts_log_run_dir: Option<PathBuf>,
     pub trace_path: Option<PathBuf>,
+    pub gate_iteration: crate::gate_loop_session::GateIterationCell,
     pub max_acp_retries: super::agent_backend::backend_error_tracker::AcpRetryCount,
     pub(crate) coder: BegunCoderSession,
     pub(crate) last_agent_id: Option<String>,
@@ -76,7 +77,7 @@ pub struct SdkClient {
 
 impl SdkClient {
     #[must_use]
-    pub const fn new(model: ParsedModel, io: AgentIoOptions) -> Self {
+    pub fn new(model: ParsedModel, io: AgentIoOptions) -> Self {
         Self::with_max_retries(
             model,
             io,
@@ -85,11 +86,7 @@ impl SdkClient {
     }
 
     #[must_use]
-    pub const fn with_max_retries(
-        model: ParsedModel,
-        io: AgentIoOptions,
-        max_acp_retries: u32,
-    ) -> Self {
+    pub fn with_max_retries(model: ParsedModel, io: AgentIoOptions, max_acp_retries: u32) -> Self {
         let retries = super::agent_backend::backend_error_tracker::AcpRetryCount::at_least_one(
             max_acp_retries,
         );
@@ -98,6 +95,7 @@ impl SdkClient {
             io,
             prompts_log_run_dir: None,
             trace_path: None,
+            gate_iteration: crate::gate_loop_session::GateIterationCell::default(),
             max_acp_retries: retries,
             coder: BegunCoderSession::Idle,
             last_agent_id: None,

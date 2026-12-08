@@ -18,11 +18,11 @@ const FIXED_ARGS: [&str; 6] = [
 ];
 
 pub(crate) async fn agy_spawn_session(args: BridgeSpawnArgs<'_>) -> Result<AgySession, AgentError> {
-    let mut ticket =
-        crate::agent_process::malvin_sandbox::take_sandbox_spawn_ticket().map_err(AgentError)?;
+    let mut ticket = crate::agent_process::malvin_sandbox::take_sandbox_spawn_ticket()
+        .map_err(AgentError::classified)?;
     if crate::agent_process::test_no_real_agent_enabled() {
-        return Err(AgentError(
-            "agy mock session is not configured for MALVIN_TEST_NO_REAL_AGENT".into(),
+        return Err(AgentError::ordinary(
+            "agy mock session is not configured for MALVIN_TEST_NO_REAL_AGENT",
         ));
     }
     let process = spawn_agy_process(&args, &mut ticket)?;
@@ -35,7 +35,7 @@ fn spawn_agy_process(
     args: &BridgeSpawnArgs<'_>,
     ticket: &mut SandboxSpawnTicket,
 ) -> Result<SpawnedStdio, AgentError> {
-    let bin = super::agy_cli::discover::resolve_agy_bin().map_err(AgentError)?;
+    let bin = super::agy_cli::discover::resolve_agy_bin().map_err(AgentError::classified)?;
     let mut cmd = crate::agent_process::agent_scope::malvin_agent_tokio_command(bin, ticket);
     cmd.args(agy_args(args.model))
         .current_dir(args.cwd)
@@ -44,7 +44,7 @@ fn spawn_agy_process(
         .stderr(Stdio::piped());
     let mut child = cmd
         .spawn()
-        .map_err(|e| AgentError(format!("spawn agy: {e}")))?;
+        .map_err(|e| AgentError::ordinary(format!("spawn agy: {e}")))?;
     let (stdin, stdout) = crate::backends::bridge_sdk::take_stdio_forward_stderr_filtered(
         &mut child,
         "agy",
@@ -82,7 +82,7 @@ fn build_agy_session(
         process.baseline_pids.clone(),
         args.cwd,
     )
-    .map_err(AgentError)?;
+    .map_err(AgentError::classified)?;
     Ok(AgySession {
         stdio: StdioChild::new(process, args.cwd.to_path_buf(), StreamLog::from_spawn(args)),
     })

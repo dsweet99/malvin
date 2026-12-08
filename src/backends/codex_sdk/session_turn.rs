@@ -37,7 +37,7 @@ pub(super) fn rpc_error(value: &serde_json::Value) -> Option<AgentError> {
     }
     value
         .get("error")
-        .map(|err| AgentError(format!("codex RPC error: {err}")))
+        .map(|err| AgentError::classified(format!("codex RPC error: {err}")))
 }
 
 fn capture_rpc_turn_id(session: &CodexSession, state: &mut TurnState, value: &serde_json::Value) {
@@ -58,7 +58,9 @@ pub(super) fn handle_codex_event(
 ) -> Option<Result<(), AgentError>> {
     let method = value.get("method").and_then(|v| v.as_str()).unwrap_or("");
     if method == "error" {
-        return Some(Err(AgentError(format!("codex RPC error: {value}"))));
+        return Some(Err(AgentError::classified(format!(
+            "codex RPC error: {value}"
+        ))));
     }
     if method == "turn/started" {
         if let Some(id) = value.pointer("/params/turn/id").and_then(|v| v.as_str()) {

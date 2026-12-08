@@ -22,11 +22,6 @@ pub(crate) fn agent_string_is_cursor_agent_busy(msg: &str) -> bool {
 }
 
 const CHILD_OR_BRIDGE_DEAD_NEEDLES: &[&str] = &[
-    "acp child process appears hung",
-    "acp child process is not running",
-    "acp child process is zombie",
-    "acp stdout closed",
-    "bridge drain timed out",
     "currently streaming",
     "iterable is closed",
     "connection stalled",
@@ -90,5 +85,5 @@ pub(crate) fn classify_agent_fault(msg: &str) -> crate::agent_process::AgentFaul
 #[cfg(test)]
 #[must_use]
 pub(crate) fn agent_error_requires_coder_session_teardown(msg: &str) -> bool {
-    crate::agent_process::AgentError(msg.to_string()).requires_coder_session_teardown()
+    crate::agent_process::AgentError::classified(msg.to_string()).requires_coder_session_teardown()
 }

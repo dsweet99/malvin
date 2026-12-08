@@ -5,7 +5,7 @@ use super::AgentError;
 pub(crate) const MALVIN_TEST_NO_REAL_AGENT_ENV: &str = "MALVIN_TEST_NO_REAL_AGENT";
 
 pub fn test_no_real_agent_enabled() -> bool {
-    crate::env_flag::env_flag(MALVIN_TEST_NO_REAL_AGENT_ENV)
+    cfg!(debug_assertions) && crate::env_flag::env_flag(MALVIN_TEST_NO_REAL_AGENT_ENV)
 }
 
 pub(crate) fn credential_value(value: &str) -> Option<&str> {
@@ -19,12 +19,12 @@ pub(crate) fn env_key_nonempty(key: &str) -> bool {
 
 pub(crate) fn resolve_acp_session_cwd(cwd: &Path) -> Result<PathBuf, AgentError> {
     let base = if cwd.as_os_str().is_empty() || cwd == Path::new(".") {
-        std::env::current_dir().map_err(|e| AgentError(e.to_string()))?
+        std::env::current_dir().map_err(|e| AgentError::ordinary(e.to_string()))?
     } else if cwd.is_absolute() {
         cwd.to_path_buf()
     } else {
         std::env::current_dir()
-            .map_err(|e| AgentError(e.to_string()))?
+            .map_err(|e| AgentError::ordinary(e.to_string()))?
             .join(cwd)
     };
     Ok(base.canonicalize().unwrap_or(base))

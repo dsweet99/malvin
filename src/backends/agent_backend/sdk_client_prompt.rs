@@ -83,7 +83,7 @@ async fn run_one(
 ) -> Result<(), AgentError> {
     ensure_open_session(client).await?;
     let session = super::agent_backend::sdk_client::live_session(client)
-        .ok_or_else(|| AgentError("begin_coder_session was not called".into()))?;
+        .ok_or_else(|| AgentError::ordinary("begin_coder_session was not called"))?;
     let started = std::time::Instant::now();
     let result = session.send_prompt(prompt).await;
     if let Some(p) = phase {
@@ -98,7 +98,7 @@ async fn ensure_open_session(client: &mut SdkClient) -> Result<(), AgentError> {
     }
     let cwd = super::agent_backend::sdk_client::begun_cwd(client)
         .cloned()
-        .ok_or_else(|| AgentError("begin_coder_session was not called".into()))?;
+        .ok_or_else(|| AgentError::ordinary("begin_coder_session was not called"))?;
     client.begin_coder_session(&cwd).await?;
     send_bound_session_header(client).await
 }

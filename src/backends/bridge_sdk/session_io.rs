@@ -30,7 +30,7 @@ impl BridgeSession {
 }
 
 pub async fn write_request(session: &BridgeSession, req: &BridgeRequest) -> Result<(), AgentError> {
-    let line = encode_request(req).map_err(AgentError)?;
+    let line = encode_request(req).map_err(AgentError::classified)?;
     let label = BRIDGE.wire_label();
     let mut stdin = session.stdio.stdin.lock().await;
     stdin
@@ -58,7 +58,7 @@ pub(crate) async fn read_event(session: &BridgeSession) -> Result<BridgeEvent, A
     if n == 0 {
         return Err(AgentError::session_dead(format!("{label} stdout closed")));
     }
-    decode_event(line.trim()).map_err(AgentError)
+    decode_event(line.trim()).map_err(AgentError::classified)
 }
 
 pub(crate) async fn drain_until_run_done(session: &BridgeSession) -> Result<(), AgentError> {
@@ -89,7 +89,7 @@ async fn drain_turn(
             }
             BridgeEvent::Fatal { message, .. } => {
                 discard_optional_trailing_run_done(session).await;
-                return Err(AgentError(message.clone()));
+                return Err(AgentError::classified(message.clone()));
             }
             _ => handle_stream_event(session, &ev),
         }
@@ -163,15 +163,17 @@ fn finish_run_done(
         );
     }
     if run_done_status_is_failure(*status) {
-        return Err(AgentError(error.clone().unwrap_or_else(|| match *status {
-            crate::backends::cursor_sdk::protocol::RunDoneStatus::Cancelled => {
-                "run cancelled".into()
-            }
-            crate::backends::cursor_sdk::protocol::RunDoneStatus::Unknown => {
-                "run finished with unknown status".into()
-            }
-            _ => "run error".into(),
-        })));
+        return Err(AgentError::classified(error.clone().unwrap_or_else(
+            || match *status {
+                crate::backends::cursor_sdk::protocol::RunDoneStatus::Cancelled => {
+                    "run cancelled".into()
+                }
+                crate::backends::cursor_sdk::protocol::RunDoneStatus::Unknown => {
+                    "run finished with unknown status".into()
+                }
+                _ => "run error".into(),
+            },
+        )));
     }
     Ok(())
 }
@@ -191,6 +193,7 @@ pub(crate) fn start_mem_watch(args: MemWatchArgs<'_>) {
             limit_bytes: crate::config::mem_limit_config::load_mem_limit_bytes(),
             spawn_pid_baseline: args.spawn_pid_baseline.clone(),
             run_dir: args.run_dir.map(std::path::Path::to_path_buf),
+            gate_iteration: args.gate_iteration.clone(),
         };
         tokio::spawn(async move {
             crate::agent_process::watch_process_group_memory(handles).await;

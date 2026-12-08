@@ -1,4 +1,4 @@
-use super::child_health::health::ChildHealth;
+use super::child_health::health::{ChildHealth, ProcState};
 use std::fs;
 use std::io::ErrorKind;
 use std::time::Instant;
@@ -61,11 +61,8 @@ pub(super) fn sample_child_health_linux(pid: u32) -> ChildHealth {
     let voluntary_ctxt = fs::read_to_string(&status_path)
         .ok()
         .and_then(|s| parse_status_voluntary_ctxt(&s));
-    let zombie = p.state == b'Z';
     ChildHealth {
-        exists: true,
-        zombie,
-        state_hint: Some(p.state as char),
+        state: ProcState::from_proc_state_char(p.state as char),
         counters_trusted: true,
         cpu_time_total: p.utime.saturating_add(p.stime),
         thread_count: Some(p.num_threads),

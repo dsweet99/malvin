@@ -63,11 +63,6 @@ const FNV1A_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 const FNV1A_PRIME: u64 = 0x0000_0100_0000_01B3;
 
 #[must_use]
-pub fn malvin_advice_path(work_dir: &Path) -> PathBuf {
-    work_dir.join(MALVIN_ADVICE_REL)
-}
-
-#[must_use]
 pub fn malvin_logs_root(work_dir: &Path) -> PathBuf {
     malvin_home_logs_root().join(workspace_logs_hash(work_dir))
 }

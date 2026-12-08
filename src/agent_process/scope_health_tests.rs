@@ -21,13 +21,6 @@ fn socket_probe_distinguishes_live_and_dead_sockets() {
 }
 
 #[test]
-fn proc_stat_state_handles_parens_in_comm() {
-    assert_eq!(proc_stat_state("42 (a) b) Z 1 2"), Some('Z'));
-    assert_eq!(proc_stat_state("42 (node) S 1 2"), Some('S'));
-    assert_eq!(proc_stat_state("garbage"), None);
-}
-
-#[test]
 fn exited_and_zombie_pids_count_as_exited() {
     assert!(!pid_has_exited(std::process::id()));
     assert!(pid_has_exited(u32::MAX));

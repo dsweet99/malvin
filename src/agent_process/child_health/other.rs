@@ -13,7 +13,10 @@ mod other_inline_tests {
     #[test]
     fn sample_other_returns_cannot_sample() {
         let h = sample_child_health_other(42);
-        assert!(h.exists);
+        assert_eq!(
+            h.state,
+            crate::agent_process::child_health::ProcState::Unknown
+        );
         assert!(!h.counters_trusted);
     }
 }

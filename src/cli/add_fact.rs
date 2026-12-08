@@ -1,8 +1,8 @@
 use std::path::Path;
 use std::time::Duration;
 
-use super::atomic_file::{lock_beside, replace_atomically};
 use super::fact_record::{FIELDS, FactRecord, facts_path, parse_facts};
+use crate::atomic_file::{lock_beside, replace_atomically};
 use crate::desc_limit::MAX_DESC_WORDS;
 use crate::tag_list::limit_words;
 

@@ -22,7 +22,12 @@ pub fn unix_now_secs() -> u64 {
 
 #[must_use]
 pub fn fetched_at_is_fresh(clock: &impl Clock, fetched_at_secs: u64, ttl: Duration) -> bool {
-    clock.unix_now_secs().saturating_sub(fetched_at_secs) < ttl.as_secs()
+    age_is_within(fetched_at_secs, clock.unix_now_secs(), ttl.as_secs())
+}
+
+#[must_use]
+pub const fn age_is_within(fetched_at_secs: u64, now_secs: u64, ttl_secs: u64) -> bool {
+    now_secs.saturating_sub(fetched_at_secs) < ttl_secs
 }
 
 #[cfg(test)]

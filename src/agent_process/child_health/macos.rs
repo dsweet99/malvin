@@ -1,4 +1,4 @@
-use super::child_health::health::ChildHealth;
+use super::child_health::health::{ChildHealth, ProcState};
 use errno::errno;
 use libc::ESRCH;
 use libproc::proc_pid::pidinfo;
@@ -28,9 +28,7 @@ pub(super) fn sample_child_health_macos(pid: u32) -> ChildHealth {
 #[must_use]
 fn zombie_without_task_info() -> ChildHealth {
     ChildHealth {
-        exists: true,
-        zombie: true,
-        state_hint: Some('Z'),
+        state: ProcState::Exited,
         counters_trusted: false,
         cpu_time_total: 0,
         thread_count: None,
@@ -67,15 +65,12 @@ fn child_health_from_pid_info_parts(fields: &SampledTaskPidInfo) -> ChildHealth 
         .saturating_add(fields.pti_total_system);
     let thread_count = u32::try_from(fields.pti_threadnum.max(0)).ok();
     let voluntary_ctxt = Some(u64::try_from(i64::from(fields.pti_csw).max(0)).unwrap_or(0));
-    let state_hint = if zombie {
-        Some('Z')
-    } else {
-        status_char_hint(fields.pbi_status)
-    };
     ChildHealth {
-        exists: true,
-        zombie,
-        state_hint,
+        state: if zombie {
+            ProcState::Exited
+        } else {
+            ProcState::Live
+        },
         counters_trusted: true,
         cpu_time_total: cpu,
         thread_count,
@@ -84,65 +79,26 @@ fn child_health_from_pid_info_parts(fields: &SampledTaskPidInfo) -> ChildHealth 
     }
 }
 
-#[must_use]
-const fn status_char_hint(status: u32) -> Option<char> {
-    match status {
-        2 => Some('R'),
-        3 => Some('S'),
-        4 => Some('T'),
-        _ => None,
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn status_char_hint_maps_known_pbi_status_values() {
-        let h = child_health_from_pid_info_parts(&SampledTaskPidInfo {
-            pbi_status: 2,
-            pti_total_user: 0,
-            pti_total_system: 0,
-            pti_threadnum: 1,
-            pti_csw: 0,
-        });
-        assert_eq!(h.state_hint, Some('R'));
-        assert!(!h.zombie);
-
-        let h = child_health_from_pid_info_parts(&SampledTaskPidInfo {
-            pbi_status: 3,
-            pti_total_user: 0,
-            pti_total_system: 0,
-            pti_threadnum: 1,
-            pti_csw: 0,
-        });
-        assert_eq!(h.state_hint, Some('S'));
-        assert!(!h.zombie);
-
-        let h = child_health_from_pid_info_parts(&SampledTaskPidInfo {
-            pbi_status: 4,
-            pti_total_user: 0,
-            pti_total_system: 0,
-            pti_threadnum: 1,
-            pti_csw: 0,
-        });
-        assert_eq!(h.state_hint, Some('T'));
-        assert!(!h.zombie);
-
-        let h = child_health_from_pid_info_parts(&SampledTaskPidInfo {
-            pbi_status: 99,
-            pti_total_user: 0,
-            pti_total_system: 0,
-            pti_threadnum: 1,
-            pti_csw: 0,
-        });
-        assert_eq!(h.state_hint, None);
-        assert!(!h.zombie);
+    fn non_zombie_pbi_status_values_are_live() {
+        for pbi_status in [2, 3, 4, 99] {
+            let h = child_health_from_pid_info_parts(&SampledTaskPidInfo {
+                pbi_status,
+                pti_total_user: 0,
+                pti_total_system: 0,
+                pti_threadnum: 1,
+                pti_csw: 0,
+            });
+            assert_eq!(h.state, ProcState::Live, "{pbi_status}");
+        }
     }
 
     #[test]
-    fn zombie_status_sets_zombie_and_z_state_hint() {
+    fn zombie_status_is_exited() {
         let h = child_health_from_pid_info_parts(&SampledTaskPidInfo {
             pbi_status: 5,
             pti_total_user: 10,
@@ -150,8 +106,7 @@ mod tests {
             pti_threadnum: 2,
             pti_csw: 3,
         });
-        assert!(h.zombie);
-        assert_eq!(h.state_hint, Some('Z'));
+        assert_eq!(h.state, ProcState::Exited);
         assert_eq!(h.cpu_time_total, 30);
         assert_eq!(h.thread_count, Some(2));
         assert_eq!(h.voluntary_ctxt, Some(3));
@@ -160,7 +115,7 @@ mod tests {
     #[test]
     fn pid_out_of_i32_range_returns_cannot_sample_without_panicking() {
         let h = sample_child_health_macos(u32::MAX);
-        assert!(h.exists);
+        assert_eq!(h.state, ProcState::Unknown);
         assert!(!h.counters_trusted);
     }
 
@@ -168,8 +123,8 @@ mod tests {
     fn sample_child_health_macos_reports_absent_for_dead_pid() {
         let h = sample_child_health_macos(2_147_483_646);
         assert_ne!(
-            (h.exists, h.counters_trusted),
-            (false, false),
+            (h.state, h.counters_trusted),
+            (ProcState::Absent, false),
             "unexpected ChildHealth tuple: {h:?}"
         );
     }
@@ -183,15 +138,15 @@ mod tests {
             pti_threadnum: 1,
             pti_csw: 0,
         });
-        assert!(h.exists);
+        assert_eq!(h.state, ProcState::Live);
     }
 
     #[test]
     fn unlikely_pid_sample_has_absent_cannot_sample_or_live_shape() {
         let h = sample_child_health_macos(2_147_483_646);
         assert_ne!(
-            (h.exists, h.counters_trusted),
-            (false, false),
+            (h.state, h.counters_trusted),
+            (ProcState::Absent, false),
             "unexpected ChildHealth tuple: {h:?}"
         );
     }
@@ -204,7 +159,6 @@ mod kiss_cov_gate_refs {
     #[test]
     fn kiss_cov_unit_names() {
         let _ = child_health_from_sampled_task;
-        let _ = status_char_hint;
         let _ = zombie_without_task_info;
     }
 }

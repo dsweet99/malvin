@@ -60,25 +60,13 @@ pub(crate) fn scope_manager_alive_with(
 }
 
 #[must_use]
-pub(crate) fn proc_stat_state(stat: &str) -> Option<char> {
-    let (_, rest) = stat.rsplit_once(')')?;
-    rest.trim_start().chars().next()
-}
-
-#[must_use]
 pub(crate) fn pid_has_exited(pid: u32) -> bool {
     if i32::try_from(pid).is_err() {
         return true;
     }
-    if let Ok(stat) = std::fs::read_to_string(format!("/proc/{pid}/stat")) {
-        return proc_stat_state(&stat).is_none_or(|state| matches!(state, 'Z' | 'X' | 'x'));
-    }
-    let health = crate::agent_process::child_health::sample_child_health(pid);
-    !health.exists
-        || health.zombie
-        || health
-            .state_hint
-            .is_some_and(|state| matches!(state, 'Z' | 'X' | 'x'))
+    crate::agent_process::child_health::sample_child_health(pid)
+        .state
+        .has_exited()
 }
 
 #[cfg(test)]

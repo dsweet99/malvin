@@ -1,10 +1,31 @@
 use std::time::Instant;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProcState {
+    Absent,
+    Exited,
+    Live,
+    Unknown,
+}
+
+impl ProcState {
+    #[must_use]
+    pub const fn from_proc_state_char(state: char) -> Self {
+        match state {
+            'Z' | 'X' | 'x' => Self::Exited,
+            _ => Self::Live,
+        }
+    }
+
+    #[must_use]
+    pub const fn has_exited(self) -> bool {
+        matches!(self, Self::Absent | Self::Exited)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChildHealth {
-    pub exists: bool,
-    pub zombie: bool,
-    pub state_hint: Option<char>,
+    pub state: ProcState,
     pub counters_trusted: bool,
     pub cpu_time_total: u64,
     pub thread_count: Option<u32>,
@@ -15,9 +36,7 @@ pub struct ChildHealth {
 impl ChildHealth {
     pub(crate) fn process_absent() -> Self {
         Self {
-            exists: false,
-            zombie: false,
-            state_hint: None,
+            state: ProcState::Absent,
             counters_trusted: true,
             cpu_time_total: 0,
             thread_count: None,
@@ -28,9 +47,7 @@ impl ChildHealth {
 
     pub(crate) fn cannot_sample() -> Self {
         Self {
-            exists: true,
-            zombie: false,
-            state_hint: None,
+            state: ProcState::Unknown,
             counters_trusted: false,
             cpu_time_total: 0,
             thread_count: None,

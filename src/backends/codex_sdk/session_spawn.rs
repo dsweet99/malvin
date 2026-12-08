@@ -6,8 +6,8 @@ pub(crate) async fn codex_spawn_bridge(
     args: BridgeSpawnArgs<'_>,
     service: Option<&str>,
 ) -> Result<CodexSession, AgentError> {
-    let ticket =
-        crate::agent_process::malvin_sandbox::take_sandbox_spawn_ticket().map_err(AgentError)?;
+    let ticket = crate::agent_process::malvin_sandbox::take_sandbox_spawn_ticket()
+        .map_err(AgentError::classified)?;
     let session = spawn_codex_session(&args, service, ticket)?;
     start_mem_watch(session.stdio.mem_watch_args());
     codex_initialize(&session).await?;

@@ -56,7 +56,7 @@ pub(super) fn run_done_from_turn(
     let raw = value
         .pointer("/params/turn/status")
         .and_then(|v| v.as_str())
-        .ok_or_else(|| AgentError("codex turn completed without status".into()))?;
+        .ok_or_else(|| AgentError::ordinary("codex turn completed without status"))?;
     let status = RunDoneStatus::from_raw(raw);
     Ok(BridgeEvent::RunDone {
         status,
@@ -86,7 +86,7 @@ pub(super) fn finish_codex_status(
     let Some(detail) = turn_error_message(value, status) else {
         return Ok(());
     };
-    Err(AgentError(format!("codex turn {detail}")))
+    Err(AgentError::classified(format!("codex turn {detail}")))
 }
 
 pub(super) fn turn_duration_ms(value: &serde_json::Value) -> Option<u64> {

@@ -7,12 +7,7 @@ fn child_health_transport_errors_require_coder_session_teardown() {
     let _guard = crate::test_support::test_utils::test_env_lock();
     crate::test_support::test_utils::clear_test_no_real_agent_env();
     for msg in [
-        "acp child process appears hung",
-        "acp child process is not running",
-        "acp child process is zombie",
-        "acp stdout closed",
         "acp: WritableIterable is closed",
-        "bridge drain timed out waiting for run_done after 1s without a bridge event (bridge quiet; likely hung or stalled)",
         "bridge timed out waiting for run_done after 1s without a bridge event (bridge quiet; likely hung or stalled)",
         "npm pi rpc timed out waiting for npm pi event after 45s of silence",
         "npm pi stdout closed",
@@ -118,7 +113,7 @@ fn mock_agent_mode_keeps_session_after_ping_retriable_error() {
         "Error: RetriableError: [unavailable] PING timed out"
     ));
     assert!(agent_error_requires_coder_session_teardown(
-        "acp child process is not running"
+        "bridge stdout closed"
     ));
     crate::test_support::test_utils::clear_test_no_real_agent_env();
 }

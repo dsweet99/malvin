@@ -58,7 +58,7 @@ pub(crate) use unix_process_group_kill_targets::{
     clear_session_spawn_affiliation, refresh_session_spawn_affiliation,
 };
 #[cfg(unix)]
-pub(crate) use unix_process_group_ps::pid_alive;
+pub(crate) use unix_process_group_ps::{pid_alive, signal_pid};
 pub use unix_process_group_ps::{signal_process_group, snapshot_pids, spawned_pids_since_baseline};
 pub use unix_process_group_teardown::{
     reap_baseline_amnestied_agent_orphans_blocking, terminate_agent_process_group,

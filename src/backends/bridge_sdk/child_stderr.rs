@@ -27,15 +27,15 @@ pub(crate) fn take_stdio_forward_stderr_filtered(
     let stdin = child
         .stdin
         .take()
-        .ok_or_else(|| AgentError(format!("{label} stdin missing")))?;
+        .ok_or_else(|| AgentError::ordinary(format!("{label} stdin missing")))?;
     let stdout = child
         .stdout
         .take()
-        .ok_or_else(|| AgentError(format!("{label} stdout missing")))?;
+        .ok_or_else(|| AgentError::ordinary(format!("{label} stdout missing")))?;
     let stderr = child
         .stderr
         .take()
-        .ok_or_else(|| AgentError(format!("{label} stderr missing")))?;
+        .ok_or_else(|| AgentError::ordinary(format!("{label} stderr missing")))?;
     start_warning_forward_filtered(stderr, drop_line);
     Ok((stdin, stdout))
 }

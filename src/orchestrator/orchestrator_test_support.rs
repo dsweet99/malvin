@@ -62,6 +62,6 @@ mod tests {
     fn workflow_ctx_for_smoke_builds_context() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let (_artifacts, _store, ctx) = workflow_ctx_for_smoke(&tmp, "support_smoke");
-        assert!(ctx.contains_key("plan_path"));
+        assert!(ctx.contains_key("user_request_path"));
     }
 }

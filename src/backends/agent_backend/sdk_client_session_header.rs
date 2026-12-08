@@ -78,7 +78,7 @@ async fn send_header_once(
     let started = std::time::Instant::now();
     let result = match live_session(client) {
         Some(session) => session.send_prompt(prompt).await,
-        None => Err(AgentError("begin_coder_session was not called".into())),
+        None => Err(AgentError::ordinary("begin_coder_session was not called")),
     };
     if let Some(p) = opts.llm_phase {
         crate::run_timing::record_llm(client.timing.as_ref(), p, started.elapsed());

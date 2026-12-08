@@ -31,8 +31,8 @@ impl SdkClient {
         cwd: &Path,
     ) -> Result<CoderSessionEnsure, AgentError> {
         if self.header_lifecycle.is_unbound() {
-            return Err(AgentError(
-                "start_coder_session requires bind_session_header before ensure/deliver".into(),
+            return Err(AgentError::ordinary(
+                "start_coder_session requires bind_session_header before ensure/deliver",
             ));
         }
         let ensure = self.ensure_coder_session(cwd).await?;
@@ -96,7 +96,7 @@ async fn begin_coder_session_resumed(
     cwd: &Path,
 ) -> Result<bool, AgentError> {
     if client.has_open_coder_session() {
-        return Err(AgentError(format!(
+        return Err(AgentError::ordinary(format!(
             "{} SDK session is already open",
             client.model.backend.label()
         )));

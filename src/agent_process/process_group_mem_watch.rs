@@ -22,6 +22,7 @@ pub struct MemWatchHandles {
     pub limit_bytes: u64,
     pub spawn_pid_baseline: HashSet<u32>,
     pub run_dir: Option<std::path::PathBuf>,
+    pub gate_iteration: crate::gate_loop_session::GateIterationCell,
 }
 
 #[cfg(unix)]
@@ -172,7 +173,11 @@ async fn terminate_for_memory(
     handles: &MemWatchHandles,
     facts: crate::agent_process::sandbox_oom::SandboxOomKillFacts<'_>,
 ) {
-    record_sandbox_oom_marker(handles.run_dir.as_deref(), facts);
+    record_sandbox_oom_marker(
+        handles.run_dir.as_deref(),
+        handles.gate_iteration.get(),
+        facts,
+    );
     crate::agent_process::unix_process_group_teardown::terminate_agent_process_group(
         handles.pgid,
         &handles.spawn_pid_baseline,
@@ -183,12 +188,12 @@ async fn terminate_for_memory(
 #[cfg(unix)]
 fn record_sandbox_oom_marker(
     run_dir: Option<&Path>,
+    gate_iteration: usize,
     facts: crate::agent_process::sandbox_oom::SandboxOomKillFacts<'_>,
 ) {
     let Some(run_dir) = run_dir else {
         return;
     };
-    let gate_iteration = crate::gate_loop_session::active_gate_iteration().unwrap_or(0);
     let record =
         crate::agent_process::sandbox_oom::SandboxOomKillRecord::from_facts(gate_iteration, facts);
     if let Err(e) = crate::agent_process::sandbox_oom::record_sandbox_oom_kill(run_dir, record) {

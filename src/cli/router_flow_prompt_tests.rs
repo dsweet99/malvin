@@ -8,7 +8,7 @@ use malvin::flow_prompt_join_test_helpers::flow_test_artifacts;
 use malvin::prompts::{PromptStore, ROUTER_B_DONE_NOTE_MD, ROUTER_B_SATISFY_MD};
 
 #[test]
-fn build_router_a_prompt_expands_malvin_command_with_active_model() {
+fn build_router_a_prompt_rejects_removed_context_key_loudly() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let prompt_root = tmp.path().join("prompts");
     std::fs::create_dir_all(&prompt_root).expect("mkdir prompts");
@@ -25,16 +25,15 @@ fn build_router_a_prompt_expands_malvin_command_with_active_model() {
     .expect("write code_extra");
     let store = PromptStore::with_root(prompt_root);
     let artifacts = flow_test_artifacts(&tmp);
-    let body = build_router_a_prompt(RouterAPromptInput {
+    let err = build_router_a_prompt(RouterAPromptInput {
         store: &store,
         artifacts: &artifacts,
         model: "composer-2",
         gates: false,
         gates_just_ran: false,
     })
-    .expect("router_a");
-    assert!(body.contains("malvin --model=composer-2"));
-    assert!(!body.contains("{{ malvin_command }}"));
+    .expect_err("malvin_command is no longer a context key");
+    assert!(err.contains("router_a.md") && err.contains("{{"), "{err}");
 }
 
 #[test]

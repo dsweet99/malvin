@@ -10,8 +10,8 @@ pub(crate) async fn cursor_spawn_bridge(
     args: BridgeSpawnArgs<'_>,
     resume_agent_id: Option<&str>,
 ) -> Result<BridgeSession, AgentError> {
-    let ticket =
-        crate::agent_process::malvin_sandbox::take_sandbox_spawn_ticket().map_err(AgentError)?;
+    let ticket = crate::agent_process::malvin_sandbox::take_sandbox_spawn_ticket()
+        .map_err(AgentError::classified)?;
     let model = args.wire_model();
     let session = cursor_open_bridge_session(args, ticket)?;
     start_mem_watch(session.stdio.mem_watch_args());
@@ -49,7 +49,7 @@ fn cursor_open_bridge_session(
     let (node, bridge) = cursor_resolve_node_and_bridge()?;
     let mut child = cursor_build_bridge_command(&node, &bridge, args.cwd, &mut ticket)
         .spawn()
-        .map_err(|e| AgentError(format!("spawn cursor-sdk-bridge: {e}")))?;
+        .map_err(|e| AgentError::ordinary(format!("spawn cursor-sdk-bridge: {e}")))?;
     let handles = cursor_take_stdio(&mut child)?;
     cursor_note_sandbox(ticket, args.cwd, handles.pgid, &handles.baseline)?;
     Ok(cursor_assemble_session(args, child, handles))
@@ -66,15 +66,15 @@ fn cursor_take_stdio(child: &mut tokio::process::Child) -> Result<CursorChildStd
     let stdin = child
         .stdin
         .take()
-        .ok_or_else(|| AgentError("bridge stdin missing".into()))?;
+        .ok_or_else(|| AgentError::ordinary("bridge stdin missing"))?;
     let stdout = child
         .stdout
         .take()
-        .ok_or_else(|| AgentError("bridge stdout missing".into()))?;
+        .ok_or_else(|| AgentError::ordinary("bridge stdout missing"))?;
     let stderr = child
         .stderr
         .take()
-        .ok_or_else(|| AgentError("bridge stderr missing".into()))?;
+        .ok_or_else(|| AgentError::ordinary("bridge stderr missing"))?;
     super::cursor_sdk::bridge_stderr::start_filtered_forward(stderr);
     Ok(CursorChildStdio {
         stdin,
@@ -96,7 +96,7 @@ fn cursor_note_sandbox(
         baseline.clone(),
         cwd,
     )
-    .map_err(AgentError)
+    .map_err(AgentError::classified)
 }
 
 fn cursor_assemble_session(
@@ -122,8 +122,9 @@ fn cursor_assemble_session(
 
 fn cursor_resolve_node_and_bridge() -> Result<(std::path::PathBuf, std::path::PathBuf), AgentError>
 {
-    let bridge = resolve_bridge_js().map_err(AgentError)?;
-    let node = super::cursor_sdk::node_resolve::resolve_node_bin().map_err(AgentError)?;
+    let bridge = resolve_bridge_js().map_err(AgentError::classified)?;
+    let node =
+        super::cursor_sdk::node_resolve::resolve_node_bin().map_err(AgentError::classified)?;
     Ok((node, bridge))
 }
 

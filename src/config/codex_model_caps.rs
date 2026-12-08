@@ -87,24 +87,13 @@ pub(crate) fn find_codex_model<'a>(
 }
 
 pub(crate) fn write_codex_model_caps(caps: &[CodexModelCaps]) -> Result<(), String> {
-    let path = codex_models_cache_path();
-    if let Some(parent) = path.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
     let items: Vec<Value> = caps.iter().map(CodexModelCaps::to_cache_item).collect();
-    let body = serde_json::to_string_pretty(&items).map_err(|e| e.to_string())?;
-    std::fs::write(&path, body).map_err(|e| format!("write {}: {e}", path.display()))
+    crate::atomic_file::write_json_pretty(&codex_models_cache_path(), &items)
 }
 
 #[must_use]
 pub(crate) fn cached_codex_model_caps() -> Vec<CodexModelCaps> {
-    let Ok(body) = std::fs::read_to_string(codex_models_cache_path()) else {
-        return Vec::new();
-    };
-    let Ok(Value::Array(items)) = serde_json::from_str::<Value>(&body) else {
-        return Vec::new();
-    };
-    items
+    crate::atomic_file::read_json_array(&codex_models_cache_path())
         .iter()
         .filter_map(CodexModelCaps::from_cache_item)
         .collect()

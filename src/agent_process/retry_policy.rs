@@ -137,7 +137,7 @@ pub(crate) fn plan_text_retry(
     attempt: u32,
     max_attempts: u32,
 ) -> Result<AgentRetryOutcome, AgentError> {
-    let err = AgentError(msg.to_string());
+    let err = AgentError::classified(msg.to_string());
     plan_agent_retry(&err, attempt, AttemptCeiling::at_most_u32(max_attempts))
 }
 

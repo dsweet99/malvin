@@ -66,9 +66,7 @@ pub(crate) fn decide_router_gates_exit(
     backups: &SessionDotfileBackups,
     iteration: Iteration,
 ) -> RouterLoopPolicy {
-    malvin::gate_loop_session::set_active_gate_iteration(Some(iteration.current()));
     let gate_result = run_router_workspace_gates(artifacts, backups, true);
-    malvin::gate_loop_session::set_active_gate_iteration(None);
     if let Err(err) =
         crate::artifacts::record_gate_result(artifacts, iteration.current(), gate_result.is_ok())
     {

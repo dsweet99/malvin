@@ -2,13 +2,13 @@ use std::collections::HashMap;
 
 use crate::prompts::*;
 #[test]
-fn substitute_replaces_dollar_keys_and_validate_required_ok_when_header_present() {
+fn render_keeps_dollar_keys_literal_and_validate_required_ok_when_header_present() {
     {
         let mut m = HashMap::new();
         m.insert("plan_path".to_string(), "/p".to_string());
         assert_eq!(
-            crate::prompts::substitute_template("Hello $plan_path end", &m),
-            "Hello /p end"
+            crate::prompts::render_template("Hello $plan_path end", &m),
+            "Hello $plan_path end"
         );
     }
     {
@@ -18,17 +18,6 @@ fn substitute_replaces_dollar_keys_and_validate_required_ok_when_header_present(
         let store = PromptStore::with_root(root.to_path_buf());
         store.validate_required().expect("header is present");
     }
-}
-
-#[test]
-fn render_expands_coding_rules_placeholder_to_empty() {
-    let tmp = tempfile::tempdir().unwrap();
-    let root = tmp.path();
-    std::fs::write(root.join("header.md"), "H").unwrap();
-    std::fs::write(root.join("probe.md"), "{{ coding_rules }}").unwrap();
-    let store = PromptStore::with_root(root.to_path_buf());
-    let out = store.render("probe.md", &HashMap::new()).unwrap();
-    assert_eq!(out, "");
 }
 
 #[test]

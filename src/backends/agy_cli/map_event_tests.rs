@@ -49,9 +49,18 @@ fn recorded_tool_turn_maps_text_tools_usage_and_result() {
     let summary = Some("run_command echo probe-ok".to_string());
     assert_eq!(
         tool_phases(&events),
-        [("start".to_string(), summary.clone()), ("complete".to_string(), summary)]
+        [
+            ("start".to_string(), summary.clone()),
+            ("complete".to_string(), summary)
+        ]
     );
-    let BridgeEvent::RunDone { status, result, usage, error, .. } = run_done_event(&mut state)
+    let BridgeEvent::RunDone {
+        status,
+        result,
+        usage,
+        error,
+        ..
+    } = run_done_event(&mut state)
     else {
         panic!("run_done");
     };
@@ -60,7 +69,9 @@ fn recorded_tool_turn_maps_text_tools_usage_and_result() {
     assert_eq!(error, None);
     assert_eq!(
         usage,
-        Some(json!({"inputTokens": 12028, "outputTokens": 92, "reasoningTokens": 47, "cacheReadTokens": 7812}))
+        Some(
+            json!({"inputTokens": 12028, "outputTokens": 92, "reasoningTokens": 47, "cacheReadTokens": 7812})
+        )
     );
 }
 
@@ -128,14 +139,18 @@ fn failed_tool_and_failed_result_report_errors() {
     let done_only = json!({"event":"step_update","step_update":{"step_index":5,"state":"DONE","step_type":"tool","tool_name":"view_file","tool_info":{"name":"view_file","parameters":{"AbsolutePath":"/nope"},"error":{"type":"x","message":"no such file"}}}});
     let events = map_agy_event(&done_only, &mut state);
     assert_eq!(tool_phases(&events).len(), 2);
-    assert!(matches!(&events[1], BridgeEvent::ToolCall { phase, error: Some(e), .. } if phase == "error" && e == "no such file"));
+    assert!(
+        matches!(&events[1], BridgeEvent::ToolCall { phase, error: Some(e), .. } if phase == "error" && e == "no such file")
+    );
     let failed = json!({"event":"result","result":{"status":"ERROR","response":"","error":"authentication failed or timed out"}});
     assert!(map_agy_event(&failed, &mut state).is_empty());
     assert_eq!(
         state.end,
         Some(TurnEnd {
             response: String::new(),
-            error: Some("agy turn ended with status ERROR: authentication failed or timed out".into()),
+            error: Some(
+                "agy turn ended with status ERROR: authentication failed or timed out".into()
+            ),
         })
     );
     let BridgeEvent::RunDone { status, result, .. } = run_done_event(&mut state) else {
@@ -234,7 +249,10 @@ fn interrupted_result_closes_active_tools_with_error_phase() {
     );
     assert_eq!(
         tool_phases(&start),
-        [("start".into(), Some("schedule Tiny scheduled task notification".into()))]
+        [(
+            "start".into(),
+            Some("schedule Tiny scheduled task notification".into())
+        )]
     );
     let closed = map_agy_event(
         &json!({
@@ -287,9 +305,15 @@ fn interrupted_result_closes_active_tools_with_error_phase() {
 #[test]
 fn tool_summary_uses_the_first_known_parameter() {
     let params = json!({"Query": "needle", "SearchPath": "/src\n  tree"});
-    assert_eq!(tool_summary(Some("grep_search"), Some(&params)), "grep_search /src tree");
+    assert_eq!(
+        tool_summary(Some("grep_search"), Some(&params)),
+        "grep_search /src tree"
+    );
     assert_eq!(tool_summary(None, None), "tool");
-    assert_eq!(tool_summary(Some("list_permissions"), Some(&json!({}))), "list_permissions");
+    assert_eq!(
+        tool_summary(Some("list_permissions"), Some(&json!({}))),
+        "list_permissions"
+    );
 }
 
 #[test]
@@ -301,7 +325,10 @@ fn tool_summary_includes_live_path_parameter() {
         "read_file /tmp/nosuch.txt"
     );
     assert_eq!(
-        tool_summary(Some("write_file"), Some(&json!({"Path": "/tmp/hello.txt", "Contents": "hi"}))),
+        tool_summary(
+            Some("write_file"),
+            Some(&json!({"Path": "/tmp/hello.txt", "Contents": "hi"}))
+        ),
         "write_file /tmp/hello.txt"
     );
 }
@@ -362,8 +389,12 @@ fn spawn_args_and_stdin_message_follow_the_headless_protocol() {
     assert!(argv.iter().any(|a| a == "--dangerously-skip-permissions"));
     let bare = agy_args(&parse_model_id("agy:gemini-4-hydrogen-low").expect("bare"));
     assert!(!bare.iter().any(|a| a == "--effort"));
-    assert!(is_teardown_cancel_line("error: stream input cancelled: context canceled\n"));
-    assert!(!is_teardown_cancel_line("error: authentication failed or timed out"));
+    assert!(is_teardown_cancel_line(
+        "error: stream input cancelled: context canceled\n"
+    ));
+    assert!(!is_teardown_cancel_line(
+        "error: authentication failed or timed out"
+    ));
     assert_eq!(
         user_message("hi"),
         json!({"event": "user", "message": {"content": "hi"}})
@@ -383,18 +414,30 @@ fn model_listing_groups_effort_variants() {
     assert_eq!(
         rows,
         [
-            ("gemini-4-hydrogen".to_string(), "Gemini 4 Hydrogen effort=low|high".to_string()),
-            ("gemini-pro-orchestrator".to_string(), "Orchestrator (Carbon)".to_string()),
+            (
+                "gemini-4-hydrogen".to_string(),
+                "Gemini 4 Hydrogen effort=low|high".to_string()
+            ),
+            (
+                "gemini-pro-orchestrator".to_string(),
+                "Orchestrator (Carbon)".to_string()
+            ),
         ]
     );
 }
 
 #[test]
 fn startup_rejection_reports_the_agy_result_instead_of_the_broken_pipe() {
-    let pipe = || Err(AgentError("agy write: Broken pipe".into()));
-    let rejected = Err(AgentError("agy turn ended with status ERROR: invalid model selection".into()));
+    let pipe = || Err(AgentError::classified("agy write: Broken pipe"));
+    let rejected = Err(AgentError::classified(
+        "agy turn ended with status ERROR: invalid model selection",
+    ));
     let err = prefer_turn_error(pipe(), rejected).expect_err("rejected");
-    assert!(err.message.contains("invalid model selection"), "{}", err.message);
+    assert!(
+        err.message.contains("invalid model selection"),
+        "{}",
+        err.message
+    );
     let err = prefer_turn_error(pipe(), Ok(())).expect_err("pipe");
     assert!(err.message.contains("Broken pipe"), "{}", err.message);
     assert!(prefer_turn_error(Ok(()), Ok(())).is_ok());

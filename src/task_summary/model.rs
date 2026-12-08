@@ -66,6 +66,7 @@ async fn generate_one(
                     log_full_outgoing_prompts: false,
                 },
                 run_dir: None,
+                gate_iteration: crate::gate_loop_session::GateIterationCell::default(),
                 trace_path: Some(trace_path.to_path_buf()),
                 timing: None,
             },

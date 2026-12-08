@@ -75,10 +75,10 @@ pub use workspace::workspace_paths::{
     MALVIN_LOGS_REL, MALVIN_TEST_ALLOW_HOME_CONFIG_MUTATION, MALVIN_USER_HOME_DIR,
     WORK_DIR_MANIFEST, canonical_work_dir_for_logs, find_malvin_logs_root, git_worktree_toplevel,
     is_malvin_workspace, legacy_malvin_checks_path, malvin_acp_spawn_chamber_dir,
-    malvin_advice_path, malvin_checks_path, malvin_data_root, malvin_home_config_path,
-    malvin_home_logs_root, malvin_logs_root, malvin_user_home_root,
-    migrate_legacy_malvin_user_home, read_work_dir_manifest, remove_legacy_malvin_checks_file,
-    resolve_malvin_checks_path, workspace_logs_hash, write_work_dir_manifest,
+    malvin_checks_path, malvin_data_root, malvin_home_config_path, malvin_home_logs_root,
+    malvin_logs_root, malvin_user_home_root, migrate_legacy_malvin_user_home,
+    read_work_dir_manifest, remove_legacy_malvin_checks_file, resolve_malvin_checks_path,
+    workspace_logs_hash, write_work_dir_manifest,
 };
 pub mod terminal_palette;
 pub use workspace::run_id::{RunDirOptions, build_identifier, create_run_dir};
@@ -139,6 +139,7 @@ pub use run_timing::{
     print_summary_from_run_dir,
 };
 pub mod artifacts;
+pub(crate) mod atomic_file;
 mod cli;
 pub use cli::{Exit, entrypoint};
 #[cfg(any(test, debug_assertions))]
@@ -158,9 +159,7 @@ pub mod workflow_context;
 pub use orchestrator::check_abort;
 #[cfg(test)]
 pub use workflow_context::workflow_context;
-pub use workflow_context::{
-    PromptModelOpts, format_malvin_command, format_prompt_path, workflow_context_paths_only,
-};
+pub use workflow_context::{PromptModelOpts, format_prompt_path, workflow_context_paths_only};
 pub mod acp_trace_impersonation;
 pub mod coder_prompt_phase;
 pub mod heartbeat;

@@ -29,14 +29,13 @@ pub(crate) fn process_alive(_pid: u32) -> bool {
     false
 }
 
+#[cfg(unix)]
 pub(crate) fn stop_pid(pid: u32) {
-    let _ = Command::new("kill")
-        .args(["-TERM", &pid.to_string()])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
+    crate::agent_process::signal_pid(pid, libc::SIGTERM);
 }
+
+#[cfg(not(unix))]
+pub(crate) const fn stop_pid(_pid: u32) {}
 
 pub(crate) fn run_ollama_stop(model: &str) {
     let _ = Command::new(ollama_bin())
@@ -189,6 +188,19 @@ mod tests {
         assert!(process_alive(1));
         assert!(process_alive(std::process::id()));
         assert!(!process_alive(u32::MAX));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn stop_pid_terminates_child_with_sigterm() {
+        use std::os::unix::process::ExitStatusExt;
+        let mut child = Command::new("sleep")
+            .arg("30")
+            .spawn()
+            .expect("spawn sleep");
+        stop_pid(child.id());
+        let status = child.wait().expect("wait");
+        assert_eq!(status.signal(), Some(libc::SIGTERM));
     }
 
     #[test]

@@ -20,7 +20,7 @@ pub(crate) async fn spawn_create_bridge(
     label: &str,
     build: BridgeCommandBuilder<'_>,
 ) -> Result<BridgeSession, AgentError> {
-    let mut ticket = take_sandbox_spawn_ticket().map_err(AgentError)?;
+    let mut ticket = take_sandbox_spawn_ticket().map_err(AgentError::classified)?;
     let mut command = build(&mut ticket)?;
     command
         .current_dir(args.cwd)
@@ -29,7 +29,7 @@ pub(crate) async fn spawn_create_bridge(
         .stderr(Stdio::piped());
     let child = command
         .spawn()
-        .map_err(|error| AgentError(format!("spawn {label}: {error}")))?;
+        .map_err(|error| AgentError::ordinary(format!("spawn {label}: {error}")))?;
     let session = open_session(&args, child, ticket, label)?;
     start_mem_watch(session.stdio.mem_watch_args());
     send_create(
@@ -83,7 +83,7 @@ fn take_stdio(
     ),
     AgentError,
 > {
-    let missing = |stream: &str| AgentError(format!("{label} {stream} missing"));
+    let missing = |stream: &str| AgentError::ordinary(format!("{label} {stream} missing"));
     let stdin = child.stdin.take().ok_or_else(|| missing("stdin"))?;
     let stdout = child.stdout.take().ok_or_else(|| missing("stdout"))?;
     let stderr = child.stderr.take().ok_or_else(|| missing("stderr"))?;
@@ -96,5 +96,5 @@ fn register_sandbox(
     baseline: &HashSet<u32>,
     cwd: &std::path::Path,
 ) -> Result<(), AgentError> {
-    note_active_sandbox_session(ticket, pgid, baseline.clone(), cwd).map_err(AgentError)
+    note_active_sandbox_session(ticket, pgid, baseline.clone(), cwd).map_err(AgentError::classified)
 }

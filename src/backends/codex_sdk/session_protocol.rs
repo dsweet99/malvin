@@ -45,7 +45,7 @@ pub(crate) async fn codex_start_thread(
     let id = response
         .pointer("/result/thread/id")
         .and_then(|v| v.as_str())
-        .ok_or_else(|| AgentError("codex thread/start response missing thread id".into()))?;
+        .ok_or_else(|| AgentError::ordinary("codex thread/start response missing thread id"))?;
     *session
         .thread_id
         .lock()
@@ -78,7 +78,8 @@ fn resolved_thread_start_params(
     cwd: &std::path::Path,
     service: Option<&str>,
 ) -> Result<serde_json::Value, AgentError> {
-    let model = super::codex_sdk::discover::resolve_codex_model(model).map_err(AgentError)?;
+    let model =
+        super::codex_sdk::discover::resolve_codex_model(model).map_err(AgentError::classified)?;
     Ok(thread_start_params(
         model,
         cwd,
@@ -107,7 +108,7 @@ fn thread_start_params(
 }
 
 pub(crate) fn response_error(context: &str, response: &serde_json::Value) -> AgentError {
-    AgentError(format!(
+    AgentError::classified(format!(
         "{context}: {}",
         response.get("error").unwrap_or(response)
     ))

@@ -32,6 +32,7 @@ fn codex_session_from(
             log_full_outgoing_prompts: false,
         },
         run_dir: None,
+        gate_iteration: crate::gate_loop_session::GateIterationCell::default(),
         trace_path: None,
         timing: None,
     };

@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 pub(crate) mod health;
-pub use health::ChildHealth;
+pub use health::{ChildHealth, ProcState};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SilenceHealthOutcome {
@@ -72,17 +72,11 @@ const fn silence_outcome_from_pair(
     first: &ChildHealth,
     second: &ChildHealth,
 ) -> SilenceHealthOutcome {
-    if !first.exists {
-        return SilenceHealthOutcome::ChildNotRunning;
+    if let Some(ended) = exited_outcome(first.state) {
+        return ended;
     }
-    if first.zombie {
-        return SilenceHealthOutcome::ChildZombie;
-    }
-    if !second.exists {
-        return SilenceHealthOutcome::ChildNotRunning;
-    }
-    if second.zombie {
-        return SilenceHealthOutcome::ChildZombie;
+    if let Some(ended) = exited_outcome(second.state) {
+        return ended;
     }
     if health_indicates_progress(first, second) {
         SilenceHealthOutcome::StillBusyExtendWait
@@ -91,13 +85,18 @@ const fn silence_outcome_from_pair(
     }
 }
 
+const fn exited_outcome(state: ProcState) -> Option<SilenceHealthOutcome> {
+    match state {
+        ProcState::Absent => Some(SilenceHealthOutcome::ChildNotRunning),
+        ProcState::Exited => Some(SilenceHealthOutcome::ChildZombie),
+        ProcState::Live | ProcState::Unknown => None,
+    }
+}
+
 pub async fn evaluate_after_acp_silence(pid: u32, grace: Duration) -> SilenceHealthOutcome {
     let first = sample_child_health(pid);
-    if !first.exists {
-        return SilenceHealthOutcome::ChildNotRunning;
-    }
-    if first.zombie {
-        return SilenceHealthOutcome::ChildZombie;
+    if let Some(ended) = exited_outcome(first.state) {
+        return ended;
     }
     tokio::time::sleep(grace).await;
     let second = sample_child_health(pid);

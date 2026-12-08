@@ -24,13 +24,8 @@ fn default_store_with_unset_home() -> String {
 
 fn default_embedded_placeholder_context() -> HashMap<String, String> {
     let entries = [
-        ("plan_path", "/p"),
-        ("result_path", "/r"),
-        ("malvin_output_path", "/logs/run"),
         ("workspace_dir", "/logs/run"),
-        ("malvin_command", "malvin --model=cursor:auto"),
         ("quality_gates", ""),
-        ("advice_path", "./.malvin/advice.md"),
         ("agents_insert", ""),
         ("pi_extra", ""),
         ("malvin_advice", "TAG: Description"),
@@ -87,7 +82,9 @@ fn with_unset_home_profile(profile: std::path::PathBuf) -> SavedEnvVars {
 }
 
 fn render_default_header(store: &super::PromptStore, context: &HashMap<String, String>) -> String {
-    store.render("header.md", context).expect("render")
+    store
+        .render_prompt_only("header.md", context)
+        .expect("render")
 }
 
 #[test]

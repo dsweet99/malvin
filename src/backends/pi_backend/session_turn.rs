@@ -84,7 +84,9 @@ fn handle_response(
         let err = value
             .get("error")
             .map_or_else(|| value.to_string(), ToString::to_string);
-        return Some(Err(AgentError(format!("npm pi prompt rejected: {err}"))));
+        return Some(Err(AgentError::classified(format!(
+            "npm pi prompt rejected: {err}"
+        ))));
     }
     state.prompt_accepted = true;
     None

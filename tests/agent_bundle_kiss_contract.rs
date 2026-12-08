@@ -1,9 +1,11 @@
 #[test]
 fn agent_error_fmt_display_roundtrip() {
     use malvin::agent_process::AgentError;
-    let _ = AgentError;
     let _ = <AgentError as std::fmt::Display>::fmt;
-    assert_eq!(format!("{}", AgentError("contract".into())), "contract");
+    assert_eq!(
+        format!("{}", AgentError::classified("contract")),
+        "contract"
+    );
 }
 
 #[test]

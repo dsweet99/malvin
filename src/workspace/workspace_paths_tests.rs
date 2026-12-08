@@ -7,7 +7,6 @@ fn path_helpers_and_workspace_marker() {
             malvin_checks_path(work),
             crate::user_home_dir().join(".malvin").join("gates")
         );
-        assert_eq!(malvin_advice_path(work), work.join(".malvin/advice.md"));
         assert!(!is_malvin_workspace(work));
         std::fs::create_dir_all(work.join(MALVIN_DIR)).unwrap();
         assert!(is_malvin_workspace(work));

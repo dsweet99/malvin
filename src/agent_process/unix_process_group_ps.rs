@@ -165,14 +165,11 @@ pub(crate) fn pid_alive(pid: u32) -> bool {
     };
     let rc = unsafe { libc::kill(pid_i, 0) };
     if rc == 0 {
-        return !is_zombie(pid);
+        return !crate::agent_process::child_health::sample_child_health(pid)
+            .state
+            .has_exited();
     }
     std::io::Error::last_os_error().raw_os_error() != Some(libc::ESRCH)
-}
-
-#[cfg(unix)]
-fn is_zombie(pid: u32) -> bool {
-    crate::agent_process::child_health::sample_child_health(pid).zombie
 }
 
 #[cfg(unix)]

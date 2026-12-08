@@ -124,32 +124,18 @@ fn base_display(display: &str) -> String {
 }
 
 #[must_use]
-pub(crate) fn find_agy_model<'a>(
-    caps: &'a [AgyModelCaps],
-    slug: &str,
-) -> Option<&'a AgyModelCaps> {
+pub(crate) fn find_agy_model<'a>(caps: &'a [AgyModelCaps], slug: &str) -> Option<&'a AgyModelCaps> {
     caps.iter().find(|model| model.id == slug)
 }
 
 pub(crate) fn write_agy_model_caps(caps: &[AgyModelCaps]) -> Result<(), String> {
-    let path = agy_models_cache_path();
-    if let Some(parent) = path.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
     let items: Vec<Value> = caps.iter().map(AgyModelCaps::to_cache_item).collect();
-    let body = serde_json::to_string_pretty(&items).map_err(|e| e.to_string())?;
-    std::fs::write(&path, body).map_err(|e| format!("write {}: {e}", path.display()))
+    crate::atomic_file::write_json_pretty(&agy_models_cache_path(), &items)
 }
 
 #[must_use]
 pub(crate) fn cached_agy_model_caps() -> Vec<AgyModelCaps> {
-    let Ok(body) = std::fs::read_to_string(agy_models_cache_path()) else {
-        return Vec::new();
-    };
-    let Ok(Value::Array(items)) = serde_json::from_str::<Value>(&body) else {
-        return Vec::new();
-    };
-    items
+    crate::atomic_file::read_json_array(&agy_models_cache_path())
         .iter()
         .filter_map(AgyModelCaps::from_cache_item)
         .collect()

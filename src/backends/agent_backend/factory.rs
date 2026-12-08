@@ -33,7 +33,7 @@ pub const fn agent_io_options(
     }
 }
 
-pub const fn build_agent_backend(
+pub fn build_agent_backend(
     model: ParsedModel,
     max_acp_retries: u32,
     emit_stdout_markdown: bool,
@@ -46,7 +46,7 @@ pub const fn build_agent_backend(
     )
 }
 
-pub const fn build_agent_backend_with_tee(
+pub fn build_agent_backend_with_tee(
     model: ParsedModel,
     max_acp_retries: u32,
     tee: AgentStdoutTeeFlags,

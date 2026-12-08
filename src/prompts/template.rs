@@ -1,16 +1,30 @@
 use std::collections::HashMap;
 
 #[allow(clippy::implicit_hasher)]
+#[must_use]
 pub fn render_template(prompt_text: &str, context: &HashMap<String, String>) -> String {
-    let mut keys: Vec<&String> = context.keys().collect();
-    keys.sort_unstable();
-    let mut translated = prompt_text.to_string();
-    for key in keys {
-        let needle = format!("{{{{ {key} }}}}");
-        let dollar = format!("${key}");
-        translated = translated.replace(&needle, &dollar);
+    let mut out = String::with_capacity(prompt_text.len());
+    let mut rest = prompt_text;
+    while let Some(open) = rest.find("{{") {
+        let after_open = &rest[open + 2..];
+        let Some(close) = after_open.find("}}") else {
+            break;
+        };
+        let raw = &after_open[..close];
+        let value = is_spaced_brace_placeholder_inner(raw)
+            .then(|| context.get(raw.trim()))
+            .flatten();
+        if let Some(value) = value {
+            out.push_str(&rest[..open]);
+            out.push_str(value);
+            rest = &after_open[close + 2..];
+        } else {
+            out.push_str(&rest[..open + 2]);
+            rest = after_open;
+        }
     }
-    substitute_template(&translated, context)
+    out.push_str(rest);
+    out
 }
 
 pub(crate) fn is_spaced_brace_placeholder_inner(raw: &str) -> bool {
@@ -79,38 +93,6 @@ pub fn malformed_brace_placeholders(text: &str) -> Vec<String> {
     bad
 }
 
-#[must_use]
-pub fn substitute_template(template: &str, context: &HashMap<String, String>) -> String {
-    let mut out = String::with_capacity(template.len());
-    let chars: Vec<char> = template.chars().collect();
-    let mut i = 0usize;
-    while i < chars.len() {
-        if chars[i] == '$' && i + 1 < chars.len() {
-            if chars[i + 1] == '$' {
-                out.push('$');
-                i += 2;
-                continue;
-            }
-            let start = i + 1;
-            let mut end = start;
-            while end < chars.len() && (chars[end].is_ascii_alphanumeric() || chars[end] == '_') {
-                end += 1;
-            }
-            if end > start {
-                let key: String = chars[start..end].iter().collect();
-                if let Some(val) = context.get(&key) {
-                    out.push_str(val);
-                    i = end;
-                    continue;
-                }
-            }
-        }
-        out.push(chars[i]);
-        i += 1;
-    }
-    out
-}
-
 #[cfg(test)]
 mod template_kiss {
     #[test]
@@ -132,8 +114,7 @@ mod template_kiss {
         }
     }
     #[test]
-    fn malformed_brace_placeholders_accepts_spaced_key_and_render_template_replaces_brace_and_dollar_keys()
-     {
+    fn malformed_brace_placeholders_accepts_spaced_key_and_render_template_replaces_brace_keys() {
         {
             let bad = super::malformed_brace_placeholders("x {{ plan_path }} y");
             assert!(bad.is_empty());
@@ -156,12 +137,35 @@ mod template_kiss {
     }
 
     #[test]
-    fn substitute_template_treats_double_dollar_as_literal() {
+    fn render_template_fills_only_brace_placeholders_and_leaves_dollar_text_alone() {
         let mut ctx = std::collections::HashMap::new();
-        ctx.insert("plan_path".to_string(), "/tmp/plan".to_string());
-        assert_eq!(
-            super::substitute_template("use $$plan_path", &ctx),
-            "use $plan_path"
-        );
+        ctx.insert("exp_log".to_string(), "/runs/x/exp.md".to_string());
+        ctx.insert("plan_path".to_string(), "/runs/x/plan.md".to_string());
+        let cases = [
+            ("Backup: {{ exp_log }}_old", "Backup: /runs/x/exp.md_old"),
+            ("Shell PID is $$ here.", "Shell PID is $$ here."),
+            ("Literal $plan_path in prose", "Literal $plan_path in prose"),
+            ("Cost {{ plan_path }}$$", "Cost /runs/x/plan.md$$"),
+            (
+                "Math $x^2$ and {{ missing }} stay",
+                "Math $x^2$ and {{ missing }} stay",
+            ),
+            (
+                "{{ plan_path }}{{ exp_log }}",
+                "/runs/x/plan.md/runs/x/exp.md",
+            ),
+            ("unclosed {{ plan_path", "unclosed {{ plan_path"),
+        ];
+        for (template, want) in cases {
+            assert_eq!(super::render_template(template, &ctx), want, "{template}");
+        }
+    }
+
+    #[test]
+    fn render_template_does_not_expand_placeholders_inside_values() {
+        let mut ctx = std::collections::HashMap::new();
+        ctx.insert("a".to_string(), "{{ b }} $b".to_string());
+        ctx.insert("b".to_string(), "B".to_string());
+        assert_eq!(super::render_template("{{ a }}", &ctx), "{{ b }} $b");
     }
 }

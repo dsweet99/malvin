@@ -51,6 +51,7 @@ async fn watch_process_group_memory_enforces_after_reader_dead() {
         limit_bytes: 1,
         spawn_pid_baseline: baseline,
         run_dir: None,
+        gate_iteration: malvin::gate_loop_session::GateIterationCell::default(),
     })
     .await;
     assert!(
@@ -77,6 +78,7 @@ async fn malvin_oom_watcher_kills_agent_sleep_at_low_limit() {
         limit_bytes: 1,
         spawn_pid_baseline: baseline,
         run_dir: None,
+        gate_iteration: malvin::gate_loop_session::GateIterationCell::default(),
     })
     .await;
     assert!(

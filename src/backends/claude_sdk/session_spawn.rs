@@ -16,8 +16,9 @@ fn bridge_command(
     params: &[crate::config::model_id::ModelParam],
     ticket: &mut SandboxSpawnTicket,
 ) -> Result<tokio::process::Command, AgentError> {
-    let bridge = resolve_bridge_js().map_err(AgentError)?;
-    let node = crate::backends::cursor_sdk::node_resolve::resolve_node_bin().map_err(AgentError)?;
+    let bridge = resolve_bridge_js().map_err(AgentError::classified)?;
+    let node = crate::backends::cursor_sdk::node_resolve::resolve_node_bin()
+        .map_err(AgentError::classified)?;
     let mut command = crate::agent_process::agent_scope::malvin_agent_tokio_command(node, ticket);
     crate::backends::cursor_sdk::node_resolve::apply_quiet_node_cli(&mut command);
     command.arg(bridge);

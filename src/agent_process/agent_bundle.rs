@@ -46,6 +46,13 @@ impl AgentError {
     }
 
     #[must_use]
+    pub fn classified(message: impl Into<String>) -> Self {
+        let message = message.into();
+        let fault = crate::agent_process::classify_agent_fault(&message);
+        Self { message, fault }
+    }
+
+    #[must_use]
     pub fn requires_coder_session_teardown(&self) -> bool {
         match self.fault {
             AgentFault::SessionDead | AgentFault::CursorBusy | AgentFault::StaleAuth => true,
@@ -60,12 +67,6 @@ impl AgentError {
     }
 }
 
-#[allow(non_snake_case)]
-#[must_use]
-pub fn AgentError(message: String) -> AgentError {
-    let fault = crate::agent_process::classify_agent_fault(&message);
-    AgentError { message, fault }
-}
 
 #[derive(Debug, Clone, thiserror::Error)]
 #[error("{0}")]
@@ -84,8 +85,7 @@ pub struct AgentIoOptions {
 #[cfg(test)]
 #[test]
 fn agent_error_display_roundtrip() {
-    let _ = AgentError;
-    let err = AgentError("e".into());
+    let err = AgentError::classified("e");
     assert_eq!(err.to_string(), "e");
     assert_eq!(format!("{err}"), "e");
     assert_eq!(err.fault, AgentFault::Ordinary);

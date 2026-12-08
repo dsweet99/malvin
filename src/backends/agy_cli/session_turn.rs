@@ -72,16 +72,19 @@ pub(crate) fn finish_turn(session: &AgySession, state: &mut TurnState) -> Result
     match ev {
         BridgeEvent::RunDone {
             error: Some(error), ..
-        } => Err(AgentError(error)),
+        } => Err(AgentError::classified(error)),
         _ => Ok(()),
     }
 }
 
 pub(crate) fn run_done_event(state: &mut TurnState) -> BridgeEvent {
-    let end = state.end.take().unwrap_or_else(|| super::agy_cli::map_event::TurnEnd {
-        response: std::mem::take(&mut state.response_text),
-        error: None,
-    });
+    let end = state
+        .end
+        .take()
+        .unwrap_or_else(|| super::agy_cli::map_event::TurnEnd {
+            response: std::mem::take(&mut state.response_text),
+            error: None,
+        });
     BridgeEvent::RunDone {
         status: if end.error.is_some() {
             RunDoneStatus::Error

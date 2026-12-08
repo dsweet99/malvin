@@ -29,6 +29,7 @@ fn handles(pgid: u32, baseline: std::collections::HashSet<u32>) -> MemWatchHandl
         limit_bytes: 1,
         spawn_pid_baseline: baseline,
         run_dir: None,
+        gate_iteration: crate::gate_loop_session::GateIterationCell::default(),
     }
 }
 

@@ -55,7 +55,7 @@ pub(crate) async fn codex_send_prompt(
     prompt: &str,
 ) -> Result<(), AgentError> {
     let thread_id = session_string(&session.thread_id)
-        .ok_or_else(|| AgentError("codex thread id unavailable".into()))?;
+        .ok_or_else(|| AgentError::ordinary("codex thread id unavailable"))?;
     set_codex_turn_id(session, None);
     session
         .write_json(&serde_json::json!({

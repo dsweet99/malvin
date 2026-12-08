@@ -45,11 +45,7 @@ pub fn refresh_claude_models() -> Result<(), String> {
 }
 
 fn write_cache(body: &str) -> Result<(), String> {
-    let path = claude_models_cache_path();
-    if let Some(parent) = path.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
-    std::fs::write(&path, body).map_err(|e| format!("write {}: {e}", path.display()))
+    crate::atomic_file::replace_atomically(&claude_models_cache_path(), body)
 }
 
 #[must_use]

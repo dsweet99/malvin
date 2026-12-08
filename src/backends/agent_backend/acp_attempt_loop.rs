@@ -31,7 +31,7 @@ pub(crate) fn exhaustion_error(
         "{lead} after {retries} {}. Last error:\n{last_error}",
         retries_noun(retries)
     );
-    AgentError(with_local_backend_hint(client, message))
+    AgentError::classified(with_local_backend_hint(client, message))
 }
 
 pub(crate) async fn stop_after_failure(

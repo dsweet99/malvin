@@ -52,6 +52,7 @@ async fn watch_process_group_memory_fail_closed_when_rss_unavailable() {
             limit_bytes: u64::MAX,
             spawn_pid_baseline: baseline,
             run_dir: None,
+            gate_iteration: crate::gate_loop_session::GateIterationCell::default(),
         },
         |_, _| None,
     )
@@ -75,6 +76,7 @@ async fn watch_process_group_memory_no_fail_closed_when_reader_dead() {
             limit_bytes: u64::MAX,
             spawn_pid_baseline: baseline,
             run_dir: None,
+            gate_iteration: crate::gate_loop_session::GateIterationCell::default(),
         },
         |_, _| None,
     );
@@ -103,6 +105,7 @@ async fn watch_process_group_memory_still_kills_over_limit_when_reader_dead() {
             limit_bytes: 1,
             spawn_pid_baseline: baseline,
             run_dir: None,
+            gate_iteration: crate::gate_loop_session::GateIterationCell::default(),
         },
         |_, _| {
             Some(crate::agent_process::process_group_rss::MemorySample::new(
@@ -129,24 +132,24 @@ async fn watch_process_group_memory_writes_sandbox_oom_marker() {
     let home = tempfile::tempdir().expect("home");
     crate::test_support::test_utils::set_test_home_env(home.path());
     let (_tmp, artifacts, _child, pgid, baseline) = prepare_oom_marker_test();
-    crate::gate_loop_session::set_active_gate_iteration(Some(2));
-    watch_process_group_memory_with_rss_sampler(
-        MemWatchHandles {
-            reader_dead: Arc::new(AtomicBool::new(false)),
-            pgid: Some(pgid),
-            limit_bytes: 1,
-            spawn_pid_baseline: baseline,
-            run_dir: Some(artifacts.run_dir.clone()),
-        },
-        |_, _| {
-            Some(crate::agent_process::process_group_rss::MemorySample::new(
-                999,
-                crate::agent_process::process_group_rss::MemoryMetric::Uss,
-            ))
-        },
-    )
+    let loop_iteration = crate::gate_loop_session::GateIterationCell::default();
+    loop_iteration.set(1);
+    let handles = MemWatchHandles {
+        reader_dead: Arc::new(AtomicBool::new(false)),
+        pgid: Some(pgid),
+        limit_bytes: 1,
+        spawn_pid_baseline: baseline,
+        run_dir: Some(artifacts.run_dir.clone()),
+        gate_iteration: loop_iteration.clone(),
+    };
+    loop_iteration.set(2);
+    watch_process_group_memory_with_rss_sampler(handles, |_, _| {
+        Some(crate::agent_process::process_group_rss::MemorySample::new(
+            999,
+            crate::agent_process::process_group_rss::MemoryMetric::Uss,
+        ))
+    })
     .await;
-    crate::gate_loop_session::set_active_gate_iteration(None);
     assert!(gate_iteration_oom_killed(&artifacts, 2));
     let text = std::fs::read_to_string(artifacts.sandbox_oom_json_path()).expect("read");
     assert!(text.contains(OOM_REASON_MEMORY_LIMIT));
@@ -166,7 +169,6 @@ async fn watch_process_group_memory_writes_marker_without_gate_iteration() {
     let home = tempfile::tempdir().expect("home");
     crate::test_support::test_utils::set_test_home_env(home.path());
     let (_tmp, artifacts, _child, pgid, baseline) = prepare_oom_marker_test();
-    crate::gate_loop_session::set_active_gate_iteration(None);
     watch_process_group_memory_with_rss_sampler(
         MemWatchHandles {
             reader_dead: Arc::new(AtomicBool::new(false)),
@@ -174,6 +176,7 @@ async fn watch_process_group_memory_writes_marker_without_gate_iteration() {
             limit_bytes: 1,
             spawn_pid_baseline: baseline,
             run_dir: Some(artifacts.run_dir.clone()),
+            gate_iteration: crate::gate_loop_session::GateIterationCell::default(),
         },
         |_, _| {
             Some(crate::agent_process::process_group_rss::MemorySample::new(

@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use crate::prompts::*;
 
 #[test]
-fn render_prompt_only_does_not_inject_coding_rules() {
+fn render_prompt_only_fills_context_keys() {
     let tmp = tempfile::tempdir().unwrap();
     let root = tmp.path();
     std::fs::write(root.join("header.md"), "H{{ plan_path }}").unwrap();
@@ -21,7 +21,9 @@ fn render_fails_when_double_brace_remains() {
     std::fs::write(root.join("header.md"), "").unwrap();
     std::fs::write(root.join("bug_fix.md"), "x {{ not_in_context }} y").unwrap();
     let store = PromptStore::with_root(root.to_path_buf());
-    let err = store.render("bug_fix.md", &HashMap::new()).unwrap_err();
+    let err = store
+        .render_prompt_only("bug_fix.md", &HashMap::new())
+        .unwrap_err();
     assert!(
         err.0.contains("{{"),
         "expected brace rejection, got {:?}",

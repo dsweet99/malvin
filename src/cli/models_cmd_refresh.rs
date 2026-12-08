@@ -24,21 +24,17 @@ pub fn load_last_refresh_secs() -> Option<u64> {
 }
 
 pub fn save_last_refresh_secs(now_secs: u64) -> Result<(), String> {
-    let path = models_refresh_record_path();
-    if let Some(parent) = path.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
     let record = ModelsRefreshRecord {
         last_refresh_secs: now_secs,
     };
-    let json = serde_json::to_string_pretty(&record).map_err(|e| e.to_string())?;
-    std::fs::write(&path, json).map_err(|e| format!("write {}: {e}", path.display()))
+    crate::atomic_file::write_json_pretty(&models_refresh_record_path(), &record)
 }
 
 #[must_use]
 pub fn models_refresh_is_due(now_secs: u64) -> bool {
-    load_last_refresh_secs()
-        .is_none_or(|last| now_secs.saturating_sub(last) >= MODELS_REFRESH_INTERVAL_SECS)
+    load_last_refresh_secs().is_none_or(|last| {
+        !malvin::clock::age_is_within(last, now_secs, MODELS_REFRESH_INTERVAL_SECS)
+    })
 }
 
 pub fn perform_models_refresh() {
