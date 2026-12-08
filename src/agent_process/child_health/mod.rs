@@ -24,10 +24,6 @@ pub fn sample_child_health(pid: u32) -> ChildHealth {
     {
         macos::sample_child_health_macos(pid)
     }
-    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-    {
-        other::sample_child_health_other(pid)
-    }
 }
 
 #[must_use]
@@ -107,8 +103,6 @@ pub async fn evaluate_after_acp_silence(pid: u32, grace: Duration) -> SilenceHea
 pub(crate) use super::child_health_linux as linux;
 #[cfg(target_os = "macos")]
 pub(crate) use super::child_health_macos as macos;
-#[cfg(not(any(target_os = "linux", target_os = "macos")))]
-pub(crate) use super::child_health_other as other;
 
 #[cfg(test)]
 #[path = "tests/child_health_tests_root.rs"]

@@ -50,19 +50,9 @@ pub fn stale_ids(listed: &Value, host: &str, alive: impl Fn(u32) -> bool) -> Vec
         .collect()
 }
 
-#[cfg(unix)]
-fn pid_alive(pid: u32) -> bool {
-    crate::agent_process::pid_alive(pid)
-}
-
-#[cfg(not(unix))]
-fn pid_alive(_pid: u32) -> bool {
-    true
-}
-
 pub fn sweep_stale(bridge: &mut ModalBridge, host: &str) -> Result<usize, String> {
     let listed = bridge.call("list_tagged", json!({ "tags": { TAG_HOST: host } }))?;
-    let ids = stale_ids(&listed, host, pid_alive);
+    let ids = stale_ids(&listed, host, crate::agent_process::pid_alive);
     if ids.is_empty() {
         return Ok(0);
     }

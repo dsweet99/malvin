@@ -1,5 +1,4 @@
 use std::fs;
-use std::io::Write;
 use std::path::Path;
 
 use super::local_llm_ollama::process_alive;
@@ -9,18 +8,8 @@ pub(crate) fn try_acquire_lock(path: &Path) -> Result<bool, String> {
         fs::create_dir_all(parent).map_err(|e| format!("mkdir {}: {e}", parent.display()))?;
     }
     reclaim_stale_lock(path);
-    match fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(path)
-    {
-        Ok(mut file) => {
-            writeln!(file, "{}", std::process::id()).map_err(|e| e.to_string())?;
-            Ok(true)
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(false),
-        Err(e) => Err(format!("lock {}: {e}", path.display())),
-    }
+    crate::atomic_file::publish_pid_file(path, std::process::id())
+        .map_err(|e| format!("lock {}: {e}", path.display()))
 }
 
 pub(crate) fn release_lock(path: &Path) {

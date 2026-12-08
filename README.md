@@ -6,7 +6,8 @@ writes logs under `~/.malvinconf/logs`.
 
 ## Install
 
-malvin needs Rust 1.95 or newer.
+malvin runs only on Linux and macOS, and it needs Rust 1.95 or newer. Building on
+any other platform, such as Windows, fails with a compile error.
 
 ```bash
 cargo install malvin

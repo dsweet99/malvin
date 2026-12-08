@@ -48,6 +48,10 @@ fn is_run_log_dir_name_matches_malvin_run_dirs() {
     assert!(!is_run_log_dir_name("hand_notes"));
     assert!(!is_run_log_dir_name("20260103_000000"));
     assert!(!is_run_log_dir_name("20260103_000000_ccc"));
+    let fresh = crate::workspace::run_id::build_identifier();
+    assert!(is_run_log_dir_name(&fresh), "{fresh}");
+    let age = chrono::Utc::now() - run_dir_timestamp(&fresh).expect("stamp");
+    assert!(age.num_seconds().abs() < 5, "{fresh} parsed as {age:?} old");
 }
 
 fn load_logs_gc_config_uses_defaults_when_missing() {

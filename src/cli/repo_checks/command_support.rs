@@ -38,10 +38,9 @@ fn fake_command_dir_for_path_env() -> Option<PathBuf> {
 #[cfg(test)]
 pub fn apply_fake_path_if_present(command: &mut Command) {
     if let Some(fake_dir) = fake_command_dir_for_path_env() {
-        let separator = if cfg!(windows) { ';' } else { ':' };
         let path = std::env::var("PATH").unwrap_or_default();
         let mut path_with_fake = fake_dir.display().to_string();
-        path_with_fake.push(separator);
+        path_with_fake.push(':');
         path_with_fake.push_str(&path);
         command.env("PATH", path_with_fake);
     }

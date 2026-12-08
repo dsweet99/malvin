@@ -15,13 +15,17 @@ fn unique_tmp_beside(path: &Path) -> PathBuf {
 }
 
 pub(crate) fn replace_atomically(path: &Path, text: &str) -> Result<(), String> {
+    replace_atomically_bytes(path, text.as_bytes())
+}
+
+pub(crate) fn replace_atomically_bytes(path: &Path, bytes: &[u8]) -> Result<(), String> {
     if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
         let _ = std::fs::create_dir_all(parent);
     }
     let tmp = unique_tmp_beside(path);
     let written = std::fs::File::create(&tmp)
         .and_then(|mut file| {
-            file.write_all(text.as_bytes())?;
+            file.write_all(bytes)?;
             file.sync_all()
         })
         .map_err(|e| format!("cannot write {}: {e}", tmp.display()))
@@ -33,6 +37,26 @@ pub(crate) fn replace_atomically(path: &Path, text: &str) -> Result<(), String> 
         let _ = std::fs::remove_file(&tmp);
     }
     written
+}
+
+pub(crate) fn publish_new_file(
+    path: &Path,
+    fill: impl FnOnce(&Path) -> std::io::Result<()>,
+) -> std::io::Result<bool> {
+    let tmp = unique_tmp_beside(path);
+    let published = std::fs::File::create(&tmp)
+        .and_then(|_| fill(&tmp))
+        .and_then(|()| std::fs::hard_link(&tmp, path));
+    let _ = std::fs::remove_file(&tmp);
+    match published {
+        Ok(()) => Ok(true),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(false),
+        Err(e) => Err(e),
+    }
+}
+
+pub(crate) fn publish_pid_file(path: &Path, pid: u32) -> std::io::Result<bool> {
+    publish_new_file(path, |tmp| std::fs::write(tmp, format!("{pid}\n")))
 }
 
 pub(crate) fn write_json_pretty<T: serde::Serialize + ?Sized>(
@@ -108,6 +132,29 @@ mod tests {
         assert!(bodies.contains(&last), "torn file of {} bytes", last.len());
         let leftovers = std::fs::read_dir(dir.path()).expect("dir").count();
         assert_eq!(leftovers, 1, "temporary files must not be left behind");
+    }
+
+    #[test]
+    fn published_pid_file_is_never_visible_empty_and_has_one_winner() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("holder.lock");
+        let won = super::publish_new_file(&path, |tmp| {
+            assert!(!path.exists(), "lock must not be visible before it holds a pid");
+            assert!(super::publish_pid_file(&path, 4242).expect("contender"));
+            std::fs::write(tmp, "1\n")
+        })
+        .expect("publish");
+        assert!(!won, "a second publisher must lose once the path exists");
+        assert_eq!(std::fs::read_to_string(&path).expect("read"), "4242\n");
+        let failed = super::publish_new_file(&dir.path().join("x.lock"), |_| {
+            Err(std::io::Error::other("fill failed"))
+        });
+        assert!(failed.is_err());
+        let names: Vec<_> = std::fs::read_dir(dir.path())
+            .expect("dir")
+            .map(|e| e.expect("entry").file_name())
+            .collect();
+        assert_eq!(names, vec![std::ffi::OsString::from("holder.lock")]);
     }
 
     #[test]

@@ -18,6 +18,11 @@ fn remote_paths_mirror_local_paths() {
         p.logs_dir
             .ends_with(&crate::workspace_logs_hash(Path::new("/home/alice/proj")))
     );
+    let local = crate::malvin_logs_root(Path::new("/home/alice/proj"));
+    let local_rel = local
+        .strip_prefix(crate::malvin_user_home_root())
+        .expect("local logs root under malvin home");
+    assert!(Path::new(&p.logs_dir).ends_with(local_rel));
     assert_eq!(p.config_path(), "/home/alice/.malvinconf/config.toml");
     assert_eq!(p.script_env()["MALVIN_MODAL_WORK"], "/home/alice/proj");
     let env = p.malvin_env([("K".to_string(), "v".to_string())].into());

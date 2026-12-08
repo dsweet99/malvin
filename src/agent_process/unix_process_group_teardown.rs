@@ -32,7 +32,6 @@ pub(crate) use super::unix_process_group_teardown_poll::{
     teardown_agent_sandbox_blocking, teardown_agent_sandbox_for_interrupt,
 };
 
-#[cfg(unix)]
 pub async fn terminate_agent_process_group(
     process_group_id: Option<u32>,
     spawn_baseline: &HashSet<u32>,
@@ -47,7 +46,6 @@ pub async fn terminate_agent_process_group(
     .await;
 }
 
-#[cfg(unix)]
 pub async fn terminate_process_group(process_group_id: Option<u32>) {
     if let Some(pgid) = process_group_id {
         super::unix_process_group_ps::signal_process_group(pgid, 15);
@@ -63,12 +61,6 @@ pub fn reap_baseline_amnestied_agent_orphans_blocking() {
     let targets = baseline_amnestied_agent_orphans(&baseline, &rows);
     super::unix_process_group_teardown_poll::reap_fixed_pid_targets_blocking(&targets);
 }
-
-#[cfg(not(unix))]
-pub async fn terminate_agent_process_group(_: Option<u32>, _: &std::collections::HashSet<u32>) {}
-
-#[cfg(not(unix))]
-pub async fn terminate_process_group(_: Option<u32>) {}
 
 #[cfg(test)]
 #[allow(unused_imports)]

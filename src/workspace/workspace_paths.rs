@@ -22,8 +22,6 @@ pub const MALVIN_CHECKS_LEGACY_REL: &str = ".malvin/checks";
 
 pub const MALVIN_ADVICE_REL: &str = ".malvin/advice.md";
 
-pub const MALVIN_LOGS_REL: &str = ".malvin/logs";
-
 pub const MALVIN_CONFIG_REL: &str = ".malvin/config.toml";
 
 pub const MALVIN_USER_HOME_DIR: &str = ".malvinconf";
@@ -59,12 +57,19 @@ pub const WORK_DIR_MANIFEST: &str = "work_dir";
 
 const LEGACY_MALVIN_CHECKS_FILE: &str = ".malvin_checks";
 
-const FNV1A_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
-const FNV1A_PRIME: u64 = 0x0000_0100_0000_01B3;
+
+pub const MALVIN_LOGS_DIR: &str = "logs";
 
 #[must_use]
 pub fn malvin_logs_root(work_dir: &Path) -> PathBuf {
-    malvin_home_logs_root().join(workspace_logs_hash(work_dir))
+    logs_root_in(&malvin_user_home_root(), work_dir)
+}
+
+#[must_use]
+pub fn logs_root_in(malvin_home: &Path, work_dir: &Path) -> PathBuf {
+    malvin_home
+        .join(MALVIN_LOGS_DIR)
+        .join(workspace_logs_hash(work_dir))
 }
 
 #[must_use]
@@ -96,7 +101,7 @@ fn directory_is_writable_for_tests(path: &Path) -> bool {
 
 #[must_use]
 pub fn malvin_home_logs_root() -> PathBuf {
-    malvin_user_home_root().join("logs")
+    malvin_user_home_root().join(MALVIN_LOGS_DIR)
 }
 
 pub const MALVIN_SNAPSHOTS_DIR: &str = "snapshots";
@@ -136,7 +141,7 @@ pub fn malvin_home_config_path() -> PathBuf {
 #[must_use]
 pub fn workspace_logs_hash(work_dir: &Path) -> String {
     let abs = canonical_work_dir_for_logs(work_dir);
-    format!("{:016x}", fnv1a64(abs.as_os_str().as_encoded_bytes()))
+    format!("{:016x}", crate::fnv1a::fnv1a64(abs.as_os_str().as_encoded_bytes()))
 }
 
 #[must_use]
@@ -147,15 +152,6 @@ pub fn canonical_work_dir_for_logs(work_dir: &Path) -> PathBuf {
         std::env::current_dir().map_or_else(|_| work_dir.to_path_buf(), |cwd| cwd.join(work_dir))
     };
     resolved.canonicalize().unwrap_or(resolved)
-}
-
-fn fnv1a64(bytes: &[u8]) -> u64 {
-    let mut hash = FNV1A_OFFSET;
-    for b in bytes {
-        hash ^= u64::from(*b);
-        hash = hash.wrapping_mul(FNV1A_PRIME);
-    }
-    hash
 }
 
 #[must_use]

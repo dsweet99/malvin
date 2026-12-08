@@ -4,15 +4,17 @@ use chrono::{DateTime, NaiveDateTime, Utc};
 
 use crate::output::{print_log_error, print_log_warning};
 
+use crate::workspace::run_id_format::{RUN_ID_STAMP_FORMAT, RUN_ID_STAMP_LEN, RUN_ID_TOKEN_LEN};
+
 pub fn run_dir_timestamp(name: &str) -> Option<DateTime<Utc>> {
-    let stamp = name.get(..15)?;
-    let naive = NaiveDateTime::parse_from_str(stamp, "%Y%m%d_%H%M%S").ok()?;
+    let stamp = name.get(..RUN_ID_STAMP_LEN)?;
+    let naive = NaiveDateTime::parse_from_str(stamp, RUN_ID_STAMP_FORMAT).ok()?;
     Some(DateTime::<Utc>::from_naive_utc_and_offset(naive, Utc))
 }
 
 pub(crate) fn is_run_log_dir_name(name: &str) -> bool {
-    const STAMP_LEN: usize = 15;
-    const TOKEN_LEN: usize = 8;
+    const STAMP_LEN: usize = RUN_ID_STAMP_LEN;
+    const TOKEN_LEN: usize = RUN_ID_TOKEN_LEN;
     if name.len() != STAMP_LEN + 1 + TOKEN_LEN {
         return false;
     }

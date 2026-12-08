@@ -54,22 +54,11 @@ impl<'a> StdioTeardown<'a> {
             crate::agent_process::malvin_sandbox::clear_active_sandbox_session();
             return;
         }
-        #[cfg(unix)]
-        {
-            crate::agent_process::terminate_agent_process_group_blocking(
-                self.process_group_id,
-                self.spawn_pid_baseline,
-            );
-            take_child_without_tokio_drop(self.child);
-        }
-        #[cfg(not(unix))]
-        {
-            if let Ok(mut slot) = self.child.try_lock() {
-                if let Some(mut child) = slot.take() {
-                    let _ = child.start_kill();
-                }
-            }
-        }
+        crate::agent_process::terminate_agent_process_group_blocking(
+            self.process_group_id,
+            self.spawn_pid_baseline,
+        );
+        take_child_without_tokio_drop(self.child);
         crate::agent_process::malvin_sandbox::clear_active_sandbox_session();
     }
 }

@@ -33,6 +33,12 @@
     clippy::needless_pass_by_ref_mut
 )]
 extern crate self as malvin;
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+compile_error!(
+    "malvin supports only Linux and macOS; its process-group, signal, and libc code has no fallback for other platforms"
+);
+
 pub mod clock;
 pub mod env_flag;
 #[cfg(test)]
@@ -72,8 +78,8 @@ pub use malvin_short_id::{
 mod malvin_constants;
 pub use workspace::workspace_paths::{
     MALVIN_ADVICE_REL, MALVIN_CHECKS_REL, MALVIN_CONFIG_REL, MALVIN_DIR, MALVIN_HOME_CONFIG_FILE,
-    MALVIN_LOGS_REL, MALVIN_TEST_ALLOW_HOME_CONFIG_MUTATION, MALVIN_USER_HOME_DIR,
-    WORK_DIR_MANIFEST, canonical_work_dir_for_logs, find_malvin_logs_root, git_worktree_toplevel,
+    MALVIN_TEST_ALLOW_HOME_CONFIG_MUTATION, MALVIN_USER_HOME_DIR,
+    WORK_DIR_MANIFEST, canonical_work_dir_for_logs, find_malvin_logs_root, logs_root_in, git_worktree_toplevel,
     is_malvin_workspace, legacy_malvin_checks_path, malvin_acp_spawn_chamber_dir,
     malvin_checks_path, malvin_data_root, malvin_home_config_path, malvin_home_logs_root,
     malvin_logs_root, malvin_user_home_root, migrate_legacy_malvin_user_home,
@@ -108,6 +114,7 @@ pub mod local_llm;
 pub mod modal_run;
 pub mod model_blacklist;
 pub mod model_fallback;
+mod fnv1a;
 mod npm_bridge_install;
 pub mod pricing;
 #[cfg(test)]

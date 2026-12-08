@@ -26,11 +26,6 @@ pub fn pids_sandbox_sample(pids: &HashSet<u32>) -> Option<MemorySample> {
     {
         macos::macos_pids_rss_bytes(pids).map(|bytes| MemorySample::new(bytes, MemoryMetric::Rss))
     }
-    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-    {
-        let _ = pids;
-        None
-    }
 }
 
 #[cfg(test)]

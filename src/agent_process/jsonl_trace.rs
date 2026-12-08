@@ -17,12 +17,7 @@ impl AcpJsonlTrace {
     }
 
     pub fn append_line(&self, direction: &str, line: &str) {
-        let now = chrono::Local::now();
-        let ts = format!(
-            "{}.{:03}",
-            now.format("%Y%m%d.%H%M%S"),
-            now.timestamp_subsec_millis()
-        );
+        let ts = crate::time_format::timestamp_now_string();
         let mut record = json!({
             "ts": ts,
             "name": self.name,

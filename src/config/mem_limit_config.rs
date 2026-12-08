@@ -57,10 +57,6 @@ pub fn system_total_memory_bytes() -> Option<u64> {
     {
         macos_total_memory_bytes()
     }
-    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-    {
-        None
-    }
 }
 
 #[cfg(target_os = "linux")]

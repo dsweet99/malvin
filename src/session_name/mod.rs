@@ -97,17 +97,10 @@ fn live_peer_error(name: &str, holder_pid: u32, path: &Path) -> String {
     )
 }
 
-#[cfg(unix)]
 fn reconcile_foreign_holder(name: &str, holder_pid: u32, path: &Path) -> Result<(), String> {
     if crate::agent_process::pid_alive(holder_pid) {
         return Err(live_peer_error(name, holder_pid, path));
     }
-    let _ = std::fs::remove_file(path);
-    Ok(())
-}
-
-#[cfg(not(unix))]
-fn reconcile_foreign_holder(_name: &str, _holder_pid: u32, path: &Path) -> Result<(), String> {
     let _ = std::fs::remove_file(path);
     Ok(())
 }
@@ -135,25 +128,19 @@ fn ensure_names_dir(path: &Path) -> Result<(), String> {
 
 fn try_acquire_name_lock(
     name: &str,
-    write_holder: impl FnOnce(&Path) -> std::io::Result<()>,
+    write_holder: impl Fn(&Path) -> std::io::Result<()>,
 ) -> Result<SessionNameGuard, String> {
     let path = name_path(name);
     ensure_names_dir(&path)?;
     for _ in 0..ACQUIRE_MAX_ATTEMPTS {
         clear_stale_name_file(name)?;
-        match OpenOptions::new().write(true).create_new(true).open(&path) {
-            Ok(_) => match write_holder(&path) {
-                Ok(()) => {
-                    return Ok(SessionNameGuard {
-                        name: name.to_string(),
-                    });
-                }
-                Err(e) => {
-                    let _ = std::fs::remove_file(&path);
-                    return Err(e.to_string());
-                }
-            },
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+        match crate::atomic_file::publish_new_file(&path, &write_holder) {
+            Ok(true) => {
+                return Ok(SessionNameGuard {
+                    name: name.to_string(),
+                });
+            }
+            Ok(false) => {}
             Err(e) => return Err(e.to_string()),
         }
     }
@@ -176,7 +163,7 @@ pub fn acquire_name(name: &str) -> Result<SessionNameGuard, String> {
 #[cfg(test)]
 pub(crate) fn acquire_name_with_write(
     name: &str,
-    write: impl FnOnce(&Path) -> std::io::Result<()>,
+    write: impl Fn(&Path) -> std::io::Result<()>,
 ) -> Result<SessionNameGuard, String> {
     validate_name(name)?;
     try_acquire_name_lock(name, write)

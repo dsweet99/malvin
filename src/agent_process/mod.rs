@@ -118,9 +118,6 @@ pub(super) mod child_health_linux;
 #[cfg(target_os = "macos")]
 #[path = "child_health/macos.rs"]
 pub(super) mod child_health_macos;
-#[cfg(not(any(target_os = "linux", target_os = "macos")))]
-#[path = "child_health/other.rs"]
-pub(crate) mod child_health_other;
 #[cfg(all(unix, any(test, debug_assertions)))]
 #[path = "hostile_orphan_read_pid.rs"]
 pub(super) mod hostile_orphan_read_pid;

@@ -2,6 +2,8 @@
 
 malvin is a non-interactive research and coding agent. It runs agent sessions against a workspace through the Cursor SDK (`cursor:` models via a Node bridge to `@cursor/sdk`), the official TypeScript/npm Pi agent (`pi:` models via RPC) or a local Codex app-server (`codex:` models via `codex app-server`). Each agent-backed invocation creates an isolated run directory under `~/.malvinconf/logs/<hash>/` and records prompts, stdout, and artifacts there. When the workspace root contains a non-empty `AGENTS.md`, malvin embeds it in `header.md` via `{{ agents_insert }}` so every fresh-header session sees that guidance without relying on Cursor rule auto-load.
 
+malvin supports only Linux and macOS. A build for any other platform stops with a compile error (`compile_error!` in `src/lib.rs`). The code therefore uses Unix process groups, signals, and `libc` directly, and it has no fallbacks for other platforms.
+
 ## How to read this documentation
 
 - **Humans:** skim **Commands**, then open `malvin <COMMAND> --doc` for the workflow you need.
@@ -126,7 +128,7 @@ When `--gates` is set and `.malvin/gates` is missing, malvin runs the init workf
 
 With `--gates` and an existing `.malvin/gates`, malvin runs workspace quality gates from that file at the repo git root (one shell command per non-empty, non-comment line). Full-line comments starting with `#` are ignored. `malvin -g` without a request always enables this harness.
 
-`malvin REQUEST` does not require `.malvin/gates` at startup and may run outside a git repo. With `--gates` on `malvin REQUEST`, malvin runs workspace gates after `router_a_2` emits `__MALVIN_DONE__` or after `router_c` emits `__MALVIN_DONE__`. A pass stops the run. A failure repeats the full router iteration until `max_loops` (default 3) and then fails the run (see the default-route section of `malvin --doc`). Without `--gates` (the default), malvin does not run those checks on the default route. It still starts another iteration when `router_c` omits `__MALVIN_DONE__` and iterations remain. `header.md` notes about gates lines remain advisory when a workspace happens to have gates; they are not a startup requirement for those commands.
+`malvin REQUEST` does not require `.malvin/gates` at startup and may run outside a git repo. With `--gates` on `malvin REQUEST`, malvin runs workspace gates after `router_a_2` emits `__MALVIN_DONE__` or after `router_c` emits `__MALVIN_DONE__`. A pass stops the run. A failure repeats the full router iteration until `max_loops` (default 999) and then fails the run (see the default-route section of `malvin --doc`). Without `--gates` (the default), malvin does not run those checks on the default route. It still starts another iteration when `router_c` omits `__MALVIN_DONE__` and iterations remain. `header.md` notes about gates lines remain advisory when a workspace happens to have gates; they are not a startup requirement for those commands.
 
 ### `-h` / `--help`
 
@@ -285,7 +287,7 @@ After most agent-backed commands create a new run directory and emit the startup
 
 ## Request syntax
 
-Several commands accept positional request arguments. Each `<REQUEST>` is **one shell argument**; quote it when the text contains spaces. Malvin does not join multiple unquoted shell words into a single request. Multiple `REQUEST` arguments each run independently (new log directory, one router pass, summarize). You can interleave them, for example `malvin "plain" --creative "spark"`.
+Several commands accept positional request arguments. Each `<REQUEST>` is **one shell argument**; quote it when the text contains spaces. Malvin does not join multiple unquoted shell words into a single request. Multiple `REQUEST` arguments each run independently (new log directory, one router pass, summarize). You can interleave them, for example `malvin "plain" -g "spark"`, which runs `plain` without gates and `spark` with gates.
 
 | Command | Path argument | Work directory |
 |---------|---------------|----------------|

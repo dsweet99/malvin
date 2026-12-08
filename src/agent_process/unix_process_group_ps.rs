@@ -12,7 +12,6 @@ pub(crate) const INIT_PID: u32 = 1;
 #[cfg(unix)]
 pub(crate) use super::unix_process_group_ps_proc::ProcRow;
 
-#[cfg(unix)]
 pub fn snapshot_pids() -> HashSet<u32> {
     if let Some(pids) = unix_process_group_ps_proc::snapshot_pids_from_proc()
         && proc_pid_snapshot_is_usable(&pids)
@@ -147,7 +146,6 @@ pub(crate) fn looks_like_malvin_agent_acp(pid: u32) -> bool {
     read_proc_cmdline(pid).is_some_and(|cmdline| looks_like_agent_acp_cmdline(&cmdline))
 }
 
-#[cfg(unix)]
 pub fn spawned_pids_since_baseline(baseline: &HashSet<u32>) -> HashSet<u32> {
     let rows = list_proc_rows().unwrap_or_default();
     let protected = host_protected_pids(&rows);
@@ -181,7 +179,6 @@ pub(crate) fn signal_pid(pid: u32, signal: i32) {
     let _ = unsafe { libc::kill(pid_i, signal) };
 }
 
-#[cfg(unix)]
 #[allow(unsafe_code)]
 pub fn signal_process_group(process_group_id: u32, signal: i32) {
     let Ok(pgid) = i32::try_from(process_group_id) else {
@@ -201,18 +198,3 @@ pub(crate) fn process_group_member_pids(pgid: u32) -> HashSet<u32> {
         })
         .unwrap_or_default()
 }
-
-#[cfg(not(unix))]
-pub fn snapshot_pids() -> std::collections::HashSet<u32> {
-    std::collections::HashSet::new()
-}
-
-#[cfg(not(unix))]
-pub fn spawned_pids_since_baseline(
-    _: &std::collections::HashSet<u32>,
-) -> std::collections::HashSet<u32> {
-    std::collections::HashSet::new()
-}
-
-#[cfg(not(unix))]
-pub fn signal_process_group(_: u32, _: i32) {}

@@ -6,6 +6,18 @@ const LOCK_JSON: &str = "package-lock.json";
 const NPM_STAMP: &str = ".malvin-npm-stamp";
 const INSTALL_LOCK: &str = ".malvin-install.lock";
 
+const SDK_BRIDGES_DIR: &str = "sdk-bridges";
+
+#[must_use]
+pub(crate) fn sdk_bridges_root(home: &Path) -> PathBuf {
+    home.join(crate::MALVIN_USER_HOME_DIR).join(SDK_BRIDGES_DIR)
+}
+
+#[must_use]
+pub(crate) fn sdk_bridges_node_modules(home: &Path) -> PathBuf {
+    sdk_bridges_root(home).join("node_modules")
+}
+
 pub type PayloadFiles = &'static [(&'static str, &'static [u8])];
 
 #[derive(Debug, Clone, Copy)]
@@ -16,24 +28,12 @@ pub struct NpmBridgePackage {
     pub payload: PayloadFiles,
 }
 
-pub(crate) fn fnv1a64(data: &[u8]) -> u64 {
-    const OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
-    const PRIME: u64 = 0x0100_0000_01b3;
-    let mut hash = OFFSET;
-    for byte in data {
-        hash ^= u64::from(*byte);
-        hash = hash.wrapping_mul(PRIME);
-    }
-    hash
-}
+pub(crate) use crate::fnv1a::fnv1a64;
 
 impl NpmBridgePackage {
     #[must_use]
     pub fn default_install_dir(&self) -> PathBuf {
-        crate::workspace::user_home::user_home_dir()
-            .join(crate::MALVIN_USER_HOME_DIR)
-            .join("sdk-bridges")
-            .join(self.dir_name)
+        sdk_bridges_root(&crate::workspace::user_home::user_home_dir()).join(self.dir_name)
     }
 
     pub fn install_into(&self, dest: &Path) -> Result<PathBuf, String> {
@@ -110,16 +110,8 @@ fn write_payload(payload: PayloadFiles, dest: &Path) -> Result<(), String> {
         if fs::read(&path).is_ok_and(|on_disk| on_disk == *bytes) {
             continue;
         }
-        write_atomically(&path, bytes)?;
+        crate::atomic_file::replace_atomically_bytes(&path, bytes)?;
     }
     Ok(())
 }
 
-fn write_atomically(path: &Path, bytes: &[u8]) -> Result<(), String> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("mkdir {}: {e}", parent.display()))?;
-    }
-    let tmp = path.with_extension("malvin-tmp");
-    fs::write(&tmp, bytes).map_err(|e| format!("write {}: {e}", tmp.display()))?;
-    fs::rename(&tmp, path).map_err(|e| format!("rename {}: {e}", path.display()))
-}

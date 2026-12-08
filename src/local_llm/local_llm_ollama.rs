@@ -19,23 +19,13 @@ struct OllamaShowResponse {
     capabilities: Vec<String>,
 }
 
-#[cfg(unix)]
 pub(crate) fn process_alive(pid: u32) -> bool {
     crate::agent_process::pid_alive(pid)
 }
 
-#[cfg(not(unix))]
-pub(crate) fn process_alive(_pid: u32) -> bool {
-    false
-}
-
-#[cfg(unix)]
 pub(crate) fn stop_pid(pid: u32) {
     crate::agent_process::signal_pid(pid, libc::SIGTERM);
 }
-
-#[cfg(not(unix))]
-pub(crate) const fn stop_pid(_pid: u32) {}
 
 pub(crate) fn run_ollama_stop(model: &str) {
     let _ = Command::new(ollama_bin())

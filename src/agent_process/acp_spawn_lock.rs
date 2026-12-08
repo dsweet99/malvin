@@ -1,4 +1,3 @@
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -50,18 +49,11 @@ fn register_in_process_lock(slot: &str) {
 }
 
 fn try_create_lock_file(path: &Path, slot: &str, self_pid: u32) -> Result<Option<()>, String> {
-    match std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(path)
-    {
-        Ok(mut file) => {
-            writeln!(file, "{self_pid}").map_err(|e| e.to_string())?;
-            register_in_process_lock(slot);
-            Ok(Some(()))
-        }
-        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(None),
-        Err(e) => Err(e.to_string()),
+    if crate::atomic_file::publish_pid_file(path, self_pid).map_err(|e| e.to_string())? {
+        register_in_process_lock(slot);
+        Ok(Some(()))
+    } else {
+        Ok(None)
     }
 }
 

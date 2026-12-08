@@ -35,7 +35,6 @@ fn probe_self_holder(slot: &str, path: &Path) -> LockProbe {
 }
 
 fn probe_foreign_holder(holder_pid: u32, self_pid: u32, path: &Path) -> LockProbe {
-    #[cfg(unix)]
     if crate::agent_process::pid_alive(holder_pid) {
         if crate::agent_process::is_ancestor_pid(holder_pid, self_pid) {
             return LockProbe::Held;
@@ -45,8 +44,6 @@ fn probe_foreign_holder(holder_pid: u32, self_pid: u32, path: &Path) -> LockProb
             path.display()
         ));
     }
-    #[cfg(not(unix))]
-    let _ = holder_pid;
     LockProbe::Stale
 }
 

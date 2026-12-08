@@ -2,6 +2,8 @@ use chrono::Utc;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
+use super::run_id_format::{RUN_ID_STAMP_FORMAT, RUN_ID_TOKEN_LEN};
+
 #[cfg(test)]
 pub(crate) use super::active_run::ACTIVE_RUN_DIR_TEST_LOCK;
 pub use super::active_run::active_run_dir;
@@ -66,10 +68,11 @@ pub fn maybe_gc_after_run_created(base_dir: &Path, run_dir: &Path) {
     gc_after_run_created(base_dir, run_dir);
 }
 
+
 #[must_use]
 pub fn build_identifier() -> String {
-    let stamp = Utc::now().format("%Y%m%d_%H%M%S");
-    let token = random_alnum(8);
+    let stamp = Utc::now().format(RUN_ID_STAMP_FORMAT);
+    let token = random_alnum(RUN_ID_TOKEN_LEN);
     format!("{stamp}_{token}")
 }
 

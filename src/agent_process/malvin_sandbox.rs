@@ -28,14 +28,9 @@ struct ActiveSandboxSession {
 static ACTIVE_SANDBOX_SESSION: Mutex<Option<ActiveSandboxSession>> = Mutex::new(None);
 
 pub fn init_malvin_spawn_baseline() {
-    #[cfg(unix)]
-    {
-        if !crate::agent_process::test_no_real_agent_enabled() {
-            crate::agent_process::reap_baseline_amnestied_agent_orphans_blocking();
-        }
+    if !crate::agent_process::test_no_real_agent_enabled() {
+        crate::agent_process::reap_baseline_amnestied_agent_orphans_blocking();
     }
-    #[cfg(not(unix))]
-    {}
 }
 
 #[must_use]

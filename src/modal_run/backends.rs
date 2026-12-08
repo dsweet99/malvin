@@ -26,9 +26,7 @@ pub(super) fn local_codex_version() -> String {
 
 #[must_use]
 pub fn local_pi_version(home: &Path) -> String {
-    let manifest = home
-        .join(crate::MALVIN_USER_HOME_DIR)
-        .join("sdk-bridges/node_modules")
+    let manifest = crate::npm_bridge_install::sdk_bridges_node_modules(home)
         .join(PI_PACKAGE)
         .join("package.json");
     std::fs::read_to_string(manifest)

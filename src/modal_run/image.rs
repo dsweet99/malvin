@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 
 use super::config::ModalConfig;
-use crate::npm_bridge_install::fnv1a64;
+use crate::fnv1a::fnv1a64;
 
 pub const DEFAULT_BASE: &str = "node:22-trixie-slim";
 pub const TOOLCHAIN: &str = "RUN apt-get update && apt-get install -y --no-install-recommends \

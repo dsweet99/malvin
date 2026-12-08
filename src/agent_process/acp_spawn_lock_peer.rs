@@ -19,7 +19,6 @@ pub fn assert_no_peer_acp_spawn_lock_for_slot(work_dir: &Path, slot: &str) -> Re
     if holder_pid == self_pid {
         return Ok(());
     }
-    #[cfg(unix)]
     if crate::agent_process::pid_alive(holder_pid) {
         if crate::agent_process::is_ancestor_pid(holder_pid, self_pid) {
             return Ok(());
@@ -28,10 +27,6 @@ pub fn assert_no_peer_acp_spawn_lock_for_slot(work_dir: &Path, slot: &str) -> Re
             "ACP spawn lock held by pid {holder_pid} at {}; another malvin session cannot spawn another agent on this lock slot while it is active in this workspace",
             path.display()
         ));
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = holder_pid;
     }
     let _ = std::fs::remove_file(&path);
     Ok(())

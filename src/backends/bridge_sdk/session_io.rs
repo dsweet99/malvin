@@ -179,30 +179,23 @@ fn finish_run_done(
 }
 
 pub(crate) fn start_mem_watch(args: MemWatchArgs<'_>) {
-    #[cfg(unix)]
-    {
-        if crate::agent_process::test_no_real_agent_enabled() {
-            return;
-        }
-        let Some(pgid) = args.process_group_id else {
-            return;
-        };
-        let handles = crate::agent_process::MemWatchHandles {
-            reader_dead: std::sync::Arc::clone(args.reader_dead),
-            pgid: Some(pgid),
-            limit_bytes: crate::config::mem_limit_config::load_mem_limit_bytes(),
-            spawn_pid_baseline: args.spawn_pid_baseline.clone(),
-            run_dir: args.run_dir.map(std::path::Path::to_path_buf),
-            gate_iteration: args.gate_iteration.clone(),
-        };
-        tokio::spawn(async move {
-            crate::agent_process::watch_process_group_memory(handles).await;
-        });
+    if crate::agent_process::test_no_real_agent_enabled() {
+        return;
     }
-    #[cfg(not(unix))]
-    {
-        let _ = args;
-    }
+    let Some(pgid) = args.process_group_id else {
+        return;
+    };
+    let handles = crate::agent_process::MemWatchHandles {
+        reader_dead: std::sync::Arc::clone(args.reader_dead),
+        pgid: Some(pgid),
+        limit_bytes: crate::config::mem_limit_config::load_mem_limit_bytes(),
+        spawn_pid_baseline: args.spawn_pid_baseline.clone(),
+        run_dir: args.run_dir.map(std::path::Path::to_path_buf),
+        gate_iteration: args.gate_iteration.clone(),
+    };
+    tokio::spawn(async move {
+        crate::agent_process::watch_process_group_memory(handles).await;
+    });
 }
 
 #[cfg(test)]

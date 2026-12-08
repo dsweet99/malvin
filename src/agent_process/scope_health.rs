@@ -27,15 +27,7 @@ pub(crate) fn user_manager_socket() -> Option<PathBuf> {
 
 #[must_use]
 pub(crate) fn socket_answers(path: &Path) -> bool {
-    #[cfg(unix)]
-    {
-        std::os::unix::net::UnixStream::connect(path).is_ok()
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = path;
-        true
-    }
+    std::os::unix::net::UnixStream::connect(path).is_ok()
 }
 
 #[must_use]

@@ -1,18 +1,19 @@
 pub(crate) const HEARTBEAT_FIELD_SEPARATOR: &str = " · ";
+const LOG_TIMESTAMP_FORMAT: &str = "%Y%m%d.%H%M%S";
 
 #[must_use]
 pub fn timestamp_now_string() -> String {
     let now = chrono::Local::now();
     format!(
         "{}.{:03}",
-        now.format("%Y%m%d.%H%M%S"),
+        now.format(LOG_TIMESTAMP_FORMAT),
         now.timestamp_subsec_millis()
     )
 }
 
 #[must_use]
 pub(crate) fn heartbeat_timestamp() -> String {
-    chrono::Local::now().format("%Y%m%d.%H%M%S").to_string()
+    chrono::Local::now().format(LOG_TIMESTAMP_FORMAT).to_string()
 }
 
 #[must_use]

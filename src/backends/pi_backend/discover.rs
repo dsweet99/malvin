@@ -79,8 +79,7 @@ fn candidate_package_roots() -> Vec<PathBuf> {
     let home = crate::workspace::user_home::user_home_dir();
     push_scoped(
         &mut roots,
-        home.join(crate::MALVIN_USER_HOME_DIR)
-            .join("sdk-bridges/node_modules"),
+        crate::npm_bridge_install::sdk_bridges_node_modules(&home),
     );
     push_npx_cache(&mut roots, &home.join(".npm/_npx"));
     roots

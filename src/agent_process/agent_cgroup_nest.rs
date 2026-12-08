@@ -58,16 +58,12 @@ pub fn group_owner_pid(name: &str) -> Option<u32> {
     rest.split('-').next()?.parse().ok()
 }
 
-fn pid_alive(pid: u32) -> bool {
-    crate::agent_process::pid_alive(pid)
-}
-
 #[must_use]
 pub fn group_is_stale(dir: &Path) -> bool {
     let Some(owner) = file_name(dir).and_then(group_owner_pid) else {
         return false;
     };
-    if pid_alive(owner) {
+    if crate::agent_process::pid_alive(owner) {
         return false;
     }
     if file_name(dir).is_some_and(|name| name.starts_with(NESTED_PREFIX)) {
@@ -75,7 +71,7 @@ pub fn group_is_stale(dir: &Path) -> bool {
     }
     let mut members = std::collections::HashSet::new();
     super::agent_cgroup::collect_member_pids(dir, &mut members);
-    members.into_iter().any(pid_alive)
+    members.into_iter().any(crate::agent_process::pid_alive)
 }
 
 pub fn sweep_stale_groups(parent: &Path) {

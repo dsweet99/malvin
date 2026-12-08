@@ -61,14 +61,6 @@ pub(crate) fn agy_keyring_login_present() -> bool {
     {
         command_succeeds_quietly(linux_keyring_probe(), KEYRING_PROBE_TIMEOUT)
     }
-    #[cfg(windows)]
-    {
-        windows_credential_present()
-    }
-    #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
-    {
-        false
-    }
 }
 
 #[cfg(target_os = "macos")]
@@ -95,24 +87,6 @@ fn linux_keyring_probe() -> Command {
         KEYRING_ACCOUNT,
     ]);
     cmd
-}
-
-#[cfg(windows)]
-fn windows_credential_present() -> bool {
-    let mut cmd = Command::new("cmdkey");
-    cmd.arg("/list").stdin(Stdio::null());
-    let Ok(output) = crate::command_output_timeout::command_output_with_timeout(
-        cmd,
-        KEYRING_PROBE_TIMEOUT,
-        "cmdkey",
-    ) else {
-        return false;
-    };
-    if !output.status.success() {
-        return false;
-    }
-    let hay = String::from_utf8_lossy(&output.stdout).to_ascii_lowercase();
-    hay.contains(&format!("{KEYRING_SERVICE}:{KEYRING_ACCOUNT}"))
 }
 
 fn command_succeeds_quietly(mut cmd: Command, timeout: Duration) -> bool {
@@ -185,10 +159,6 @@ mod tests {
                     && rendered.contains(KEYRING_ACCOUNT),
                 "{rendered}"
             );
-        }
-        #[cfg(windows)]
-        {
-            let _ = stringify!(super::windows_credential_present);
         }
         let _ = KEYRING_SERVICE;
         let _ = KEYRING_ACCOUNT;

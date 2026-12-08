@@ -83,7 +83,6 @@ pub fn active_agent_heartbeat_stats() -> Option<String> {
     format_agent_stats(entry.pgid, &entry.spawn_baseline)
 }
 
-#[cfg(unix)]
 fn format_agent_stats(pgid: u32, spawn_baseline: &HashSet<u32>) -> Option<String> {
     let sample = crate::agent_process::malvin_sandbox::malvin_session_memory_sample(
         Some(pgid),
@@ -93,11 +92,6 @@ fn format_agent_stats(pgid: u32, spawn_baseline: &HashSet<u32>) -> Option<String
     let bytes_label = crate::workspace::log_gc::format_freed(sample.bytes);
     let metric = sample.metric.label();
     Some(format!("sandbox: {bytes_label} {metric}, {procs} procs"))
-}
-
-#[cfg(not(unix))]
-fn format_agent_stats(_pgid: u32, _: &HashSet<u32>) -> Option<String> {
-    None
 }
 
 #[cfg(test)]

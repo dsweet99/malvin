@@ -39,7 +39,6 @@ pub fn assemble_user_identity(login: &str, uid: Option<u32>, full_name: Option<&
     }
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
 mod passwd_gecos {
     #![allow(unsafe_code)]
 
@@ -61,17 +60,10 @@ mod passwd_gecos {
     }
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn passwd_gecos_full_name(uid: u32) -> Option<String> {
     passwd_gecos::full_name(uid)
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "macos")))]
-fn passwd_gecos_full_name(_uid: u32) -> Option<String> {
-    None
-}
-
-#[cfg(unix)]
 fn effective_user_id() -> Option<u32> {
     std::process::Command::new("id")
         .arg("-u")
@@ -80,11 +72,6 @@ fn effective_user_id() -> Option<u32> {
         .filter(|o| o.status.success())
         .and_then(|o| String::from_utf8(o.stdout).ok())
         .and_then(|s| s.trim().parse().ok())
-}
-
-#[cfg(not(unix))]
-fn effective_user_id() -> Option<u32> {
-    None
 }
 
 #[must_use]
@@ -129,19 +116,12 @@ pub fn format_sandbox_memory_line() -> String {
 }
 
 fn current_sandbox_rss_bytes() -> Option<u64> {
-    #[cfg(unix)]
-    {
-        let stack =
-            crate::agent_process::active_agent_heartbeat::active_agent_process_group_for_stats()?;
-        crate::agent_process::malvin_sandbox::malvin_session_rss_bytes(
-            Some(stack.pgid),
-            &stack.spawn_baseline,
-        )
-    }
-    #[cfg(not(unix))]
-    {
-        None
-    }
+    let stack =
+        crate::agent_process::active_agent_heartbeat::active_agent_process_group_for_stats()?;
+    crate::agent_process::malvin_sandbox::malvin_session_rss_bytes(
+        Some(stack.pgid),
+        &stack.spawn_baseline,
+    )
 }
 
 #[must_use]

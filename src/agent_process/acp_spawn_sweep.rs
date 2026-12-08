@@ -22,15 +22,7 @@ fn holder_pid_is_stale(contents: &str) -> bool {
     let Some(holder_pid) = crate::session_name::parse_holder_pid(&contents) else {
         return true;
     };
-    #[cfg(unix)]
-    {
-        !crate::agent_process::pid_alive(holder_pid)
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = holder_pid;
-        false
-    }
+    !crate::agent_process::pid_alive(holder_pid)
 }
 
 fn remove_if_stale_acp_lock(path: &Path) -> Result<bool, String> {
