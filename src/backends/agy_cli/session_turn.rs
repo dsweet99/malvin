@@ -54,6 +54,17 @@ fn handle_line(
 }
 
 pub(crate) fn finish_turn(session: &AgySession, state: &mut TurnState) -> Result<(), AgentError> {
+    if let Some(usage) = state.usage.take() {
+        let mut total = session
+            .usage_total
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        state.usage = Some(super::agy_cli_map_event_usage::per_turn_usage(
+            &mut total,
+            &usage,
+            state.usage_is_session_total,
+        ));
+    }
     let ev = run_done_event(state);
     if let BridgeEvent::RunDone { result, usage, .. } = &ev {
         *session

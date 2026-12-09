@@ -4,16 +4,19 @@ import { toolSummary } from "./tool_summary.js";
 import { claudeUsageRecord } from "./usage.js";
 
 const pendingTools = new Map<string, { name: string; summary: string }>();
+const turnCalls = new Map<string, Record<string, number>>();
 
 export function mapMessage(message: SDKMessage): BridgeEvent[] {
   const events: BridgeEvent[] = [];
   mapAssistant(message, events);
+  mapCallUsage(message, events);
   mapToolResults(message, events);
   if (message.type === "system" && message.subtype === "init") {
     events.push({ event: "step", kind: "initialized" });
     return events;
   }
   if (message.type !== "result") return events;
+  turnCalls.clear();
   const status = message.subtype === "success" && !message.is_error ? "finished" : "error";
   const usage = claudeUsageRecord(message.usage as unknown as Record<string, unknown>);
   const result = message.subtype === "success" ? message.result : message.errors.join("\n");
@@ -40,6 +43,22 @@ function mapAssistant(message: SDKMessage, events: BridgeEvent[]): void {
       events.push({ event: "tool_call", phase: "start", name: block.name, toolCallId: block.id, summary });
     }
   }
+}
+
+function mapCallUsage(message: SDKMessage, events: BridgeEvent[]): void {
+  if (message.type !== "assistant") return;
+  const { id, usage } = message.message as { id?: string; usage?: unknown };
+  if (!id || !usage || typeof usage !== "object") return;
+  turnCalls.set(id, claudeUsageRecord(usage as Record<string, unknown>));
+  events.push({ event: "usage", usage: sumUsage(turnCalls.values()) });
+}
+
+function sumUsage(records: Iterable<Record<string, number>>): Record<string, number> {
+  const total: Record<string, number> = {};
+  for (const record of records) {
+    for (const [key, value] of Object.entries(record)) total[key] = (total[key] ?? 0) + value;
+  }
+  return total;
 }
 
 function mapToolResults(message: SDKMessage, events: BridgeEvent[]): void {

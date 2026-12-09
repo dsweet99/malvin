@@ -26,6 +26,7 @@ const RESULT_SUCCESS: &str = "SUCCESS";
 pub(crate) struct TurnState {
     pub(crate) response_text: String,
     pub(crate) usage: Option<Value>,
+    pub(crate) usage_is_session_total: bool,
     started_tools: HashSet<u64>,
     open_tools: HashMap<u64, ToolStep>,
     pub(crate) end: Option<TurnEnd>,
@@ -46,6 +47,7 @@ pub(crate) fn map_agy_event(value: &Value, state: &mut TurnState) -> Vec<BridgeE
             if let Some(result) = value.get("result") {
                 if let Some(usage) = result.get("usage") {
                     state.usage = usage_from_agy(usage);
+                    state.usage_is_session_total = state.usage.is_some();
                 }
                 let events = close_open_tools(state, result);
                 state.end = Some(turn_end(result, state));

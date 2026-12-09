@@ -85,5 +85,6 @@ fn build_agy_session(
     .map_err(AgentError::classified)?;
     Ok(AgySession {
         stdio: StdioChild::new(process, args.cwd.to_path_buf(), StreamLog::from_spawn(args)),
+        usage_total: std::sync::Mutex::new(None),
     })
 }

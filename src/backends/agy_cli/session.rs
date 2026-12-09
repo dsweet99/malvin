@@ -4,6 +4,7 @@ use crate::config::model_id::ModelBackend;
 
 pub struct AgySession {
     pub stdio: StdioChild,
+    pub usage_total: std::sync::Mutex<Option<serde_json::Value>>,
 }
 
 impl std::ops::Deref for AgySession {

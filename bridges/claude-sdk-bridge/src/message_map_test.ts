@@ -46,3 +46,24 @@ test("tool_use start and result carry name and summary", () => {
     { event: "tool_call", phase: "complete", toolCallId: "t-9", name: "Bash", summary: "Run ls -l" },
   ]);
 });
+
+test("each API call emits the turn's usage so far, and the result usage replaces it", () => {
+  const call = (id: string, output: number): SDKMessage => ({
+    type: "assistant",
+    message: { id, role: "assistant", content: [], usage: { input_tokens: 2, output_tokens: output } },
+    parent_tool_use_id: null,
+  } as unknown as SDKMessage);
+  assert.deepEqual(mapMessage(call("m1", 5)), [{ event: "usage", usage: { inputTokens: 2, outputTokens: 5 } }]);
+  assert.deepEqual(mapMessage(call("m1", 7)), [{ event: "usage", usage: { inputTokens: 2, outputTokens: 7 } }]);
+  assert.deepEqual(mapMessage(call("m2", 3)), [{ event: "usage", usage: { inputTokens: 4, outputTokens: 10 } }]);
+  const done = mapMessage({
+    type: "result",
+    subtype: "success",
+    is_error: false,
+    result: "ok",
+    duration_ms: 1,
+    usage: { input_tokens: 4, output_tokens: 10 },
+  } as unknown as SDKMessage);
+  assert.deepEqual(done[0], { event: "usage", usage: { inputTokens: 4, outputTokens: 10 } });
+  assert.deepEqual(mapMessage(call("m3", 1)), [{ event: "usage", usage: { inputTokens: 2, outputTokens: 1 } }]);
+});

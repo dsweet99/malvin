@@ -63,6 +63,20 @@ impl RunTiming {
         }
     }
 
+    pub fn note_open_turn_usage(&mut self, usage: &serde_json::Value) {
+        self.open_turn_usage = Some(usage.clone());
+    }
+
+    pub fn clear_open_turn_usage(&mut self) {
+        self.open_turn_usage = None;
+    }
+
+    pub fn record_open_turn_usage(&mut self) {
+        if let Some(usage) = self.open_turn_usage.take() {
+            self.record_acp_usage_if_present(&usage);
+        }
+    }
+
     pub fn record_acp_usage_if_present(&mut self, usage: &serde_json::Value) {
         let Some(obj) = usage.as_object() else {
             return;

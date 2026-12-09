@@ -3,7 +3,9 @@ use crate::agent_process::AgentError;
 use super::bridge_sdk::TurnWait;
 use super::bridge_sdk::session::BridgeSession;
 use super::bridge_sdk::stdio_child::MemWatchArgs;
-use super::bridge_sdk::timing::{note_sdk_step, record_sdk_usage};
+use super::bridge_sdk::timing::{
+    clear_open_turn_usage, note_open_turn_usage, note_sdk_step, record_sdk_usage,
+};
 use crate::backends::cursor_sdk::protocol::{
     BridgeEvent, BridgeRequest, decode_event, encode_request,
 };
@@ -64,6 +66,7 @@ pub(crate) async fn read_event(session: &BridgeSession) -> Result<BridgeEvent, A
 pub(crate) async fn drain_until_run_done(session: &BridgeSession) -> Result<(), AgentError> {
     let mut last_usage = None;
     let result = drain_turn(session, &mut last_usage).await;
+    clear_open_turn_usage(session.timing.as_ref());
     if let Some(usage) = last_usage {
         record_sdk_usage(session.timing.as_ref(), &usage);
     }
@@ -81,6 +84,7 @@ async fn drain_turn(
         match &ev {
             BridgeEvent::Step { .. } => note_sdk_step(session.timing.as_ref()),
             BridgeEvent::Usage { usage } => {
+                note_open_turn_usage(session.timing.as_ref(), usage);
                 *last_usage = Some(usage.clone());
                 handle_stream_event(session, &ev);
             }
@@ -125,6 +129,21 @@ pub(crate) const fn run_done_status_is_failure(
     status.is_failure()
 }
 
+fn record_run_done_usage(
+    session: &BridgeSession,
+    usage: Option<&serde_json::Value>,
+    last_usage: Option<&serde_json::Value>,
+) {
+    clear_open_turn_usage(session.timing.as_ref());
+    let effective_usage = match usage {
+        Some(v) if crate::run_timing::acp_usage_payload_is_observable(v) => Some(v),
+        _ => last_usage,
+    };
+    if let Some(u) = effective_usage {
+        record_sdk_usage(session.timing.as_ref(), u);
+    }
+}
+
 fn finish_run_done(
     session: &BridgeSession,
     ev: &BridgeEvent,
@@ -140,13 +159,7 @@ fn finish_run_done(
     else {
         return Ok(());
     };
-    let effective_usage = match usage {
-        Some(v) if crate::run_timing::acp_usage_payload_is_observable(v) => Some(v),
-        _ => last_usage,
-    };
-    if let Some(u) = effective_usage {
-        record_sdk_usage(session.timing.as_ref(), u);
-    }
+    record_run_done_usage(session, usage.as_ref(), last_usage);
     *session
         .last_response
         .lock()

@@ -25,6 +25,8 @@ pub(crate) const PAYLOAD: &[(&str, &[u8])] = &[
     payload_file!("dist/message_map.js"),
     payload_file!("dist/parent_death.js"),
     payload_file!("dist/protocol.js"),
+    payload_file!("dist/secret_redact.js"),
+    payload_file!("dist/session_scope.js"),
     payload_file!("dist/tool_summary.js"),
     payload_file!("dist/usage.js"),
 ];

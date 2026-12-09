@@ -61,7 +61,7 @@ pub use spawn_args::{BridgeSpawnArgs, SDK_BRIDGE_MAX_AGE, ToolCallStart};
 pub(crate) use stdio_child::SpawnedStdio;
 pub use stdio_child::StdioChild;
 pub use stream_log::StreamLog;
-pub use timing::{note_sdk_step, record_sdk_usage};
+pub use timing::{cumulative_usage_delta, note_sdk_step, record_sdk_usage};
 pub(crate) use turn_protocol::{TurnProtocol, consume_turn};
 
 #[cfg(test)]

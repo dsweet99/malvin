@@ -46,6 +46,7 @@ pub(crate) async fn run_router_acp_open_iteration(
     let work_dir = input.artifacts.work_dir.as_path();
     let log_path = router_iteration_log_path(input.artifacts, input.agent_loop);
     let timing = input.client.attach_run_timing_for_session();
+    malvin::run_timing::set_run_timing_json_dir(&timing, &input.artifacts.run_dir);
     set_implement_display_name(input.client, "router");
     let session_end = input.session_end;
     let run_dir = input.artifacts.run_dir.clone();

@@ -18,7 +18,28 @@ pub(crate) fn flush_open_timing() {
     let Some(arc) = upgraded_live() else {
         return;
     };
+    arc.lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .record_open_turn_usage();
     fold_arc(&arc);
+    persist_interrupted(&arc);
+}
+
+fn persist_interrupted(timing: &Arc<Mutex<RunTiming>>) {
+    let mut snapshot = timing
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone();
+    let Some(dir) = snapshot.json_dir.clone() else {
+        return;
+    };
+    if snapshot.wall_end.is_none() {
+        snapshot.mark_wall_end(std::time::Instant::now());
+    }
+    snapshot.finalize_acp_trailing_assistant_step();
+    if let Err(e) = super::report::write_json_only(&snapshot, &dir) {
+        tracing::warn!(error = %e, dir = %dir.display(), "failed to write run_timing.json at exit");
+    }
 }
 
 fn upgraded_live() -> Option<Arc<Mutex<RunTiming>>> {
@@ -146,6 +167,46 @@ mod tests {
                 .tokens_out,
             Some(4)
         );
+    }
+
+    #[test]
+    fn exit_flush_writes_run_timing_json_for_an_interrupted_run() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let path = tmp.path().join(crate::run_timing::RUN_TIMING_JSON_FILE);
+        let timing = RunTiming::new_arc();
+        timing.lock().expect("lock").counters.tokens_out = Some(7);
+        note_live(&timing);
+        flush_open_timing();
+        assert!(!path.exists(), "no run_dir set, so nothing is written");
+        crate::run_timing::set_run_timing_json_dir(&timing, tmp.path());
+        note_live(&timing);
+        flush_open_timing();
+        let json: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).expect("run_timing.json"))
+                .expect("json");
+        assert_eq!(json["tokens"]["tokens_out"], 7);
+        assert!(timing.lock().expect("lock").wall_end.is_none());
+    }
+
+    #[test]
+    fn exit_flush_records_the_open_turn_usage() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let timing = RunTiming::new_arc();
+        crate::run_timing::set_run_timing_json_dir(&timing, tmp.path());
+        timing
+            .lock()
+            .expect("lock")
+            .note_open_turn_usage(&serde_json::json!({"inputTokens": 3, "outputTokens": 11}));
+        note_live(&timing);
+        flush_open_timing();
+        let path = tmp.path().join(crate::run_timing::RUN_TIMING_JSON_FILE);
+        let json: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).expect("run_timing.json"))
+                .expect("json");
+        assert_eq!(json["tokens"]["tokens_out"], 11);
+        let guard = timing.lock().expect("lock");
+        assert!(guard.open_turn_usage.is_none());
+        assert_eq!(guard.counters.tokens_out, Some(11));
     }
 
     #[test]

@@ -89,6 +89,13 @@ pub fn finalize_run_timing_json_only(
     finalize_snapshot(timing).write_json_only(run_dir)
 }
 
+pub fn set_run_timing_json_dir(timing: &Arc<Mutex<RunTiming>>, run_dir: &Path) {
+    timing
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .json_dir = Some(run_dir.to_path_buf());
+}
+
 pub fn persist_open_run_timing_json(
     run_dir: &Path,
     timing: &Arc<Mutex<RunTiming>>,

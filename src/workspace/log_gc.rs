@@ -7,6 +7,8 @@ use crate::workspace::workspace_paths::{malvin_home_logs_root, malvin_logs_root}
 
 pub use crate::config::log_gc_config::load_logs_gc_config;
 
+#[path = "log_gc_artifacts.rs"]
+mod log_gc_artifacts;
 #[path = "log_gc_buckets.rs"]
 mod log_gc_buckets;
 #[path = "log_gc_format.rs"]
@@ -47,16 +49,22 @@ fn prune_logs(work_dir: &Path, protect_run: Option<&Path>) -> PruneResult {
     PruneResult { removed, freed }
 }
 
-fn emit_prune_result(result: PruneResult) {
+pub(crate) fn prune_result_message(result: PruneResult) -> Option<String> {
+    let freed = format_freed(result.freed);
     if result.removed > 0 {
-        print_stdout_line(
-            MALVIN_WHO,
-            &format!(
-                "Pruned {} run log(s) (~{} freed)",
-                result.removed,
-                format_freed(result.freed)
-            ),
-        );
+        Some(format!("Pruned {} run log(s) (~{freed} freed)", result.removed))
+    } else if result.freed > 0 {
+        Some(format!(
+            "Removed rebuildable build output from older run logs (~{freed} freed)"
+        ))
+    } else {
+        None
+    }
+}
+
+fn emit_prune_result(result: PruneResult) {
+    if let Some(message) = prune_result_message(result) {
+        print_stdout_line(MALVIN_WHO, &message);
     }
 }
 

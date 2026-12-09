@@ -448,6 +448,7 @@ fn cat_agy_session() -> AgySession {
         stdio: crate::backends::bridge_sdk::turn_timeout_tests::stdio_child_from(
             crate::backends::bridge_sdk::turn_timeout_tests::cat_child(),
         ),
+        usage_total: std::sync::Mutex::new(None),
     }
 }
 
@@ -501,5 +502,60 @@ async fn error_run_done_without_response_clears_prior_last_response() {
         leftover.is_empty(),
         "failed empty RunDone must clear prior turn text: {leftover:?}"
     );
+    let _ = session.shutdown().await;
+}
+
+fn agy_result(input: u64, output: u64, thinking: u64, cache_read: u64) -> serde_json::Value {
+    json!({"event": "result", "result": {"status": "SUCCESS", "response": "ok", "usage": {
+        "input_tokens": input, "output_tokens": output,
+        "thinking_tokens": thinking, "cache_read_tokens": cache_read}}})
+}
+
+#[tokio::test]
+async fn session_total_result_usage_is_recorded_once_per_turn() {
+    let mut session = cat_agy_session();
+    let timing = std::sync::Arc::new(std::sync::Mutex::new(
+        crate::run_timing::RunTiming::default(),
+    ));
+    session.timing = Some(timing.clone());
+    let turns = [
+        agy_result(9_844, 25, 23, 0),
+        agy_result(11_996, 40, 36, 7_795),
+        agy_result(14_138, 55, 49, 15_693),
+    ];
+    for line in &turns {
+        let mut state = TurnState::default();
+        let _ = map_agy_event(line, &mut state);
+        finish_turn(&session, &mut state).expect("turn");
+    }
+    let counters = timing.lock().unwrap().counters.clone();
+    assert_eq!(counters.tokens_out, Some(55));
+    assert_eq!(counters.cache_read, Some(15_693));
+    assert_eq!(counters.tokens_in, Some(14_138 + 15_693));
+    let _ = session.shutdown().await;
+}
+
+#[tokio::test]
+async fn step_sum_turn_advances_the_session_total() {
+    let mut session = cat_agy_session();
+    let timing = std::sync::Arc::new(std::sync::Mutex::new(
+        crate::run_timing::RunTiming::default(),
+    ));
+    session.timing = Some(timing.clone());
+    let mut state = TurnState::default();
+    let _ = map_agy_event(&agy_result(100, 10, 0, 0), &mut state);
+    finish_turn(&session, &mut state).expect("first");
+    let mut state = TurnState::default();
+    let step = json!({"event": "step_update", "step_update": {"step_index": 1, "state": "DONE",
+        "step_type": "agent_response", "usage": {"input_tokens": 50, "output_tokens": 5}}});
+    let _ = map_agy_event(&step, &mut state);
+    state.end = Some(TurnEnd { response: "x".into(), error: None });
+    finish_turn(&session, &mut state).expect("second");
+    let mut state = TurnState::default();
+    let _ = map_agy_event(&agy_result(180, 20, 0, 0), &mut state);
+    finish_turn(&session, &mut state).expect("third");
+    let counters = timing.lock().unwrap().counters.clone();
+    assert_eq!(counters.tokens_in, Some(180));
+    assert_eq!(counters.tokens_out, Some(20));
     let _ = session.shutdown().await;
 }

@@ -73,6 +73,8 @@ pub struct RunTiming {
     pub(crate) usage_tx_count: u32,
     pub(crate) unknown_usage_tx_count: u32,
     pub(crate) acp_step_proxy: AcpStepProxy,
+    pub(crate) json_dir: Option<std::path::PathBuf>,
+    pub(crate) open_turn_usage: Option<serde_json::Value>,
 }
 
 impl Default for RunTiming {
@@ -94,6 +96,8 @@ impl Default for RunTiming {
             usage_tx_count: 0,
             unknown_usage_tx_count: 0,
             acp_step_proxy: AcpStepProxy::Idle,
+            json_dir: None,
+            open_turn_usage: None,
         }
     }
 }

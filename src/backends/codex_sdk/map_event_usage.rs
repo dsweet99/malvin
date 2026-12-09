@@ -19,24 +19,7 @@ pub(super) fn has_cumulative_usage(value: &Value) -> bool {
         || params.pointer("/turn/tokenUsage/total").is_some()
 }
 
-pub(super) fn cumulative_usage_delta(slot: &mut Option<Value>, next: &Value) -> Value {
-    let prior = slot.replace(next.clone());
-    let Some(prior) = prior else {
-        return next.clone();
-    };
-    let (Some(previous), Some(current)) = (prior.as_object(), next.as_object()) else {
-        return next.clone();
-    };
-    let delta = current
-        .iter()
-        .filter_map(|(key, value)| {
-            let current = value.as_u64()?;
-            let previous = previous.get(key).and_then(Value::as_u64).unwrap_or(0);
-            Some((key.clone(), Value::from(current.saturating_sub(previous))))
-        })
-        .collect();
-    Value::Object(delta)
-}
+pub(super) use crate::backends::bridge_sdk::cumulative_usage_delta;
 
 fn usage_from_codex(params: &Value) -> Option<Value> {
     let last = usage_object(params)?;
