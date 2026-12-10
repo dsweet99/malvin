@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::sync::Mutex;
 
 use crate::backends::bridge_sdk::{ChildProcessSession, JsonLineSession, StdioChild, StreamLog};
@@ -40,8 +41,5 @@ impl JsonLineSession for CodexSession {
 }
 
 pub(crate) fn set_codex_turn_id(session: &CodexSession, turn_id: Option<String>) {
-    *session
-        .turn_id
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = turn_id;
+    *session.turn_id.lock_recover() = turn_id;
 }

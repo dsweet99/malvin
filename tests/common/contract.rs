@@ -53,13 +53,13 @@ pub fn prepend_fake_agent_models_to_path(body: &str) -> (tempfile::TempDir, Save
 }
 
 #[cfg(unix)]
-pub fn write_peer_acp_lock(
+pub fn write_peer_agent_lock(
     work: &std::path::Path,
     slot: &str,
     holder_pid: u32,
 ) -> std::path::PathBuf {
-    std::fs::create_dir_all(malvin::malvin_acp_spawn_chamber_dir(work)).expect("mkdir acp_spawn");
-    let lock = malvin::malvin_acp_spawn_chamber_dir(work).join(format!("{slot}.lock"));
+    std::fs::create_dir_all(malvin::malvin_agent_spawn_chamber_dir(work)).expect("mkdir acp_spawn");
+    let lock = malvin::malvin_agent_spawn_chamber_dir(work).join(format!("{slot}.lock"));
     std::fs::write(&lock, holder_pid.to_string()).expect("write peer lock");
     lock
 }

@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -23,9 +24,7 @@ static WALL_CLOCK_POLLER: OnceLock<()> = OnceLock::new();
 pub(crate) static HEARTBEAT_TEST_LOCK: Mutex<()> = Mutex::new(());
 
 pub(crate) fn mark_heartbeat_emitted(now: Instant) {
-    *LAST_HEARTBEAT
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(now);
+    *LAST_HEARTBEAT.lock_recover() = Some(now);
 }
 
 pub(crate) fn write_heartbeat_log_line(display: &str, log: &str) {
@@ -37,9 +36,7 @@ pub(crate) fn heartbeat_rendered_if_due(
     now: Instant,
     arm_if_unarmed: bool,
 ) -> Option<(String, String)> {
-    let mut guard = LAST_HEARTBEAT
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut guard = LAST_HEARTBEAT.lock_recover();
     if guard.is_none() {
         if arm_if_unarmed {
             *guard = Some(now);
@@ -90,9 +87,7 @@ pub(crate) fn emit_stdout_heartbeat_now() {
 }
 
 fn maybe_pulse_herdr_working(now: Instant) {
-    let mut guard = LAST_HERDR_WORKING_PULSE
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut guard = LAST_HERDR_WORKING_PULSE.lock_recover();
     if guard.is_some_and(|last| {
         now.checked_duration_since(last)
             .is_some_and(|d| d < HERDR_WORKING_PULSE_INTERVAL)
@@ -137,12 +132,8 @@ pub(crate) fn spawn_wall_clock_poller_if_needed() {
 
 #[cfg(test)]
 pub(crate) fn reset_stdout_heartbeat_for_test() {
-    *LAST_HEARTBEAT
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
-    *LAST_HERDR_WORKING_PULSE
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+    *LAST_HEARTBEAT.lock_recover() = None;
+    *LAST_HERDR_WORKING_PULSE.lock_recover() = None;
     super::stdout_open_line::set_agent_text_line_open(false);
 }
 
@@ -151,9 +142,7 @@ pub(crate) fn test_set_last_heartbeat_elapsed(elapsed: Duration) {
     let last = Instant::now()
         .checked_sub(elapsed)
         .expect("elapsed heartbeat offset must not exceed now");
-    *LAST_HEARTBEAT
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(last);
+    *LAST_HEARTBEAT.lock_recover() = Some(last);
 }
 
 #[cfg(test)]
@@ -168,7 +157,6 @@ mod inline_tests {
 
     #[test]
     fn mark_heartbeat_emitted_prevents_immediate_rerender() {
-        let _ = super::render_heartbeat_line;
         reset_stdout_heartbeat_for_test();
         test_set_last_heartbeat_elapsed(Duration::from_secs(61));
         mark_heartbeat_emitted(Instant::now());

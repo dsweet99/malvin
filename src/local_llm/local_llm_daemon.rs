@@ -4,10 +4,10 @@ use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use crate::pid_lock::{Acquire, LockState};
 use super::local_llm_ollama::{ensure_provider_running, run_ollama_stop, stop_pid};
 use super::local_llm_paths::{idle_duration, manager_lock_path, manager_sock_path};
 use super::local_llm_protocol::{ManagerRequest, ManagerResponse};
+use crate::pid_lock::{Acquire, LockState};
 
 struct ManagerState {
     last_call: Instant,
@@ -136,15 +136,15 @@ pub(crate) fn reclaim_stale_manager_files() {
 mod tests {
     use super::*;
     use crate::agent_process::with_env;
+    use crate::sync_recover::MutexExt;
     use std::io::{Read, Write};
     use std::os::unix::net::UnixStream;
     use std::path::PathBuf;
 
     #[test]
     fn idle_manager_exits_and_clears_sock() {
-        let _guard = crate::local_llm::local_llm_test_lock::local_llm_test_env_lock()
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _guard =
+            crate::local_llm::local_llm_test_lock::local_llm_test_env_lock().lock_recover();
         let tmp = tempfile::tempdir().expect("tmp");
         let sock = tmp.path().join("m.sock");
         let lock = tmp.path().join("m.lock");
@@ -171,9 +171,8 @@ mod tests {
 
     #[test]
     fn hold_alone_does_not_block_idle_exit() {
-        let _guard = crate::local_llm::local_llm_test_lock::local_llm_test_env_lock()
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _guard =
+            crate::local_llm::local_llm_test_lock::local_llm_test_env_lock().lock_recover();
         let tmp = tempfile::tempdir().expect("tmp");
         let sock = tmp.path().join("h.sock");
         let lock = tmp.path().join("h.lock");
@@ -203,9 +202,8 @@ mod tests {
 
     #[test]
     fn ping_refreshes_last_call_and_delays_idle() {
-        let _guard = crate::local_llm::local_llm_test_lock::local_llm_test_env_lock()
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _guard =
+            crate::local_llm::local_llm_test_lock::local_llm_test_env_lock().lock_recover();
         let tmp = tempfile::tempdir().expect("tmp");
         let sock = tmp.path().join("p.sock");
         let lock = tmp.path().join("p.lock");

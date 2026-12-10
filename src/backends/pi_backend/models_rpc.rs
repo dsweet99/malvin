@@ -56,7 +56,7 @@ fn request_models(child: &mut std::process::Child) -> Result<Vec<Value>, String>
     rx.recv_timeout(crate::backends::model_list_timeout::model_list_timeout(
         crate::config::model_id::ModelBackend::Pi,
     ))
-        .unwrap_or_else(|_| Err("npm pi rpc get_available_models timed out".into()))
+    .unwrap_or_else(|_| Err("npm pi rpc get_available_models timed out".into()))
 }
 
 fn read_models_response(reader: impl BufRead) -> Result<Vec<Value>, String> {
@@ -172,12 +172,5 @@ mod tests {
                 .unwrap_err()
                 .contains("exited")
         );
-    }
-
-    #[test]
-    fn kiss_cov_models_rpc() {
-        let _ = list_rpc_models;
-        let _ = fetch_rpc_models;
-        let _ = request_models;
     }
 }

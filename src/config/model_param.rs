@@ -1,6 +1,4 @@
-use crate::config::agy_model_caps::{
-    agy_effort_suffix, cached_agy_model_caps, find_agy_model,
-};
+use crate::config::agy_model_caps::{agy_effort_suffix, cached_agy_model_caps, find_agy_model};
 use crate::config::claude_model_caps::{cached_claude_model_caps, find_claude_model};
 use crate::config::codex_model_caps::{cached_codex_model_caps, find_codex_model};
 use crate::config::model_id_types::ModelParam;
@@ -107,9 +105,7 @@ pub(crate) fn agy_params(slug: &str, raw: &[(String, String)]) -> Result<Vec<Mod
 fn agy_effort(slug: &str, value: &str) -> Result<ThinkingLevel, String> {
     let level = parse_level(EFFORT, &ThinkingLevel::AGY_EFFORT, value)?;
     let caps = cached_agy_model_caps();
-    find_agy_model(&caps, slug).map_or(Ok(level), |model| {
-        model.check_effort(level).map(|()| level)
-    })
+    find_agy_model(&caps, slug).map_or(Ok(level), |model| model.check_effort(level).map(|()| level))
 }
 
 fn codex_thinking(slug: &str, value: &str) -> Result<ThinkingLevel, String> {

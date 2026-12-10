@@ -29,15 +29,3 @@ pub async fn run_tidy(
     )
     .await
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn kiss_cov_run_tidy_symbol() {
-        let _ = run_tidy;
-        let _ = TIDY_ROUTER_REQUEST;
-        let _ = tidy_router_with_gates_forced;
-    }
-}

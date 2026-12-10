@@ -26,15 +26,12 @@ impl ConsecutiveErrorLimit {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct AcpRetryCount(NonZeroU32);
+pub struct BackendRetryCount(NonZeroU32);
 
-impl AcpRetryCount {
+impl BackendRetryCount {
     #[must_use]
-    pub const fn at_least_one(raw: u32) -> Self {
-        match NonZeroU32::new(raw) {
-            Some(n) => Self(n),
-            None => Self(NonZeroU32::MIN),
-        }
+    pub const fn new(n: NonZeroU32) -> Self {
+        Self(n)
     }
 
     #[must_use]

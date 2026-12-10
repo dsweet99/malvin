@@ -1,5 +1,6 @@
 use crate::cli::CliError;
 use crate::cli::repo_checks::{GateRunError, RepoGateCommandFailure, RepoGateFailure};
+use crate::sync_recover::MutexExt;
 use malvin::output::{ERROR_WHO, format_who_tag_delim};
 use malvin::test_support::test_stderr_capture::capture_stderr_output;
 
@@ -52,9 +53,7 @@ fn printing_a_gate_failure_avoids_the_error_tag_and_keeps_context() {
 
 #[test]
 fn a_gate_failure_is_not_written_to_the_run_error_log() {
-    let _guard = malvin::workspace::run_id::ACTIVE_RUN_DIR_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _guard = malvin::workspace::run_id::ACTIVE_RUN_DIR_TEST_LOCK.lock_recover();
     let dir = tempfile::tempdir().expect("temp");
     malvin::workspace::run_id::activate_run(dir.path().to_path_buf());
     let _ = capture_stderr_output(|| print_cli_error(&router_gate_error()));

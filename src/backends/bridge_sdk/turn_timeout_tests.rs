@@ -8,8 +8,8 @@ use crate::backends::cursor_sdk::protocol::BridgeEvent;
 
 pub(crate) fn teeing_log() -> StreamLog {
     StreamLog::new(AgentIoOptions::Tee {
-            emit_stdout_markdown: false,
-        })
+        emit_stdout_markdown: false,
+    })
 }
 
 pub(crate) fn tool_start() -> BridgeEvent {
@@ -93,11 +93,4 @@ async fn cursor_bridge_session_drop_marks_reader_dead() {
     let reader_dead = Arc::clone(&session.stdio.reader_dead);
     drop(session);
     assert!(reader_dead.load(std::sync::atomic::Ordering::SeqCst));
-}
-
-#[test]
-fn kiss_cov_turn_timeout() {
-    let _ = stringify!(TurnTimeoutExtension);
-    let _ = stringify!(await_turn_event);
-    let _ = stringify!(health);
 }

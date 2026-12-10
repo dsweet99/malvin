@@ -115,17 +115,6 @@ async fn injected_busy_health_extends_then_delivers_event() {
     assert!(elapsed < std::time::Duration::from_millis(400));
 }
 
-#[test]
-fn kiss_cov_sdk_drain_idle_cases() {
-    let _ = stringify!(never_run_done_idle_timeout_tears_down_and_retries);
-    let _ = stringify!(long_idle_never_run_done_still_blocked_at_800ms);
-    let _ = stringify!(keep_alive_events_do_not_trip_idle_drain_timeout);
-    let _ = stringify!(injected_busy_health_extends_then_delivers_event);
-    let _ = stringify!(create_ack_idle_timeout_fails_begin);
-    let _ = stringify!(empty_result_run_done_clears_prior_last_response);
-    let _ = stringify!(kiss_cov_sdk_drain_idle_cases);
-}
-
 #[tokio::test]
 async fn create_ack_idle_timeout_fails_begin() {
     let _guard = crate::test_support::test_utils::test_env_lock();

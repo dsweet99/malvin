@@ -4,6 +4,7 @@ use crate::output::{
     STDOUT_LOG_TEST_LOCK, WHO_M, flush_formatted_markdown_tables, init_stdout_style_for_test,
     print_stdout_line_with_markdown, set_stdout_log_path,
 };
+use crate::sync_recover::MutexExt;
 
 fn rendered(markdown: &str, width: usize) -> Vec<String> {
     let lines: Vec<String> = markdown
@@ -119,12 +120,8 @@ fn stdout_log_keeps_raw_table_and_display_draws_borders() {
     use crate::output::{
         DO_DM_TEST_LOCK, enable_stdout_capture, set_do_dm_stdout_mode, take_captured_stdout,
     };
-    let _dm = DO_DM_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let _guard = STDOUT_LOG_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _dm = DO_DM_TEST_LOCK.lock_recover();
+    let _guard = STDOUT_LOG_TEST_LOCK.lock_recover();
     set_do_dm_stdout_mode(false);
     let tmp = tempfile::tempdir().expect("tempdir");
     let path = tmp.path().join("stdout.log");
@@ -157,9 +154,7 @@ fn end_message_drops_an_unclosed_fence() {
 
 fn end_message_on_another_thread_clears_a_fence_opened_on_a_worker() {
     use super::{end_stdout_markdown_message, push_stdout_markdown};
-    let _guard = STDOUT_LOG_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _guard = STDOUT_LOG_TEST_LOCK.lock_recover();
     end_stdout_markdown_message();
     std::thread::spawn(|| push_stdout_markdown(WHO_M, "```", 80))
         .join()
@@ -226,7 +221,9 @@ fn double_width_text_never_pushes_a_row_past_its_borders() {
         .map(|line| unicode_width::UnicodeWidthStr::width(line.as_str()))
         .collect();
     assert!(
-        widths.iter().all(|width| *width == widths[0] && *width <= 20),
+        widths
+            .iter()
+            .all(|width| *width == widths[0] && *width <= 20),
         "line widths {widths:?} in {lines:#?}"
     );
 }
@@ -234,7 +231,10 @@ fn double_width_text_never_pushes_a_row_past_its_borders() {
 #[test]
 fn double_width_text_in_a_one_column_cell_keeps_every_character() {
     let lines = rendered("| a | 中文字 |\n| --- | --- |\n| b | 中文字 |\n", 9);
-    let rule = lines.iter().position(|line| line.starts_with('├')).unwrap_or(0);
+    let rule = lines
+        .iter()
+        .position(|line| line.starts_with('├'))
+        .unwrap_or(0);
     let body: String = lines[rule + 1..lines.len() - 1]
         .iter()
         .flat_map(|line| line.split('│').nth(2))

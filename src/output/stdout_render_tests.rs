@@ -1,12 +1,13 @@
 use crate::output::stdout_render::{
-    StdoutRenderPrelude, emit_stdout_rendered_immediate, print_stdout_rendered_line,
-    route_stdout_rendered_line, write_heartbeat_log_line,
+    emit_stdout_rendered_immediate, print_stdout_rendered_line, route_stdout_rendered_line,
+    write_heartbeat_log_line,
 };
 use crate::output::{
     MALVIN_WHO, STDOUT_LOG_TEST_LOCK, enable_stdout_capture, is_log_timestamp_token,
     set_stdout_log_path, stdout_heartbeat_display_and_log_line, stdout_tagged_display_and_log_line,
     take_captured_stdout,
 };
+use crate::sync_recover::MutexExt;
 
 fn tagged_pair(payload: &str) -> (String, String) {
     stdout_tagged_display_and_log_line(MALVIN_WHO, payload, Some("20260524.000000.000"))
@@ -21,9 +22,7 @@ fn heartbeat_pair(suffix: &str) -> (String, String) {
 }
 
 fn with_render_capture<F: FnOnce()>(run: F) -> (String, String) {
-    let _guard = STDOUT_LOG_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _guard = STDOUT_LOG_TEST_LOCK.lock_recover();
     let tmp = tempfile::tempdir().expect("tempdir");
     let path = tmp.path().join("stdout.log");
     set_stdout_log_path(Some(path.clone()));
@@ -58,7 +57,7 @@ fn flush_raw_line_with_ts_writes_log_without_defer() {
         Some("20260524.000000.000"),
     );
     let (terminal, disk) = with_render_capture(|| {
-        route_stdout_rendered_line(&display, &log, StdoutRenderPrelude::FlushOnly);
+        emit_stdout_rendered_immediate(&display, &log);
     });
     assert!(disk.contains("raw-flush-probe"));
     assert_eq!(terminal.trim(), "raw-flush-probe");
@@ -68,7 +67,7 @@ fn flush_only_writes_timestamped_log_not_display_prefix() {
     let display = "malvin.| flush-probe";
     let log = "20260524.000000.000 malvin.|flush-probe";
     let (terminal, disk) = with_render_capture(|| {
-        route_stdout_rendered_line(display, log, StdoutRenderPrelude::FlushOnly);
+        emit_stdout_rendered_immediate(display, log);
     });
     assert_eq!(disk.lines().next().expect("log line"), log);
     assert_eq!(terminal.trim(), display);
@@ -117,12 +116,11 @@ fn heartbeat_route_respects_stdout_color_gate() {
 fn route_all_preludes_emit_when_defer_inactive() {
     let (display, log) = tagged_pair("prelude-probe");
     let (terminal, disk) = with_render_capture(|| {
-        route_stdout_rendered_line(&display, &log, StdoutRenderPrelude::FlushOnly);
-        route_stdout_rendered_line(&display, &log, StdoutRenderPrelude::HeartbeatOnly);
-        route_stdout_rendered_line(&display, &log, StdoutRenderPrelude::TaggedWithHeartbeat);
+        emit_stdout_rendered_immediate(&display, &log);
+        route_stdout_rendered_line(&display, &log);
     });
-    assert_eq!(disk.lines().count(), 3);
-    assert_eq!(terminal.lines().count(), 3);
+    assert_eq!(disk.lines().count(), 2);
+    assert_eq!(terminal.lines().count(), 2);
     assert!(!terminal.starts_with("20"));
 }
 

@@ -66,11 +66,6 @@ fn kiss_cov_current_state_non_unix_branch() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let _artifacts = crate::artifacts::create_run_artifacts_from_text("code", Some(tmp.path()))
             .expect("artifacts");
-        let _ = super::current_sandbox_rss_bytes;
-        let _ = super::effective_user_id;
-        let _ = super::append_unsolved_reason;
-        let _ = super::append_oom_reason;
-        let _ = super::append_gates_reason;
     });
 }
 

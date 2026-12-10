@@ -1,0 +1,221 @@
+use super::agent_tee::{
+    AgentTeeDirection, AgentTeeLineFmt, AgentTeeStdoutEvent,
+    print_stdout_agent_tee_line_with_timestamp,
+};
+use super::agent_tee_markdown::termimad_text_lines_for_stdout;
+use super::{TermimadStdoutGate, termimad_inline_payload_for_stdout};
+use crate::output::stdout_log_pair::agent_tee_payload_prefix;
+use crate::sync_recover::MutexExt;
+
+#[test]
+fn termimad_inline_bold_when_emit_and_inline_styling_gate_true() {
+    let gate = TermimadStdoutGate {
+        emit_stdout_markdown: true,
+        dim_payload: false,
+        allow_inline_styling: true,
+    };
+    let s = termimad_inline_payload_for_stdout("**m**", gate).expect("render");
+    assert!(
+        s.contains('\x1b'),
+        "expected termimad ANSI styling in rendered payload: {s:?}"
+    );
+    assert!(
+        !s.contains("**m**"),
+        "expected markdown markers to be consumed: {s:?}"
+    );
+}
+#[test]
+fn termimad_inline_plain_when_no_markdown_syntax_and_termimad_inline_none_when_emit_false_even_if_tty()
+ {
+    {
+        let gate = TermimadStdoutGate {
+            emit_stdout_markdown: true,
+            dim_payload: false,
+            allow_inline_styling: true,
+        };
+        let rendered = termimad_inline_payload_for_stdout("plain", gate).expect("render");
+        assert_eq!(rendered, "plain");
+    }
+    {
+        let gate = TermimadStdoutGate {
+            emit_stdout_markdown: false,
+            dim_payload: false,
+            allow_inline_styling: true,
+        };
+        assert!(termimad_inline_payload_for_stdout("**m**", gate).is_none());
+    }
+}
+
+#[test]
+fn termimad_inline_wraps_dim_when_dim_with_emit() {
+    let gate = TermimadStdoutGate {
+        emit_stdout_markdown: true,
+        dim_payload: true,
+        allow_inline_styling: true,
+    };
+    let s = termimad_inline_payload_for_stdout("**m** tail", gate).expect("render");
+    assert!(
+        s.starts_with("\x1b[38;2;128;132;148m"),
+        "expected outer dim wrap: {s:?}"
+    );
+    assert!(
+        s.ends_with("\x1b[0m"),
+        "expected reset after dim wrap: {s:?}"
+    );
+    assert!(!s.contains("**m**"), "expected markdown consumed: {s:?}");
+    assert!(
+        s.contains("\x1b[0m\x1b[38;2;128;132;148m tail"),
+        "expected dim to resume after inner reset: {s:?}"
+    );
+}
+
+#[test]
+fn termimad_inline_none_when_styling_disabled() {
+    let gate = TermimadStdoutGate {
+        emit_stdout_markdown: true,
+        dim_payload: false,
+        allow_inline_styling: false,
+    };
+    assert!(termimad_inline_payload_for_stdout("**m**", gate).is_none());
+}
+
+#[test]
+fn termimad_text_lines_wrap_list_item_at_width() {
+    let gate = TermimadStdoutGate {
+        emit_stdout_markdown: true,
+        dim_payload: false,
+        allow_inline_styling: true,
+    };
+    let lines =
+        termimad_text_lines_for_stdout("- **alpha** beta gamma delta", gate, 10).expect("render");
+    assert!(
+        lines.len() > 1,
+        "expected wrapped list item lines, got {lines:?}"
+    );
+    assert!(
+        lines.iter().all(|line| !line.is_empty()),
+        "expected non-empty rendered lines, got {lines:?}"
+    );
+    assert!(
+        lines.iter().all(|line| !line.contains("**alpha**")),
+        "expected markdown markers to be consumed: {lines:?}"
+    );
+}
+
+#[test]
+fn termimad_text_lines_keep_dim_across_inner_resets() {
+    let gate = TermimadStdoutGate {
+        emit_stdout_markdown: true,
+        dim_payload: true,
+        allow_inline_styling: true,
+    };
+    let lines = termimad_text_lines_for_stdout("- **alpha** tail", gate, 40).expect("render");
+    assert_eq!(lines.len(), 1, "unexpected wrap for short input: {lines:?}");
+    let line = &lines[0];
+    assert!(
+        line.starts_with("\x1b[38;2;128;132;148m"),
+        "expected outer dim wrap: {line:?}"
+    );
+    assert!(
+        line.contains("\x1b[0m\x1b[38;2;128;132;148m tail"),
+        "expected dim to resume after inner reset: {line:?}"
+    );
+}
+
+#[test]
+#[allow(unsafe_code)]
+fn agent_tee_markdown_tee_path_omits_wall_clock_prefix_on_live_display() {
+    let _env_lock = crate::test_support::test_utils::test_env_lock();
+    use crate::ansi_strip::strip_ansi_escapes;
+
+    let _saved_prev_no_color =
+        crate::test_support::test_utils::SavedEnvVars::capture(&["NO_COLOR"]);
+    unsafe {
+        std::env::remove_var("NO_COLOR");
+    }
+    let _guard = super::STDOUT_LOG_TEST_LOCK.lock_recover();
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("stdout.log");
+    super::set_stdout_log_path(Some(path.clone()));
+    super::init_stdout_style_for_test(true);
+    let ts = "20260413.121314.015";
+    let line = "# Title";
+    let ctx = AgentTeeLineFmt {
+        ts,
+        direction: AgentTeeDirection::FromAgent,
+        who: "<md",
+        line,
+        dim_payload: false,
+    };
+    print_stdout_agent_tee_line_with_timestamp(&AgentTeeStdoutEvent {
+        direction: AgentTeeDirection::FromAgent,
+        who: "<md",
+        line,
+        ts,
+        emit_stdout_markdown: true,
+        dim_payload: false,
+    });
+    super::set_stdout_log_path(None);
+    let log_text = std::fs::read_to_string(path).unwrap();
+    let prefix_ctx = AgentTeeLineFmt {
+        ts,
+        direction: AgentTeeDirection::FromAgent,
+        who: "<md",
+        line: "",
+        dim_payload: false,
+    };
+    let prefix = agent_tee_payload_prefix(&prefix_ctx);
+    assert!(
+        !strip_ansi_escapes(&prefix).starts_with(ts),
+        "rendered markdown tee display must omit wall-clock prefix; got {prefix:?}"
+    );
+    let expected_log = crate::output::stdout_log_pair::agent_tee_log_line(&ctx);
+    assert!(
+        log_text.lines().any(|file_line| file_line == expected_log),
+        "stdout.log should keep raw markdown; expected={expected_log:?} file={log_text:?}"
+    );
+    assert_eq!(log_text.lines().count(), 1, "{log_text}");
+}
+
+#[test]
+fn agent_tee_markdown_tee_path_writes_timestamped_stdout_log_lines() {
+    let _guard = super::STDOUT_LOG_TEST_LOCK.lock_recover();
+    let tmp = tempfile::tempdir().unwrap();
+    let path = tmp.path().join("stdout.log");
+    super::set_stdout_log_path(Some(path.clone()));
+    super::init_stdout_style_for_test(false);
+    print_stdout_agent_tee_line_with_timestamp(&AgentTeeStdoutEvent {
+        direction: AgentTeeDirection::FromAgent,
+        who: "<md",
+        line: "- **alpha** beta gamma delta epsilon zeta eta theta",
+        ts: "20260413.121314.015",
+        emit_stdout_markdown: true,
+        dim_payload: false,
+    });
+    super::set_stdout_log_path(None);
+    let text = std::fs::read_to_string(path).unwrap();
+    assert!(
+        !text.is_empty(),
+        "markdown tee path should write stdout.log; got {text:?}"
+    );
+    for line in text.lines() {
+        assert!(
+            super::is_log_timestamp_token(line.split_whitespace().next().unwrap_or("")),
+            "markdown tee segments should be timestamped; got {line:?}"
+        );
+    }
+}
+
+#[test]
+fn termimad_text_lines_only_for_structural_markdown_and_safe_widths() {
+    let gate = TermimadStdoutGate {
+        emit_stdout_markdown: true,
+        dim_payload: false,
+        allow_inline_styling: true,
+    };
+    assert!(termimad_text_lines_for_stdout("**bold**", gate, 40).is_none());
+    assert!(termimad_text_lines_for_stdout("# heading", gate, 40).is_some());
+    assert!(termimad_text_lines_for_stdout("- item", gate, 40).is_some());
+    assert!(termimad_text_lines_for_stdout("1. ordered", gate, 40).is_some());
+    assert!(termimad_text_lines_for_stdout("# x", gate, 2).is_none());
+}

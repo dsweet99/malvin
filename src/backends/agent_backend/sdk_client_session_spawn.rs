@@ -1,10 +1,11 @@
 use crate::config::thinking_level::ThinkingLevel;
+use crate::sync_recover::MutexExt;
 use std::path::{Path, PathBuf};
 
 use crate::agent_process::AgentError;
 use crate::nested_budget_scopes::BudgetScopeLayer;
 
-use super::agent_backend::acp_attempt_loop::{BackoffChoice, RetrySpec, retry_until_ok};
+use super::agent_backend::agent_attempt_loop::{BackoffChoice, RetrySpec, retry_until_ok};
 use crate::backends::bridge_sdk::BridgeSpawnArgs;
 
 use super::agent_backend::backend_lifecycle::{BackendLifecycle, backend_lifecycle};
@@ -52,7 +53,7 @@ pub(super) async fn spawn_with_retries(
         client.model.backend.label()
     );
     let spec = RetrySpec {
-        ceiling: BudgetScopeLayer::AcpAttempt.effective_attempt_ceiling(None, false),
+        ceiling: BudgetScopeLayer::AgentAttempt.effective_attempt_ceiling(None, false),
         failure_lead: &lead,
         backoff: BackoffChoice::Consult,
     };
@@ -144,11 +145,7 @@ pub(super) fn remember_agent_id_from(client: &mut SdkClient, session: &SdkSessio
     let Some(bridge) = session.as_cursor() else {
         return;
     };
-    let id = bridge
-        .agent_id
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .clone();
+    let id = bridge.agent_id.lock_recover().clone();
     if let Some(id) = id {
         client.last_agent_id = Some(id);
     }

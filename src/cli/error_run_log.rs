@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::sync::Mutex;
 
 use malvin::output::{ERROR_WHO, format_line};
@@ -11,24 +12,16 @@ pub fn command_error_run_dir() -> Option<std::path::PathBuf> {
 
 pub fn clear_command_error_run_dir() {
     malvin::workspace::run_id::deactivate_run();
-    *LAST_EMITTED_COMMAND_ERROR
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+    *LAST_EMITTED_COMMAND_ERROR.lock_recover() = None;
 }
 
 #[must_use]
 pub fn command_error_already_emitted(message: &str) -> bool {
-    LAST_EMITTED_COMMAND_ERROR
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .as_deref()
-        == Some(message)
+    LAST_EMITTED_COMMAND_ERROR.lock_recover().as_deref() == Some(message)
 }
 
 pub fn note_command_error_emitted(message: &str) {
-    *LAST_EMITTED_COMMAND_ERROR
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(message.to_string());
+    *LAST_EMITTED_COMMAND_ERROR.lock_recover() = Some(message.to_string());
 }
 
 pub fn append_command_error_to_run_log(message: &str) {
@@ -52,9 +45,7 @@ mod tests {
 
     #[test]
     fn command_error_run_dir_reads_active_binding() {
-        let _lock = malvin::workspace::run_id::ACTIVE_RUN_DIR_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _lock = malvin::workspace::run_id::ACTIVE_RUN_DIR_TEST_LOCK.lock_recover();
         clear_command_error_run_dir();
         assert_eq!(command_error_run_dir(), None);
         let dir = tempdir().expect("tempdir");
@@ -67,9 +58,7 @@ mod tests {
 
     #[test]
     fn append_command_error_writes_malvin_error_log() {
-        let _lock = malvin::workspace::run_id::ACTIVE_RUN_DIR_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _lock = malvin::workspace::run_id::ACTIVE_RUN_DIR_TEST_LOCK.lock_recover();
         let dir = tempdir().expect("tempdir");
         malvin::workspace::run_id::activate_run(dir.path().to_path_buf());
         append_command_error_to_run_log("something went wrong");

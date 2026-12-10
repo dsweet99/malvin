@@ -9,7 +9,11 @@ fn test_io_returns_agent_io_options_with_expected_flags() {
 
 #[test]
 fn cursor_and_pi_backends_construct_from_prefixed_models() {
-    let sdk = crate::backends::cursor_sdk::cursor_sdk_client_from_raw("cursor:auto", test_io(), 1);
+    let sdk = crate::backends::cursor_sdk::cursor_sdk_client_from_raw(
+        "cursor:auto",
+        test_io(),
+        std::num::NonZeroU32::new(1).unwrap(),
+    );
     assert!(matches!(sdk.model.backend, ModelBackend::Cursor));
     let pi = {
         let model = crate::config::model_id::parse_model_id("pi:openai/gpt-4o").expect("model");
@@ -21,6 +25,6 @@ fn cursor_and_pi_backends_construct_from_prefixed_models() {
 #[test]
 fn build_agent_backend_selects_pi_for_pi_model() {
     let model = crate::config::model_id::parse_model_id("pi:openai/gpt-4o").expect("model");
-    let backend = build_agent_backend(model, 3, false);
+    let backend = build_agent_backend(model, std::num::NonZeroU32::new(3).unwrap(), false);
     assert!(matches!(backend.model.backend, ModelBackend::Pi));
 }

@@ -34,7 +34,9 @@ impl AgyModelCaps {
     fn from_cache_item(item: &Value) -> Option<Self> {
         let id = item.get(ID_KEY)?.as_str()?.to_owned();
         let effort = LevelSupport::from_cache_row(item).or_else(|| {
-            Some(LevelSupport::from_listed(Some(level_names(item.get("effort")?)?)))
+            Some(LevelSupport::from_listed(Some(level_names(
+                item.get("effort")?,
+            )?)))
         })?;
         Some(Self {
             display: item

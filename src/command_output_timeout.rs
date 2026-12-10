@@ -121,12 +121,4 @@ mod tests {
         assert!(err.contains("timed out"), "got: {err}");
         assert!(started.elapsed() < Duration::from_millis(1500));
     }
-
-    #[test]
-    fn kiss_cov_command_output_timeout_symbols() {
-        let _ = stringify!(timeout_ms_from_env);
-        let _ = stringify!(command_output_with_timeout);
-        let _ = stringify!(run_piped_child);
-        let _ = stringify!(kill_child_group);
-    }
 }

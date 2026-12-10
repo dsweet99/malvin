@@ -29,12 +29,4 @@ mod bridge_stderr_tests {
             ));
         }
     }
-
-    #[test]
-    fn kiss_cov_bridge_stderr_names() {
-        let _ = super::start_filtered_forward;
-        let _ = stringify!(is_shell_exec_close_warn);
-        let _ = stringify!(SHELL_EXEC_TAG);
-        let _ = stringify!(CLOSE_EVENT_MARK);
-    }
 }

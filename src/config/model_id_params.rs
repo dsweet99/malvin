@@ -99,17 +99,3 @@ fn kv_error(part: &str) -> String {
         format!("model id bracket overrides must be `key=value` (got `{part}`)")
     }
 }
-
-#[cfg(test)]
-mod model_id_params_kiss_cov {
-    #[test]
-    fn kiss_cov_model_id_params_idents() {
-        let _ = super::format_bracket_params;
-        let _ = super::split_bracket_params;
-        let _ = stringify!(bare_slug_without_open_bracket);
-        let _ = stringify!(parse_bracket_inner);
-        let _ = stringify!(parse_one_param);
-        let _ = stringify!(bracket_shape_error);
-        let _ = stringify!(kv_error);
-    }
-}

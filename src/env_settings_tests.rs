@@ -53,7 +53,7 @@ fn names_are_unique_and_the_doc_lists_only_user_facing_ones() {
     let names: BTreeSet<&str> = ENV_SETTINGS.iter().map(|s| s.name).collect();
     assert_eq!(names.len(), ENV_SETTINGS.len());
     let doc = env_settings_doc();
-    assert!(doc.contains("`MALVIN_ACP_RPC_TIMEOUT_SECS`"));
+    assert!(doc.contains("`MALVIN_AGY`"));
     assert!(doc.contains("`MALVIN_DM_INDEX`"));
     assert!(!doc.contains("MALVIN_CLAUDE_EFFORT"));
     assert_eq!(

@@ -23,7 +23,7 @@ mod workspace;
 pub use cli_parity_harness_run::*;
 #[cfg(unix)]
 pub use contract::{
-    fresh_workdir, prepend_fake_agent_models_to_path, sleep_child, write_peer_acp_lock,
+    fresh_workdir, prepend_fake_agent_models_to_path, sleep_child, write_peer_agent_lock,
 };
 
 pub use gate_bin_cache::{

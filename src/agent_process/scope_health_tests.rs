@@ -47,5 +47,4 @@ fn dead_user_manager_demotes_scopes_only_after_the_probe_confirms() {
     ));
     assert!(scope_support_demoted());
     assert!(!crate::agent_process::agent_scope::agent_cgroups_enabled());
-    let _ = crate::agent_process::agent_scope::scope_manager_alive;
 }

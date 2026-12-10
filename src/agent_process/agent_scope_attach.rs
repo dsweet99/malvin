@@ -1,6 +1,6 @@
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use tracing::warn;
 
@@ -54,20 +54,19 @@ fn sweep_stale_sibling_scopes(cgroup: &AgentCgroup, target: &ScopeTarget) {
 }
 
 fn wait_for_agent_cgroup(pid: u32, target: &ScopeTarget) -> Option<AgentCgroup> {
-    let start = Instant::now();
-    loop {
-        let dir = pid_cgroup_dir(pid)?;
+    let settled = crate::poll_until::poll_until(ATTACH_WAIT, ATTACH_POLL, || {
+        let Some(dir) = pid_cgroup_dir(pid) else {
+            return Some(None);
+        };
         if let Some(cgroup) = leaf_cgroup(pid, &dir, target) {
             sweep_stale_sibling_scopes(&cgroup, target);
-            return Some(cgroup);
+            return Some(Some(cgroup));
         }
-        if pid_has_exited(pid) {
-            return None;
-        }
-        if start.elapsed() >= ATTACH_WAIT {
-            return root_cgroup(pid, dir, target);
-        }
-        std::thread::sleep(ATTACH_POLL);
+        pid_has_exited(pid).then_some(None)
+    });
+    match settled {
+        Ok(found) => found,
+        Err(crate::poll_until::TimedOut) => root_cgroup(pid, pid_cgroup_dir(pid)?, target),
     }
 }
 

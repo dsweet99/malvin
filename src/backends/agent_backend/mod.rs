@@ -1,4 +1,4 @@
-pub(crate) use super::agent_backend_acp_attempt_loop as acp_attempt_loop;
+pub(crate) use super::agent_backend_agent_attempt_loop as agent_attempt_loop;
 pub(crate) use super::agent_backend_backend_error_stop as backend_error_stop;
 pub use super::agent_backend_backend_error_tracker as backend_error_tracker;
 pub(crate) use super::agent_backend_backend_lifecycle as backend_lifecycle;

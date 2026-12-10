@@ -1,5 +1,5 @@
 use super::{
-    acp_tee_markdown::agent_rendered_markup_payload, format_heartbeat_stdout_ansi,
+    agent_tee_markdown::agent_rendered_markup_payload, format_heartbeat_stdout_ansi,
     format_line_stdout, format_line_stdout_ansi, format_who_tag_delim, format_who_tag_prefix,
     stderr_use_color, stdout_use_color, timestamp_now_string, who_tag_ansi,
 };
@@ -11,14 +11,14 @@ use crate::time_format::HEARTBEAT_FIELD_SEPARATOR;
 use unicode_width::UnicodeWidthStr;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum AcpTeeDirection {
+pub enum AgentTeeDirection {
     ToAgent,
     FromAgent,
 }
 
-pub struct AcpTeeLineFmt<'a> {
+pub struct AgentTeeLineFmt<'a> {
     pub ts: &'a str,
-    pub direction: AcpTeeDirection,
+    pub direction: AgentTeeDirection,
     pub who: &'a str,
     pub line: &'a str,
     pub dim_payload: bool,
@@ -160,101 +160,95 @@ pub(crate) fn stdout_raw_display_and_log_line(line: &str, ts: Option<&str>) -> (
     (line.to_string(), format!("{ts} {line}"))
 }
 
-pub(crate) fn acp_bracket_color(who: &str) -> &'static str {
+pub(crate) fn agent_bracket_color(who: &str) -> &'static str {
     who_tag_ansi(who)
 }
 
-pub(crate) fn acp_from_agent_payload(
-    ctx: &AcpTeeLineFmt<'_>,
+pub(crate) fn agent_from_agent_payload(
+    ctx: &AgentTeeLineFmt<'_>,
     payload: &str,
     use_color: bool,
 ) -> String {
-    if !use_color || ctx.dim_payload || ctx.direction != AcpTeeDirection::FromAgent {
+    if !use_color || ctx.dim_payload || ctx.direction != AgentTeeDirection::FromAgent {
         return payload.to_string();
     }
     agent_rendered_markup_payload(payload)
 }
 
-pub(crate) fn acp_bracket_payload(ctx: &AcpTeeLineFmt<'_>) -> String {
+pub(crate) fn agent_bracket_payload(ctx: &AgentTeeLineFmt<'_>) -> String {
     let prefix = format_who_tag_prefix(ctx.who);
     if ctx.who == WHO_B {
         return format!("{ANSI_DIM}{prefix}{}{ANSI_RESET}", ctx.line);
     }
-    let bracket = acp_bracket_color(ctx.who);
+    let bracket = agent_bracket_color(ctx.who);
     if ctx.dim_payload {
         format!(
             "{bracket}{prefix}{ANSI_RESET}{ANSI_DIM}{}{ANSI_RESET}",
             ctx.line
         )
-    } else if ctx.direction == AcpTeeDirection::FromAgent {
+    } else if ctx.direction == AgentTeeDirection::FromAgent {
         format!(
             "{bracket}{prefix}{ANSI_RESET}{}",
-            acp_from_agent_payload(ctx, ctx.line, true)
+            agent_from_agent_payload(ctx, ctx.line, true)
         )
     } else {
         format!("{bracket}{prefix}{ANSI_RESET}{}", ctx.line)
     }
 }
 
-pub fn format_line_acp_ansi_payload(ctx: &AcpTeeLineFmt<'_>) -> String {
-    acp_bracket_payload(ctx)
+pub fn format_line_agent_ansi_payload(ctx: &AgentTeeLineFmt<'_>) -> String {
+    agent_bracket_payload(ctx)
 }
 
-pub fn acp_tee_display_line(ctx: &AcpTeeLineFmt<'_>) -> String {
+pub fn agent_tee_display_line(ctx: &AgentTeeLineFmt<'_>) -> String {
     if stdout_use_color() {
-        format_line_acp_ansi_payload(ctx)
+        format_line_agent_ansi_payload(ctx)
     } else {
         format_line_stdout(ctx.who, ctx.line)
     }
 }
 
-pub fn acp_tee_log_line(ctx: &AcpTeeLineFmt<'_>) -> String {
+pub fn agent_tee_log_line(ctx: &AgentTeeLineFmt<'_>) -> String {
     tagged_log_line(ctx.ts, ctx.who, ctx.line)
 }
 
-pub(crate) fn acp_tee_payload_prefix(ctx: &AcpTeeLineFmt<'_>) -> String {
-    let empty = AcpTeeLineFmt {
+pub(crate) fn agent_tee_payload_prefix(ctx: &AgentTeeLineFmt<'_>) -> String {
+    let empty = AgentTeeLineFmt {
         ts: ctx.ts,
         direction: ctx.direction,
         who: ctx.who,
         line: "",
         dim_payload: ctx.dim_payload,
     };
-    acp_tee_display_line(&empty)
+    agent_tee_display_line(&empty)
 }
 
-pub(crate) fn acp_tee_log_prefix(ctx: &AcpTeeLineFmt<'_>) -> String {
+pub(crate) fn agent_tee_log_prefix(ctx: &AgentTeeLineFmt<'_>) -> String {
     tagged_log_line(ctx.ts, ctx.who, "")
 }
 
-pub(crate) fn acp_tee_payload_prefix_width(prefix: &str) -> usize {
+pub(crate) fn agent_tee_payload_prefix_width(prefix: &str) -> usize {
     strip_ansi_escapes(prefix).width()
 }
 
-pub(crate) fn stdout_acp_display_and_log(
-    display: &AcpTeeLineFmt<'_>,
-    log: &AcpTeeLineFmt<'_>,
+pub(crate) fn stdout_agent_display_and_log(
+    display: &AgentTeeLineFmt<'_>,
+    log: &AgentTeeLineFmt<'_>,
 ) -> (String, String) {
-    let log_line = acp_tee_log_line(log);
-    if display.direction == AcpTeeDirection::ToAgent {
+    let log_line = agent_tee_log_line(log);
+    if display.direction == AgentTeeDirection::ToAgent {
         return (String::new(), log_line);
     }
-    (acp_tee_display_line(display), log_line)
+    (agent_tee_display_line(display), log_line)
 }
 
-pub(crate) fn stdout_acp_prefix_rendered_line(
-    ctx: &AcpTeeLineFmt<'_>,
+pub(crate) fn stdout_agent_prefix_rendered_line(
+    ctx: &AgentTeeLineFmt<'_>,
     rendered_payload: &str,
 ) -> (String, String) {
-    let display_payload = acp_from_agent_payload(ctx, rendered_payload, stdout_use_color());
+    let display_payload = agent_from_agent_payload(ctx, rendered_payload, stdout_use_color());
     (
-        format!("{}{display_payload}", acp_tee_payload_prefix(ctx)),
-        format!("{}{rendered_payload}", acp_tee_log_prefix(ctx)),
+        format!("{}{display_payload}", agent_tee_payload_prefix(ctx)),
+        format!("{}{rendered_payload}", agent_tee_log_prefix(ctx)),
     )
-}
-
-#[cfg(test)]
-mod inline_cov {
-    #[test]
-    fn kiss_cov_stdout_log_pair_privates() {}
 }

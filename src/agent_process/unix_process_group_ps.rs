@@ -126,7 +126,7 @@ pub(crate) fn read_proc_environ(pid: u32) -> Option<Vec<u8>> {
 }
 
 #[cfg(unix)]
-pub(crate) fn looks_like_agent_acp_cmdline(cmdline: &[u8]) -> bool {
+pub(crate) fn looks_like_agent_cmdline(cmdline: &[u8]) -> bool {
     let args: Vec<&[u8]> = cmdline
         .split(|&b| b == 0)
         .filter(|part| !part.is_empty())
@@ -142,8 +142,8 @@ pub(crate) fn looks_like_agent_acp_cmdline(cmdline: &[u8]) -> bool {
 }
 
 #[cfg(unix)]
-pub(crate) fn looks_like_malvin_agent_acp(pid: u32) -> bool {
-    read_proc_cmdline(pid).is_some_and(|cmdline| looks_like_agent_acp_cmdline(&cmdline))
+pub(crate) fn looks_like_malvin_agent(pid: u32) -> bool {
+    read_proc_cmdline(pid).is_some_and(|cmdline| looks_like_agent_cmdline(&cmdline))
 }
 
 pub fn spawned_pids_since_baseline(baseline: &HashSet<u32>) -> HashSet<u32> {

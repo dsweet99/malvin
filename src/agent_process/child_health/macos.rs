@@ -151,14 +151,3 @@ mod tests {
         );
     }
 }
-
-#[cfg(test)]
-#[allow(unused_imports)]
-mod kiss_cov_gate_refs {
-    use super::*;
-    #[test]
-    fn kiss_cov_unit_names() {
-        let _ = child_health_from_sampled_task;
-        let _ = zombie_without_task_info;
-    }
-}

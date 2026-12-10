@@ -62,7 +62,7 @@ fn reject_admin_with_workflow_only_flags(cli: &Cli, matches: &clap::ArgMatches) 
         ("quiet", "--quiet / -q"),
         ("very_quiet", "--very-quiet / -qq"),
         ("gates", "--gates / -g"),
-        ("max_acp_retries", "--max-acp-retries"),
+        ("max_backend_retries", "--max-backend-retries"),
         ("no_auto_costs", "--no-auto-costs"),
         ("max_loops", "--max-loops"),
         ("ml", "--ml"),
@@ -110,15 +110,15 @@ pub(super) fn default_route_needs_session_name(cli: &Cli) -> bool {
     cli.command.is_none() && cli.has_router_request()
 }
 
-pub(super) fn entrypoint_sweep_stale_acp_spawn_locks() {
+pub(super) fn entrypoint_sweep_stale_agent_spawn_locks() {
     let Ok(cwd) = std::env::current_dir() else {
         return;
     };
-    let chamber = malvin::malvin_acp_spawn_chamber_dir(&cwd);
+    let chamber = malvin::malvin_agent_spawn_chamber_dir(&cwd);
     if !chamber.is_dir() {
         return;
     }
-    if let Err(e) = malvin::agent_process::acp_spawn_sweep::sweep_stale_acp_spawn_locks(&cwd) {
+    if let Err(e) = malvin::agent_process::agent_spawn_sweep::sweep_stale_agent_spawn_locks(&cwd) {
         tracing::warn!(
             target: "malvin::entrypoint",
             error = %e,

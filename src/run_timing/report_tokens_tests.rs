@@ -29,7 +29,7 @@ fn tokens_and_cost_fields_on_combined_cost_line_not_timing_line() {
         total_tokens: Some(60),
         cost: None,
     }));
-    r.record_acp_usage_if_present(&serde_json::json!({"costUsd": {"total": 0.01}}));
+    r.record_agent_usage_if_present(&serde_json::json!({"costUsd": {"total": 0.01}}));
     let json = to_json_value(&r);
     let timing_line = format_timing_stdout_line_from_json(&json);
     assert!(!timing_line.contains("tokens_in"));
@@ -65,7 +65,7 @@ fn cost_line_shows_cache_fields_and_estimated_cost_after_sdk_shaped_usage() {
         },
         ..Default::default()
     };
-    r.record_acp_usage_if_present(&serde_json::json!({
+    r.record_agent_usage_if_present(&serde_json::json!({
         "inputTokens": 10,
         "outputTokens": 3,
         "cacheReadTokens": 2,

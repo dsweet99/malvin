@@ -63,24 +63,3 @@ pub use stdio_child::StdioChild;
 pub use stream_log::StreamLog;
 pub use timing::{cumulative_usage_delta, note_sdk_step, record_sdk_usage};
 pub(crate) use turn_protocol::{TurnProtocol, consume_turn};
-
-#[cfg(test)]
-mod protocol_reexport_tests {
-    #[test]
-    fn bridge_protocol_is_shared() {
-        let _ = crate::backends::cursor_sdk::protocol::encode_request;
-        let _ = crate::backends::cursor_sdk::protocol::decode_event;
-        let _ = super::write_request;
-        let _ = stringify!(BridgeSession);
-        let _ = stringify!(BridgeSpawnArgs);
-        let _ = stringify!(ToolCallStart);
-        let _ = stringify!(SDK_BRIDGE_MAX_AGE);
-        let _ = stringify!(send_create);
-        let _ = stringify!(send_resume);
-        let _ = stringify!(start_mem_watch);
-        let _ = stringify!(note_sdk_step);
-        let _ = stringify!(record_sdk_usage);
-        let _ = stringify!(logged_run_done);
-        let _ = stringify!(canonicalize_run_done);
-    }
-}

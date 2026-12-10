@@ -1,4 +1,5 @@
-use super::{ensure_config_parent_dir, load_malvin_config, read_on_disk_config_value};
+use super::{ensure_config_parent_dir, load_malvin_config};
+use crate::config::malvin_config_io::read_on_disk_config_value;
 use crate::test_support::test_utils::with_isolated_home;
 use crate::workspace::support_paths::DEFAULT_CLI_MODEL;
 use crate::workspace::workspace_paths::malvin_home_config_path;
@@ -208,13 +209,33 @@ fn read_whole_number_tells_a_missing_key_from_an_invalid_value() {
 }
 
 #[test]
-fn invalid_max_acp_retries_keeps_the_other_agent_settings() {
-    let cfg =
-        super::parse_malvin_config("[agent]\nmodel = \"claude:haiku\"\nmax_acp_retries = 1.5\n");
+fn max_backend_retries_reads_new_key_legacy_key_and_rejects_zero() {
+    let retries = |body: &str| {
+        super::parse_malvin_config(&format!("[agent]\n{body}\n"))
+            .agent
+            .max_backend_retries
+            .get()
+    };
+    let default = super::AgentConfig::default().max_backend_retries.get();
+    assert_eq!(retries("max_backend_retries = 2"), 2);
+    assert_eq!(retries("max_acp_retries = 4"), 4, "legacy key still read");
+    assert_eq!(
+        retries("max_backend_retries = 5\nmax_acp_retries = 4"),
+        5,
+        "new key wins"
+    );
+    assert_eq!(retries("max_backend_retries = 0"), default, "0 is invalid");
+}
+
+#[test]
+fn invalid_max_backend_retries_keeps_the_other_agent_settings() {
+    let cfg = super::parse_malvin_config(
+        "[agent]\nmodel = \"claude:haiku\"\nmax_backend_retries = 1.5\n",
+    );
     assert_eq!(cfg.agent.model.first().canonical(), "claude:haiku");
     assert_eq!(
-        cfg.agent.max_acp_retries,
-        super::AgentConfig::default().max_acp_retries
+        cfg.agent.max_backend_retries,
+        super::AgentConfig::default().max_backend_retries
     );
 }
 

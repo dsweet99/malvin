@@ -9,8 +9,8 @@ use std::sync::{Arc, Mutex};
 pub(super) fn new_router_client(shared: &SharedOpts) -> SdkClient {
     build_agent_backend(
         shared.model.first().clone(),
-        shared.max_acp_retries,
-        shared.acp_stdout_markdown_enabled(),
+        shared.max_backend_retries,
+        shared.agent_stdout_markdown_enabled(),
     )
 }
 
@@ -68,13 +68,13 @@ async fn run_selected_model(
     .await
     .map_err(RouterModelError::Workflow)?;
     *prior_timing = outcome.timing;
-    malvin::acp_post_run::merge_acp_restore_and_check_abort(
-        outcome.last_acp,
+    malvin::agent_post_run::merge_agent_restore_and_check_abort(
+        outcome.last_agent,
         input.artifacts,
         &outcome.last_backups,
     )
     .map_err(|error| match error {
-        malvin::acp_post_run::PostRunError::Agent(agent) => RouterModelError::Model(agent),
+        malvin::agent_post_run::PostRunError::Agent(agent) => RouterModelError::Model(agent),
         other => RouterModelError::Workflow(other.to_string().into()),
     })
 }

@@ -1,4 +1,4 @@
-pub(crate) use super::router_flow_acp;
+pub(crate) use super::router_flow_agent;
 pub(crate) use super::router_flow_loop;
 pub(crate) use super::router_flow_no_work;
 pub(crate) use super::router_flow_prompt;
@@ -72,7 +72,7 @@ pub(crate) fn engage_prints_nothing() {
 
 fn enter_router_stdout_mode(opts: AgentRouteOpts<'_>) -> malvin::output::StdoutModeGuard {
     let interactive = malvin::output::agent_stdout_tee_enabled();
-    let markdown = interactive && opts.shared.acp_stdout_markdown_enabled();
+    let markdown = interactive && opts.shared.agent_stdout_markdown_enabled();
     match opts.router.verbosity().stdout_mode(markdown) {
         malvin::output::StdoutMode::DmOnly { markdown } => {
             malvin::output::enter_dm_only_stdout_mode(markdown)
@@ -113,20 +113,9 @@ async fn run_router_body(
 }
 
 #[cfg(test)]
-mod kiss_static_fn_item_refs {
-    use super::{engage_prints_nothing, run_router, run_router_body};
-
-    #[test]
-    fn kiss_static_fn_item_refs() {
-        let _ = run_router;
-        let _ = run_router_body;
-        let _ = engage_prints_nothing;
-    }
-}
-
-#[cfg(test)]
 mod very_quiet_stdout_tests {
     use super::engage_prints_nothing;
+    use crate::sync_recover::MutexExt;
     use malvin::output::{StdoutMode, set_stdout_mode};
 
     struct Reset;
@@ -139,12 +128,8 @@ mod very_quiet_stdout_tests {
 
     #[test]
     fn very_quiet_discards_stdout_including_dm_bodies_and_footnotes() {
-        let _log = malvin::output::STDOUT_LOG_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let _dm = malvin::output::DO_DM_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _log = malvin::output::STDOUT_LOG_TEST_LOCK.lock_recover();
+        let _dm = malvin::output::DO_DM_TEST_LOCK.lock_recover();
         let _reset = Reset;
         malvin::output::set_stdout_log_path(None);
         engage_prints_nothing();
@@ -177,10 +162,6 @@ mod kiss_cov_gate_refs {
     #[test]
     fn kiss_cov_unit_names() {
         let _: Option<RouterRunPrep> = None;
-        let _ = new_router_client;
-        let _ = finish_router_run_artifacts;
-        let _ = prepare_router_run;
-        let _ = router_flow_no_work::chat_has_malvin_done;
     }
 }
 

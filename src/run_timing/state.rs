@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use super::cost_breakdown::CostBreakdown;
-use super::policy::{AcpStepProxy, CostPolicy, TimingPhase};
+use super::policy::{CostPolicy, TimingPhase};
 use super::tool_kind::{ToolKind, ToolWalls};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -69,10 +69,8 @@ pub struct RunTiming {
     pub(crate) cost_policy: CostPolicy,
     pub(crate) reported_cost: Option<CostBreakdown>,
     pub(crate) estimated_cost: Option<CostBreakdown>,
-    pub(crate) tool_call_starts: u64,
     pub(crate) usage_tx_count: u32,
     pub(crate) unknown_usage_tx_count: u32,
-    pub(crate) acp_step_proxy: AcpStepProxy,
     pub(crate) json_dir: Option<std::path::PathBuf>,
     pub(crate) open_turn_usage: Option<serde_json::Value>,
 }
@@ -92,10 +90,8 @@ impl Default for RunTiming {
             cost_policy: CostPolicy::EstimateFromRates,
             reported_cost: None,
             estimated_cost: None,
-            tool_call_starts: 0,
             usage_tx_count: 0,
             unknown_usage_tx_count: 0,
-            acp_step_proxy: AcpStepProxy::Idle,
             json_dir: None,
             open_turn_usage: None,
         }

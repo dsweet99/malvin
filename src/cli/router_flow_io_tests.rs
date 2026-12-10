@@ -69,7 +69,7 @@ fn router_client_uses_router_style_agent_io_not_do_style() {
             .into(),
         no_auto_costs: false,
         no_emit: false,
-        max_acp_retries: malvin::config::DEFAULT_MAX_ACP_RETRIES,
+        max_backend_retries: malvin::config::DEFAULT_MAX_BACKEND_RETRIES,
         doc: false,
         advice: None,
         facts: None,
@@ -79,8 +79,8 @@ fn router_client_uses_router_style_agent_io_not_do_style() {
     };
     let backend = build_agent_backend(
         shared.model.first().clone(),
-        shared.max_acp_retries,
-        shared.acp_stdout_markdown_enabled(),
+        shared.max_backend_retries,
+        shared.agent_stdout_markdown_enabled(),
     );
     assert_eq!(
         backend.io,

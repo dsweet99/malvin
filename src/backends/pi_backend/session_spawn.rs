@@ -26,14 +26,3 @@ fn prewarm_openrouter_pricing(model: &crate::config::model_id::ParsedModel) {
         std::thread::spawn(|| crate::pricing::warm_openrouter_pricing_cache(false));
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn kiss_cov_spawn_bridge() {
-        let _ = npm_pi_spawn_bridge;
-        let _ = prewarm_openrouter_pricing;
-    }
-}

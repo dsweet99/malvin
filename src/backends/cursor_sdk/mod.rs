@@ -17,7 +17,7 @@ pub(crate) use session_spawn::cursor_spawn_bridge as spawn_bridge;
 pub fn cursor_sdk_client_from_raw(
     model: &str,
     io: crate::agent_process::AgentIoOptions,
-    max_retries: u32,
+    max_retries: std::num::NonZeroU32,
 ) -> CursorSdkClient {
     let model = crate::config::model_id::parse_model_id(model)
         .unwrap_or_else(|e| panic!("cursor_sdk_client_from_raw requires a valid model id: {e}"));
@@ -61,5 +61,3 @@ mod sdk_drain_idle_tests;
 mod sdk_drain_progress_tests;
 #[cfg(test)]
 mod session_mock_tests;
-#[cfg(test)]
-mod session_spawn_tests;

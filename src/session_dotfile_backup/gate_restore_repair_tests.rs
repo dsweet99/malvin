@@ -15,8 +15,6 @@ fn kiss_cov_gate_restore_repair_test_helpers() {
     git_init(work);
     write_checks(work, "make lint\n");
     let _ = checks_path(work);
-    let _ = crate::repo_gates::checks_test_helpers::git_init;
-    let _ = stringify!(write_git_root_checks);
 }
 
 fn repair_leaves_empty_checks_file_unchanged() {
@@ -62,7 +60,6 @@ fn repair_recreates_empty_home_malvin_config_from_template() {
         std::fs::write(&cfg, b"").expect("empty home config");
         repair_invalid_malvin_home_config_on_disk().expect("repair");
         let text = std::fs::read_to_string(&cfg).expect("read home config");
-        assert!(text.contains("mem_limit_gb"));
         assert!(text.contains("[agent]"));
     });
 }
@@ -86,7 +83,7 @@ fn repair_recreates_invalid_home_malvin_config_from_template() {
         std::fs::write(&cfg, b"not valid {{{ toml").expect("invalid home config");
         repair_invalid_malvin_home_config_on_disk().expect("repair");
         let text = std::fs::read_to_string(&cfg).expect("read home config");
-        assert!(text.contains("mem_limit_gb"));
+        assert!(text.contains("[agent]"));
         assert!(!text.contains("not valid"));
     });
 }
@@ -144,7 +141,6 @@ fn ensure_heals_empty_home_config_to_template_keys() {
         std::fs::write(&cfg, b"").expect("empty");
         repair_invalid_malvin_home_config_on_disk().expect("repair");
         let text = std::fs::read_to_string(&cfg).expect("read");
-        assert!(text.contains("mem_limit_gb"));
         assert!(text.contains("[agent]"));
     });
 }

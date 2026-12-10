@@ -181,9 +181,6 @@ fn drain_idle_turn_reset_reopens_expired_idle_window() {
 
 #[test]
 fn kiss_cov_drain_idle_names() {
-    let _ = DrainHealthVerdict::StillBusy;
-    let _ = DrainHealthVerdict::AppearsHung;
-    let _ = DrainHealthVerdict::DeadOrZombie;
     let labels = DrainIdleLabels {
         prefix: "bridge timed out",
         waiting_for: "ok",
@@ -196,26 +193,4 @@ fn kiss_cov_drain_idle_names() {
         tools_in_flight: false,
     };
     let _ = DrainIdleClock::new(Duration::from_millis(1)).slice_duration();
-    let _ = stringify!(await_next_with_idle);
-    let _ = stringify!(await_next_with_idle_in_turn);
-    let _ = stringify!(DrainIdleTurn);
-    let _ = DrainIdleTurn::new;
-    let _ = stringify!(reset_idle_window);
-    let _ = stringify!(sample_drain_health);
-    let _ = stringify!(drain_sample_pids);
-    let _ = stringify!(aggregate_pid_health);
-    let _ = stringify!(aggregate_health_outcomes);
-    let _ = stringify!(set_idle_ms);
-    let _ = stringify!(await_next_times_out_without_health_extend);
-    let _ = stringify!(await_next_delivers_when_read_completes);
-    let _ = stringify!(clock_busy_extends_with_no_turn_cap);
-    let _ = stringify!(clock_dead_fails_immediately);
-    let _ = stringify!(clock_hung_fails_only_after_idle_deadline);
-    let _ = stringify!(drain_sample_pids_falls_back_to_pgid);
-    let _ = stringify!(aggregate_health_policy_matches_plan);
-    let _ = stringify!(event_arriving_during_health_sampling_wins_race);
-    let _ = stringify!(silence_error_labels_bridge_quiet);
-    let _ = stringify!(drain_idle_turn_reset_reopens_expired_idle_window);
-    let _ = stringify!(kiss_cov_drain_idle_names);
-    let _ = stringify!(tests_set_idle_ms_for_test);
 }

@@ -1,5 +1,5 @@
 #[test]
-fn kiss_witness_acp_test_helpers_a() {
+fn kiss_witness_agent_test_helpers_a() {
     let _ = stringify!(watch_process_group_memory_fail_closed_when_rss_unavailable);
     let _ = stringify!(watch_process_group_memory_writes_sandbox_oom_marker);
     let _ = stringify!(clear_if_prompt_response_clears_busy);
@@ -10,14 +10,14 @@ fn kiss_witness_acp_test_helpers_a() {
     let _ = stringify!(signal_targets_noop_for_empty_set);
     let _ = stringify!(terminate_process_group_kills_sleep_child);
     let _ = stringify!(terminate_agent_process_group_kills_sleep_child);
-    let _ = stringify!(baseline_amnestied_agent_acp_orphan_killed_on_teardown);
+    let _ = stringify!(baseline_amnestied_agent_orphan_killed_on_teardown);
     let _ = stringify!(malvin_sibling_outside_agent_pg_killed_on_teardown);
 }
 
 #[test]
-fn kiss_witness_acp_session_and_transport_b() {
+fn kiss_witness_agent_session_and_transport_b() {
     let _ = stringify!(busy_session_with_dead_transport);
-    let _ = stringify!(acp_session_cancel_clears_busy_state_after_rpc_error);
+    let _ = stringify!(agent_session_cancel_clears_busy_state_after_rpc_error);
     let _ = stringify!(dead_transport_child_stdio);
     let _ = stringify!(dead_transport_sync_channels);
     let _ = stringify!(dead_transport_session_inner);
@@ -33,7 +33,7 @@ fn kiss_witness_acp_session_and_transport_b() {
 }
 
 #[test]
-fn kiss_witness_acp_transport_and_backend_c() {
+fn kiss_witness_agent_transport_and_backend_c() {
     let _ = stringify!(test_rpc_request_does_not_leak_pending_after_write_failure);
     let _ = stringify!(rpc_request_with_correlation_id_times_out_when_stdout_silent);
     let _ = stringify!(rpc_request_with_correlation_id_errors_when_reader_dead);

@@ -19,7 +19,14 @@ pub fn load_mem_limit_bytes() -> u64 {
 
 #[must_use]
 pub fn load_mem_limit_gb() -> u64 {
-    load_malvin_config().mem_limit_gb
+    use crate::sync_recover::MutexExt;
+    static FIXED_PER_CONFIG: std::sync::Mutex<BTreeMap<std::path::PathBuf, u64>> =
+        std::sync::Mutex::new(BTreeMap::new());
+    let path = crate::workspace::workspace_paths::malvin_home_config_path();
+    *FIXED_PER_CONFIG
+        .lock_recover()
+        .entry(path)
+        .or_insert_with(|| load_malvin_config().mem_limit_gb)
 }
 
 #[must_use]

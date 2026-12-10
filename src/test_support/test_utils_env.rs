@@ -41,6 +41,7 @@ pub fn enable_test_fast_teardown() {
     #[allow(unsafe_code)]
     unsafe {
         std::env::set_var(crate::agent_process::MALVIN_TEST_NO_REAL_AGENT_ENV, "1");
+        std::env::set_var("MALVIN_NO_CGROUP", "1");
     }
 }
 
@@ -48,6 +49,7 @@ pub fn clear_test_no_real_agent_env() {
     #[allow(unsafe_code)]
     unsafe {
         std::env::remove_var(crate::agent_process::MALVIN_TEST_NO_REAL_AGENT_ENV);
+        std::env::remove_var("MALVIN_NO_CGROUP");
     }
 }
 

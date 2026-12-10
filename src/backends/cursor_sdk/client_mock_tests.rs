@@ -1,5 +1,6 @@
 use crate::agent_process::{AgentIoOptions, CoderPromptOptions};
 use crate::backends::cursor_sdk::CursorSdkClient;
+use crate::sync_recover::MutexExt;
 
 pub(super) fn mock_io() -> AgentIoOptions {
     AgentIoOptions::Silent
@@ -23,8 +24,11 @@ pub(super) fn install_mock_bridge_env(
 }
 
 pub(super) fn mock_client(run_dir: &std::path::Path) -> CursorSdkClient {
-    let mut client =
-        crate::backends::cursor_sdk::cursor_sdk_client_from_raw("cursor:auto", mock_io(), 1);
+    let mut client = crate::backends::cursor_sdk::cursor_sdk_client_from_raw(
+        "cursor:auto",
+        mock_io(),
+        std::num::NonZeroU32::new(1).unwrap(),
+    );
     client.prompts_log_run_dir = Some(run_dir.to_path_buf());
     client
 }
@@ -149,9 +153,7 @@ async fn prompt_need_dm_with_capture(
     client: &mut CursorSdkClient,
     log: &std::path::Path,
 ) -> String {
-    let _dm = crate::output::DO_DM_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _dm = crate::output::DO_DM_TEST_LOCK.lock_recover();
     crate::output::set_do_dm_stdout_mode(true);
     crate::output::enable_stdout_capture();
     client

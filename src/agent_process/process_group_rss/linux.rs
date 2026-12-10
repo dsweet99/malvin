@@ -78,7 +78,6 @@ mod kiss_cov_gate_refs {
     use super::*;
     #[test]
     fn kiss_cov_unit_names() {
-        let _ = linux_pid_uss_bytes;
         let rss = linux_pid_rss_bytes(std::process::id()).expect("rss");
         assert!(rss > 0);
     }

@@ -1,13 +1,13 @@
 #![cfg_attr(test, allow(unsafe_code))]
 
-pub(crate) mod acp_spawn_lock;
-pub mod acp_spawn_sweep;
 pub(crate) mod active_agent_heartbeat;
 pub mod agent_cgroup;
 pub mod agent_cgroup_nest;
 pub mod agent_cgroup_tree;
 pub mod agent_scope;
 pub mod agent_scope_attach;
+pub(crate) mod agent_spawn_lock;
+pub mod agent_spawn_sweep;
 pub(crate) mod child_health;
 pub mod malvin_sandbox;
 #[cfg(test)]
@@ -33,7 +33,7 @@ mod jsonl_trace;
 mod outgoing_prompt_trace;
 pub use outgoing_prompt_trace::CoderPromptOptions;
 
-pub(crate) use jsonl_trace::AcpJsonlTrace;
+pub(crate) use jsonl_trace::AgentJsonlTrace;
 
 #[cfg(unix)]
 #[path = "unix_process_ancestor.rs"]
@@ -106,10 +106,10 @@ pub(crate) use backoff::backoff_after_agent_failure;
 #[path = "hostile_orphan_test_util.rs"]
 pub mod hostile_orphan_test_util;
 
-#[path = "acp_spawn_lock_peer.rs"]
-pub(super) mod acp_spawn_lock_peer;
-#[path = "acp_spawn_lock_probe.rs"]
-pub(super) mod acp_spawn_lock_probe;
+#[path = "agent_spawn_lock_peer.rs"]
+pub(super) mod agent_spawn_lock_peer;
+#[path = "agent_spawn_lock_probe.rs"]
+pub(super) mod agent_spawn_lock_probe;
 #[path = "attempt_ceiling.rs"]
 pub(super) mod attempt_ceiling;
 #[cfg(target_os = "linux")]

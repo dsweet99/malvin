@@ -3,12 +3,6 @@ use std::ffi::OsStr;
 #[test]
 fn kiss_cov_malvin_sandbox_symbols() {
     let _env_guard = crate::test_support::test_utils::test_env_lock();
-    let _ = stringify!(crate::agent_process::malvin_sandbox::init_malvin_spawn_baseline);
-    let _ = crate::agent_process::reap_baseline_amnestied_agent_orphans_blocking;
-    let _ = stringify!(crate::agent_process::malvin_sandbox::malvin_std_command);
-    let _ = stringify!(crate::agent_process::malvin_sandbox::install_parent_death_signal);
-    let _ = stringify!(crate::agent_process::malvin_sandbox::install_tokio_parent_death_signal);
-    let _ = stringify!(crate::agent_process::malvin_sandbox::note_active_sandbox_session);
 }
 
 #[test]
@@ -123,10 +117,12 @@ fn noted_sandbox_session_feeds_heartbeat_registry_until_cleared() {
         tmp.path(),
     )
     .expect("note");
-    let source = crate::agent_process::active_agent_heartbeat::active_agent_process_group_for_stats();
+    let source =
+        crate::agent_process::active_agent_heartbeat::active_agent_process_group_for_stats();
     let stats = crate::agent_process::active_agent_heartbeat::active_agent_heartbeat_stats();
     crate::agent_process::malvin_sandbox::clear_active_sandbox_session();
-    let after = crate::agent_process::active_agent_heartbeat::active_agent_process_group_for_stats();
+    let after =
+        crate::agent_process::active_agent_heartbeat::active_agent_process_group_for_stats();
     crate::agent_process::active_agent_heartbeat::clear_active_agent_process_groups_for_test();
     assert_eq!(source.map(|s| s.pgid), Some(pgid));
     assert!(stats.is_some_and(|s| s.starts_with("sandbox: ")));

@@ -45,7 +45,9 @@ impl CodexModelCaps {
         let id = item.get(ID_KEY)?.as_str()?.to_owned();
         let thinking = LevelSupport::from_cache_row(item).or_else(|| {
             let legacy = level_names(item.get("thinking")?)?;
-            Some(LevelSupport::from_listed(Some(legacy).filter(|l| !l.is_empty())))
+            Some(LevelSupport::from_listed(
+                Some(legacy).filter(|l| !l.is_empty()),
+            ))
         })?;
         Some(Self { id, thinking })
     }

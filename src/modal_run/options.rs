@@ -115,7 +115,9 @@ pub fn parse_memory(raw: &str) -> Result<u64, String> {
         || crate::byte_size::parse_byte_size(text),
         |gib| gib.checked_mul(crate::byte_size::GIB),
     );
-    let gib = bytes.filter(|b| b % crate::byte_size::GIB == 0).map(|b| b / crate::byte_size::GIB);
+    let gib = bytes
+        .filter(|b| b % crate::byte_size::GIB == 0)
+        .map(|b| b / crate::byte_size::GIB);
     match gib {
         Some(n) if n > 0 && n <= MAX_MEMORY_GB => Ok(n),
         _ => Err(format!(

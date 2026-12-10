@@ -1,10 +1,10 @@
 mod common;
 
 #[cfg(unix)]
-use common::{fresh_workdir, sleep_child, write_peer_acp_lock};
+use common::{fresh_workdir, sleep_child, write_peer_agent_lock};
 #[cfg(unix)]
 use malvin::agent_process::malvin_sandbox::{
-    assert_dead_before_next_spawn, assert_no_peer_acp_spawn_lock, clear_active_sandbox_session,
+    assert_dead_before_next_spawn, assert_no_peer_agent_spawn_lock, clear_active_sandbox_session,
     malvin_std_command, malvin_tokio_command, note_active_sandbox_session,
 };
 #[cfg(unix)]
@@ -83,7 +83,7 @@ fn concurrent_sessions_allowed_with_live_peer_in_workspace() {
         .join("acp_spawn")
         .join(format!("{slot}.lock"));
     std::fs::write(&lock, holder_pid.to_string()).expect("write lock");
-    let err = malvin::assert_no_peer_acp_spawn_lock_for_slot(&work, slot)
+    let err = malvin::assert_no_peer_agent_spawn_lock_for_slot(&work, slot)
         .expect_err("peer lock must block");
     assert!(
         err.contains("ACP spawn lock held"),
@@ -91,18 +91,18 @@ fn concurrent_sessions_allowed_with_live_peer_in_workspace() {
     );
     let _ = child.kill();
     let _ = child.wait();
-    malvin::assert_no_peer_acp_spawn_lock_for_slot(&work, slot)
+    malvin::assert_no_peer_agent_spawn_lock_for_slot(&work, slot)
         .expect("stale lock cleared after holder exit");
     assert!(!lock.exists(), "stale lock file removed");
 }
 
 #[cfg(unix)]
 #[test]
-fn acp_spawn_lock_acquired_and_released_by_session_lifecycle() {
+fn agent_spawn_lock_acquired_and_released_by_session_lifecycle() {
     clear_active_sandbox_session();
     let work = fresh_workdir("malvin_acp_lock_lifecycle");
     let baseline = snapshot_pids();
-    malvin::set_active_acp_lock_slot("lifecycle".to_string());
+    malvin::set_active_agent_lock_slot("lifecycle".to_string());
     let lock = work
         .join(".malvin")
         .join("acp_spawn")
@@ -125,14 +125,14 @@ fn acp_spawn_lock_acquired_and_released_by_session_lifecycle() {
 
 #[cfg(unix)]
 #[test]
-fn peer_acp_spawn_lock_allows_same_process_holder() {
+fn peer_agent_spawn_lock_allows_same_process_holder() {
     clear_active_sandbox_session();
     let work = fresh_workdir("malvin_peer_acp_spawn_lock_self");
     std::fs::create_dir_all(work.join(".malvin/acp_spawn")).expect("mkdir .malvin");
-    malvin::set_active_acp_lock_slot("selfslot".to_string());
+    malvin::set_active_agent_lock_slot("selfslot".to_string());
     let lock = work.join(".malvin").join("acp_spawn").join("selfslot.lock");
     std::fs::write(&lock, std::process::id().to_string()).expect("write self lock");
-    assert_no_peer_acp_spawn_lock(&work).expect("same-process holder allowed");
+    assert_no_peer_agent_spawn_lock(&work).expect("same-process holder allowed");
     assert!(lock.exists(), "self-held lock must remain");
 }
 
@@ -142,8 +142,8 @@ fn note_active_sandbox_session_rejects_live_peer_lock() {
     clear_active_sandbox_session();
     let work = fresh_workdir("malvin_note_active_peer_lock");
     let mut child = sleep_child("120");
-    malvin::set_active_acp_lock_slot("peerslot".to_string());
-    write_peer_acp_lock(&work, "peerslot", child.id());
+    malvin::set_active_agent_lock_slot("peerslot".to_string());
+    write_peer_agent_lock(&work, "peerslot", child.id());
     let baseline = snapshot_pids();
     let err = note_active_sandbox_session(
         malvin::agent_process::malvin_sandbox::take_sandbox_spawn_ticket().expect("ticket"),
@@ -162,11 +162,11 @@ fn note_active_sandbox_session_rejects_live_peer_lock() {
 
 #[cfg(unix)]
 #[test]
-fn session_lifecycle_does_not_touch_acp_spawn_lock() {
+fn session_lifecycle_does_not_touch_agent_spawn_lock() {
     clear_active_sandbox_session();
     let work = fresh_workdir("malvin_no_lock_lifecycle");
     let baseline = snapshot_pids();
-    malvin::set_active_acp_lock_slot("foreignslot".to_string());
+    malvin::set_active_agent_lock_slot("foreignslot".to_string());
     note_active_sandbox_session(
         malvin::agent_process::malvin_sandbox::take_sandbox_spawn_ticket().expect("ticket"),
         None,
@@ -189,17 +189,17 @@ fn session_lifecycle_does_not_touch_acp_spawn_lock() {
 
 #[cfg(unix)]
 #[test]
-fn peer_acp_spawn_lock_clears_invalid_lock_file() {
+fn peer_agent_spawn_lock_clears_invalid_lock_file() {
     clear_active_sandbox_session();
     let work = fresh_workdir("malvin_peer_acp_spawn_lock_invalid");
     std::fs::create_dir_all(work.join(".malvin/acp_spawn")).expect("mkdir .malvin");
-    malvin::set_active_acp_lock_slot("invalidslot".to_string());
+    malvin::set_active_agent_lock_slot("invalidslot".to_string());
     let lock = work
         .join(".malvin")
         .join("acp_spawn")
         .join("invalidslot.lock");
     std::fs::write(&lock, "not-a-pid").expect("write invalid lock");
-    assert_no_peer_acp_spawn_lock(&work).expect("invalid lock cleared");
+    assert_no_peer_agent_spawn_lock(&work).expect("invalid lock cleared");
     assert!(!lock.exists(), "invalid lock file removed");
 }
 

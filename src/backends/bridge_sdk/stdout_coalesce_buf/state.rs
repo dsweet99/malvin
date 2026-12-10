@@ -1,4 +1,5 @@
-use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
+use crate::sync_recover::MutexExt;
+use std::sync::{Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use crate::agent_process::{
@@ -27,7 +28,7 @@ pub(crate) fn mark_line_open(io: AgentIoOptions, open: bool) {
 }
 
 pub(crate) fn lock_slot(shared: &Shared) -> MutexGuard<'_, CoalesceSlot> {
-    shared.slot.lock().unwrap_or_else(PoisonError::into_inner)
+    shared.slot.lock_recover()
 }
 
 pub(crate) fn write_coalesced_emissions(io: AgentIoOptions, emissions: Vec<TraceChunkEmission>) {

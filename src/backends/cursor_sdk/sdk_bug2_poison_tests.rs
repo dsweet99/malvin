@@ -31,8 +31,3 @@ async fn fatal_then_run_done_does_not_poison_next_prompt() {
     );
     client.end_coder_session().await.expect("end");
 }
-
-#[test]
-fn kiss_cov_bug2_poison_case() {
-    let _ = stringify!(fatal_then_run_done_does_not_poison_next_prompt);
-}

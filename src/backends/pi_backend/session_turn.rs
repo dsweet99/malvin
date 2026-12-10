@@ -2,6 +2,7 @@ use super::pi_backend::session::NpmPiSession;
 use crate::agent_process::AgentError;
 use crate::backends::bridge_sdk::TurnProtocol;
 use crate::backends::cursor_sdk::protocol::{BridgeEvent, RunDoneStatus};
+use crate::sync_recover::MutexExt;
 
 pub(crate) use super::pi_backend::map_event::TurnState;
 
@@ -96,10 +97,7 @@ fn finish_settled(session: &NpmPiSession, state: &mut TurnState) -> Result<(), A
     let end_error = state.end_error.take();
     let text = std::mem::take(&mut state.response_text);
     if !text.is_empty() {
-        *session
-            .last_response
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = text.clone();
+        *session.last_response.lock_recover() = text.clone();
     }
     let ev = BridgeEvent::RunDone {
         status: if end_error.is_some() {
@@ -171,9 +169,7 @@ mod tests {
 
     #[test]
     fn feed_run_done_dm_extracts_fenced_body() {
-        let _dm = crate::output::DO_DM_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _dm = crate::output::DO_DM_TEST_LOCK.lock_recover();
         set_do_dm_stdout_mode(true);
         enable_stdout_capture();
         let ev = BridgeEvent::RunDone {

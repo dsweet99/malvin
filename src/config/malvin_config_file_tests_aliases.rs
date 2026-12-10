@@ -123,7 +123,7 @@ fn write_home_config(body: &str) {
     std::fs::write(&path, body).expect("write");
 }
 
-const RETRIES_ONE: &str = "[agent]\nmodel = \"claude:haiku\"\nmax_acp_retries = 1\n";
+const RETRIES_ONE: &str = "[agent]\nmodel = \"claude:haiku\"\nmax_backend_retries = 1\n";
 
 #[test]
 fn strict_and_lenient_loaders_keep_agent_settings_when_one_alias_is_bad() {
@@ -132,9 +132,15 @@ fn strict_and_lenient_loaders_keep_agent_settings_when_one_alias_is_bad() {
             "[aliases.models]\nfast = \"claude:haiku\"\n\"bad:name\" = \"claude:opus\"\n{RETRIES_ONE}"
         ));
         let strict = super::load_agent_config_strict().expect("bad alias is skipped");
-        assert_eq!(strict.max_acp_retries, 1);
+        assert_eq!(
+            strict.max_backend_retries,
+            std::num::NonZeroU32::new(1).unwrap()
+        );
         let lenient = super::load_agent_config_lenient().expect("lenient");
-        assert_eq!(lenient.max_acp_retries, 1);
+        assert_eq!(
+            lenient.max_backend_retries,
+            std::num::NonZeroU32::new(1).unwrap()
+        );
         let model = super::parse_model_cli_arg("fast").expect("valid alias still resolves");
         assert_eq!(model.canonical(), "claude:haiku");
     });
@@ -156,10 +162,13 @@ fn leftover_nicknames_table_is_rejected_by_strict_and_lenient_loaders() {
 #[test]
 fn lenient_loader_repairs_only_a_bad_agent_model() {
     with_isolated_home(|_| {
-        write_home_config("[agent]\nmodel = [\"noprefix\"]\nmax_acp_retries = 1\n");
+        write_home_config("[agent]\nmodel = [\"noprefix\"]\nmax_backend_retries = 1\n");
         assert!(super::load_agent_config_strict().is_err());
         let lenient = super::load_agent_config_lenient().expect("repaired");
-        assert_eq!(lenient.max_acp_retries, 1);
+        assert_eq!(
+            lenient.max_backend_retries,
+            std::num::NonZeroU32::new(1).unwrap()
+        );
     });
 }
 

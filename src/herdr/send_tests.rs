@@ -42,8 +42,6 @@ fn send_request_writes_ndjson_line_to_unix_socket() {
     let text = String::from_utf8_lossy(&got);
     assert!(text.ends_with('\n'), "expected NDJSON newline: {text:?}");
     assert!(text.contains("\"method\":\"ping\""));
-    let _ = SOCKET_TIMEOUT;
-    let _ = send_request_checked;
 }
 
 #[test]

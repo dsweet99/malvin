@@ -170,14 +170,14 @@ fn other_failures_and_single_model_do_not_fallback() {
             "invalid\npoor\n"
         );
     });
-    let aborted = malvin::acp_post_run::PostRunError::Aborted {
+    let aborted = malvin::agent_post_run::PostRunError::Aborted {
         reason: "operator stopped".into(),
-        detail: Some(Box::new(malvin::acp_post_run::PostRunError::Agent(
+        detail: Some(Box::new(malvin::agent_post_run::PostRunError::Agent(
             "Insufficient funds".into(),
         ))),
     };
     assert_eq!(aborted.fallback_candidate(), None);
-    let restore = malvin::acp_post_run::PostRunError::RestoreFailed {
+    let restore = malvin::agent_post_run::PostRunError::RestoreFailed {
         agent: Some("Insufficient funds".into()),
         restore: "gitignore restore: failed".into(),
     };

@@ -11,6 +11,17 @@ use super::{
 };
 
 pub(crate) fn parse_malvin_config(text: &str) -> MalvinConfig {
+    let empty = toml::Value::Table(toml::map::Map::new());
+    let parsed = text.parse::<toml::Value>();
+    if let Err(e) = &parsed {
+        warn_config_once(&format!(
+            "could not parse config: invalid TOML: {e}; using defaults"
+        ));
+    }
+    config_from_value(parsed.as_ref().unwrap_or(&empty))
+}
+
+pub(crate) fn config_from_value(text: &toml::Value) -> MalvinConfig {
     let (mem_limit_gb, context_size, theme, auto_setup_costs) = parse_top_level_keys(text);
     let (model_aliases, remote_aliases) = parse_aliases_lenient(text);
     let token_cost_rates = parse_token_cost_rates(text);
@@ -35,7 +46,7 @@ pub(crate) fn parse_malvin_config(text: &str) -> MalvinConfig {
     }
 }
 
-fn parse_token_cost_rates(text: &str) -> BTreeMap<String, super::TokenCostRates> {
+fn parse_token_cost_rates(text: &toml::Value) -> BTreeMap<String, super::TokenCostRates> {
     let Some(parsed) = parse_or_warn(
         parse_model_token_cost_rates(text).map(Some),
         "[agent.*.*] usd_per_megatoken_*",
@@ -49,8 +60,7 @@ fn parse_token_cost_rates(text: &str) -> BTreeMap<String, super::TokenCostRates>
     parsed.rates
 }
 
-fn parse_dm_on_emit(text: &str) -> Option<String> {
-    let value = text.parse::<toml::Value>().ok()?;
+fn parse_dm_on_emit(value: &toml::Value) -> Option<String> {
     let raw = value.get("dm").and_then(|section| section.get("on_emit"))?;
     if raw.as_array().is_some_and(Vec::is_empty) {
         return None;
@@ -65,7 +75,7 @@ fn parse_dm_on_emit(text: &str) -> Option<String> {
     }
 }
 
-fn parse_top_level_keys(text: &str) -> (u64, u32, TerminalTheme, bool) {
+fn parse_top_level_keys(text: &toml::Value) -> (u64, u32, TerminalTheme, bool) {
     (
         parse_or_warn(
             parse_mem_limit_gb(text),
@@ -82,10 +92,7 @@ fn parse_top_level_keys(text: &str) -> (u64, u32, TerminalTheme, bool) {
     )
 }
 
-fn parse_auto_setup_costs(text: &str) -> bool {
-    let Ok(value) = text.parse::<toml::Value>() else {
-        return true;
-    };
+fn parse_auto_setup_costs(value: &toml::Value) -> bool {
     value.get("auto_setup_costs").is_none_or(|value| {
         value.as_bool().unwrap_or_else(|| {
             warn_config_once("could not parse auto_setup_costs: must be a boolean");
@@ -95,7 +102,7 @@ fn parse_auto_setup_costs(text: &str) -> bool {
 }
 
 fn parse_config_sections(
-    text: &str,
+    text: &toml::Value,
     model_aliases: &BTreeMap<String, String>,
 ) -> (LogsGcConfig, AgentConfig) {
     (

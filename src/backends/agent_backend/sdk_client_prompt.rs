@@ -3,7 +3,7 @@ use std::path::Path;
 use crate::agent_process::{AgentError, AgentFault, CoderPromptOptions};
 use crate::nested_budget_scopes::BudgetScopeLayer;
 
-use super::agent_backend::acp_attempt_loop::{BackoffChoice, RetrySpec, retry_until_ok};
+use super::agent_backend::agent_attempt_loop::{BackoffChoice, RetrySpec, retry_until_ok};
 use super::agent_backend::sdk_client::SdkClient;
 use super::agent_backend::sdk_client_active::ActiveCoderSession;
 use super::agent_backend::sdk_client_prompt_io::{
@@ -40,7 +40,7 @@ async fn execute_prompt_with_retries(
     let phase = opts.llm_phase;
     let lead = format!("{} SDK prompt failed", client.model.backend.label());
     let spec = RetrySpec {
-        ceiling: BudgetScopeLayer::AcpAttempt.effective_attempt_ceiling(None, single),
+        ceiling: BudgetScopeLayer::AgentAttempt.effective_attempt_ceiling(None, single),
         failure_lead: &lead,
         backoff: if single {
             BackoffChoice::StopWithoutSleep

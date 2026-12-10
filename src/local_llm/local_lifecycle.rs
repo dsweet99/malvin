@@ -48,6 +48,7 @@ pub fn model_needs_local_llm(model: &crate::config::model_id::ParsedModel) -> bo
 mod tests {
     use super::*;
     use crate::config::model_id::parse_model_id;
+    use crate::sync_recover::MutexExt;
     #[test]
     fn model_needs_local_llm_detects_ollama_and_skips_cursor_and_prepare_local_llm_is_a_noop_for_cloud_providers()
      {
@@ -81,9 +82,8 @@ mod tests {
 
     #[test]
     fn housekeep_removes_stale_manager_files_and_keeps_a_live_lock() {
-        let _guard = crate::local_llm::local_llm_test_lock::local_llm_test_env_lock()
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _guard =
+            crate::local_llm::local_llm_test_lock::local_llm_test_env_lock().lock_recover();
         let tmp = tempfile::tempdir().expect("tmp");
         housekeep_case(&tmp.path().join("stale"), "999999999", false);
         housekeep_case(
@@ -91,9 +91,7 @@ mod tests {
             &std::process::id().to_string(),
             true,
         );
-        assert!(crate::agent_process::pid_alive(
-            std::process::id()
-        ));
+        assert!(crate::agent_process::pid_alive(std::process::id()));
     }
 
     fn housekeep_case(dir: &std::path::Path, pid: &str, keep: bool) {
@@ -128,9 +126,8 @@ mod tests {
         let Some(provider) = super::super::local_llm_ollama::down_non_ollama_provider() else {
             return;
         };
-        let _guard = crate::local_llm::local_llm_test_lock::local_llm_test_env_lock()
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _guard =
+            crate::local_llm::local_llm_test_lock::local_llm_test_env_lock().lock_recover();
         let tmp = tempfile::tempdir().expect("tmp");
         let sock = tmp.path().join("ensure.sock");
         let lock = tmp.path().join("ensure.lock");

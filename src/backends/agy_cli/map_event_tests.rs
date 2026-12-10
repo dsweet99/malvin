@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use serde_json::{Value, json};
 
 use super::map_event::{TurnEnd, TurnState, map_agy_event, tool_summary};
@@ -457,21 +458,14 @@ async fn empty_run_done_clears_prior_last_response() {
     // Cursor/bridge_sdk finish_run_done always assigns result.unwrap_or_default().
     // Agy must not leave a prior __MALVIN_DONE__ for router last_response checks.
     let session = cat_agy_session();
-    *session
-        .last_response
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = "__MALVIN_DONE__\n".into();
+    *session.last_response.lock_recover() = "__MALVIN_DONE__\n".into();
     let mut state = TurnState::default();
     state.end = Some(TurnEnd {
         response: String::new(),
         error: None,
     });
     finish_turn(&session, &mut state).expect("empty success");
-    let leftover = session
-        .last_response
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .clone();
+    let leftover = session.last_response.lock_recover().clone();
     assert!(
         leftover.is_empty(),
         "missing RunDone.result must not leave prior turn text: {leftover:?}"
@@ -482,10 +476,7 @@ async fn empty_run_done_clears_prior_last_response() {
 #[tokio::test]
 async fn error_run_done_without_response_clears_prior_last_response() {
     let session = cat_agy_session();
-    *session
-        .last_response
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = "__MALVIN_DONE__\n".into();
+    *session.last_response.lock_recover() = "__MALVIN_DONE__\n".into();
     let mut state = TurnState::default();
     state.end = Some(TurnEnd {
         response: String::new(),
@@ -493,11 +484,7 @@ async fn error_run_done_without_response_clears_prior_last_response() {
     });
     let err = finish_turn(&session, &mut state).expect_err("error status");
     assert!(err.message.contains("interrupted"), "{err}");
-    let leftover = session
-        .last_response
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .clone();
+    let leftover = session.last_response.lock_recover().clone();
     assert!(
         leftover.is_empty(),
         "failed empty RunDone must clear prior turn text: {leftover:?}"
@@ -549,7 +536,10 @@ async fn step_sum_turn_advances_the_session_total() {
     let step = json!({"event": "step_update", "step_update": {"step_index": 1, "state": "DONE",
         "step_type": "agent_response", "usage": {"input_tokens": 50, "output_tokens": 5}}});
     let _ = map_agy_event(&step, &mut state);
-    state.end = Some(TurnEnd { response: "x".into(), error: None });
+    state.end = Some(TurnEnd {
+        response: "x".into(),
+        error: None,
+    });
     finish_turn(&session, &mut state).expect("second");
     let mut state = TurnState::default();
     let _ = map_agy_event(&agy_result(180, 20, 0, 0), &mut state);

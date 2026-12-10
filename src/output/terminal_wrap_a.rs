@@ -1,7 +1,7 @@
 use std::io::{IsTerminal, stderr, stdout};
 
-use crate::ansi_strip::strip_ansi_escapes;
 use super::terminal_wrap_tabs::{char_display_cell, expand_tabs, payload_display_width};
+use crate::ansi_strip::strip_ansi_escapes;
 
 fn columns_from_env() -> Option<usize> {
     std::env::var("COLUMNS")

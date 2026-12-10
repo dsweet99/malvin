@@ -1,13 +1,10 @@
 use super::remote_output::{RemoteLines, Stream};
+use crate::sync_recover::MutexExt;
 
 #[test]
 fn relay_runs_the_hook_from_the_mark_and_keeps_the_mark_off_stdout() {
-    let _guard = crate::output::STDOUT_LOG_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let _dm = crate::output::DO_DM_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _guard = crate::output::STDOUT_LOG_TEST_LOCK.lock_recover();
+    let _dm = crate::output::DO_DM_TEST_LOCK.lock_recover();
     crate::output::set_stdout_log_path(None);
     let dir = tempfile::tempdir().expect("temp");
     let out = dir.path().join("body");

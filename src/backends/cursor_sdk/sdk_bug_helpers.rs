@@ -48,6 +48,7 @@ pub(super) fn bug_bridge_js() -> std::path::PathBuf {
 }
 
 pub(super) fn bug_client(run_dir: &std::path::Path, retries: u32) -> CursorSdkClient {
+    let retries = std::num::NonZeroU32::new(retries).expect("retries must be positive");
     let mut client = crate::backends::cursor_sdk::cursor_sdk_client_from_raw(
         "cursor:auto",
         bug_mock_io_forced(),
@@ -127,19 +128,4 @@ pub(super) async fn run_implement_prompt(
         )
         .await
         .expect("prompt");
-}
-
-#[test]
-fn kiss_cov_sdk_bug_helpers() {
-    let _ = bug_mock_io_forced;
-    let _ = bug_install_env;
-    let _ = bug_point_bridge_at_missing;
-    let _ = bug_set_drain_idle_timeout_ms;
-    let _ = bug_set_progress_env;
-    let _ = bug_bridge_js;
-    let _ = bug_client;
-    let _ = bug_prepare;
-    let _ = assert_err_has;
-    let _ = expect_prompt_err;
-    let _ = run_implement_prompt;
 }

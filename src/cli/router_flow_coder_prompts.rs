@@ -7,10 +7,10 @@ use crate::cli::{RouterOpts, SharedOpts};
 use malvin::artifacts::{RunArtifacts, SessionDotfileBackups};
 use malvin::backends::agent_backend::SdkClient;
 use malvin::prompts::PromptStore;
-use malvin::run_timing::acp_post_run::RunTimingSessionEnd;
+use malvin::run_timing::agent_post_run::RunTimingSessionEnd;
 use std::path::Path;
 
-pub(crate) struct RouterAcpIterationInput<'a> {
+pub(crate) struct RouterAgentIterationInput<'a> {
     pub client: &'a mut SdkClient,
     pub artifacts: &'a RunArtifacts,
     pub prompt_store: &'a PromptStore,
@@ -130,12 +130,12 @@ pub(crate) fn last_response_has_malvin_done(client: &SdkClient) -> bool {
         .is_some_and(|chat| chat_has_malvin_done(&chat))
 }
 
-fn gates_just_ran(input: &RouterAcpIterationInput<'_>) -> bool {
+fn gates_just_ran(input: &RouterAgentIterationInput<'_>) -> bool {
     crate::artifacts::gate_result(input.artifacts, input.agent_loop.saturating_sub(1)).is_some()
         && malvin::gate_loop_session::quality_gates_just_ran()
 }
 
-fn initial_prompt(input: &RouterAcpIterationInput<'_>) -> Result<RouterInitialPrompt, String> {
+fn initial_prompt(input: &RouterAgentIterationInput<'_>) -> Result<RouterInitialPrompt, String> {
     let model = input.shared.model.first().canonical();
     super::router_flow_prompt::build_router_initial_prompt(RouterInitialPromptInput {
         iteration: input.agent_loop,
@@ -149,7 +149,7 @@ fn initial_prompt(input: &RouterAcpIterationInput<'_>) -> Result<RouterInitialPr
 }
 
 pub(crate) async fn deliver_router_initial_turn(
-    input: &mut RouterAcpIterationInput<'_>,
+    input: &mut RouterAgentIterationInput<'_>,
     log_path: &Path,
 ) -> Result<SessionDotfileBackups, String> {
     let work_dir = input.artifacts.work_dir.as_path();
@@ -174,7 +174,7 @@ pub(crate) async fn deliver_router_initial_turn(
 }
 
 async fn deliver_initial_without_header(
-    input: &mut RouterAcpIterationInput<'_>,
+    input: &mut RouterAgentIterationInput<'_>,
     log_path: &Path,
     work_dir: &Path,
     initial: &RouterInitialPrompt,
@@ -193,7 +193,7 @@ async fn deliver_initial_without_header(
 }
 
 pub(crate) async fn send_router_c(
-    input: &mut RouterAcpIterationInput<'_>,
+    input: &mut RouterAgentIterationInput<'_>,
     log_path: &Path,
 ) -> Result<Completion, String> {
     let router_c = super::router_flow_prompt::build_router_c_prompt(input.prompt_store)?;
@@ -218,14 +218,7 @@ mod kiss_cov_gate_refs {
 
     #[test]
     fn kiss_cov_unit_names() {
-        let _ = run_router_initial_coder_prompt;
         let _: Option<RouterInitialCoderPrompt<'_>> = None;
-        let _ = run_router_b_coder_prompt;
-        let _ = run_router_followup_coder_prompt;
-        let _ = run_router_summarize_coder_prompt;
-        let _ = header_prompt_file;
-        let _ = router_a_prompt_file;
-        let _ = malvin::backends::agent_backend::header_prompt_options_for_test;
     }
 
     #[test]

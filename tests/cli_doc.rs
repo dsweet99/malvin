@@ -37,7 +37,7 @@ fn malvin_doc_prints_overview_then_router() {
     let text = String::from_utf8_lossy(&output.stdout);
     assert!(text.starts_with(&overview));
     assert!(text.contains(ROUTER_MD));
-    assert!(text.contains("| `MALVIN_ACP_RPC_TIMEOUT_SECS` |"));
+    assert!(text.contains("| `MALVIN_AGY` |"));
     assert!(text.contains("# malvin (default route)"));
 }
 

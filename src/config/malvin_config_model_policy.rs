@@ -8,8 +8,10 @@ const BUILTIN_REMOTES: &[&str] = &[crate::malvin_constants::MODAL_REMOTE];
 
 type AliasEntries = Vec<Result<(String, String), String>>;
 
-pub(crate) fn parse_model_aliases(text: &str) -> Result<BTreeMap<String, String>, String> {
-    let value: toml::Value = text.parse().map_err(|e| format!("invalid TOML: {e}"))?;
+pub(crate) fn parse_model_aliases(
+    text: impl crate::config::config_toml::ConfigToml,
+) -> Result<BTreeMap<String, String>, String> {
+    let value = text.toml()?;
     if value.get("nicknames").is_some() {
         return Err(
             "[nicknames] was renamed to [aliases.models]; move its entries there".to_string(),
@@ -20,15 +22,17 @@ pub(crate) fn parse_model_aliases(text: &str) -> Result<BTreeMap<String, String>
 }
 
 #[cfg(test)]
-pub(crate) fn parse_remote_aliases(text: &str) -> Result<BTreeMap<String, String>, String> {
-    let value: toml::Value = text.parse().map_err(|e| format!("invalid TOML: {e}"))?;
+pub(crate) fn parse_remote_aliases(
+    text: impl crate::config::config_toml::ConfigToml,
+) -> Result<BTreeMap<String, String>, String> {
+    let value = text.toml()?;
     remote_alias_entries(&value)?.into_iter().collect()
 }
 
 pub(crate) fn parse_aliases_lenient(
-    text: &str,
+    text: impl crate::config::config_toml::ConfigToml,
 ) -> (BTreeMap<String, String>, BTreeMap<String, String>) {
-    let Ok(value) = text.parse::<toml::Value>() else {
+    let Ok(value) = text.toml() else {
         return (BTreeMap::new(), BTreeMap::new());
     };
     (

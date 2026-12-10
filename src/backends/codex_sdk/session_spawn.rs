@@ -21,26 +21,12 @@ use super::codex_sdk::session_protocol::{codex_initialize, codex_start_thread};
 
 #[cfg(test)]
 mod tests {
-    use super::super::codex_sdk::session_process::{
-        CodexProcess, build_codex_session, configured_codex_command, spawn_codex_process,
-        spawn_codex_session,
-    };
-    use super::super::codex_sdk::session_protocol::{request, response_error};
-    use super::*;
+    use super::super::codex_sdk::session_process::CodexProcess;
+    use super::super::codex_sdk::session_protocol::response_error;
 
     #[test]
     fn kiss_cov_codex_process_type_is_referenced() {
         let _: Option<CodexProcess> = None;
-        let _ = build_codex_session;
-        let _ = configured_codex_command;
-        let _ = spawn_codex_process;
-        let _ = spawn_codex_session;
-        let _ = codex_spawn_bridge;
-        let _ = request;
-        let _ = response_error;
-        let _ = stringify!(thread_start_params);
-        let _ = codex_initialize;
-        let _ = codex_start_thread;
     }
 
     #[test]
@@ -76,7 +62,7 @@ mod unix_tests {
         crate::backends::agent_backend::SdkClient::with_max_retries(
             crate::config::model_id::parse_model_id("codex:gpt-5.6").unwrap(),
             mock_io(),
-            1,
+            std::num::NonZeroU32::new(1).unwrap(),
         )
     }
 

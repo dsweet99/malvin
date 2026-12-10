@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use super::state::RunTiming;
@@ -8,9 +9,7 @@ fn live_slot() -> &'static Mutex<Option<Weak<Mutex<RunTiming>>>> {
 }
 
 pub(crate) fn note_live(timing: &Arc<Mutex<RunTiming>>) {
-    let mut slot = live_slot()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut slot = live_slot().lock_recover();
     *slot = Some(Arc::downgrade(timing));
 }
 
@@ -18,53 +17,37 @@ pub(crate) fn flush_open_timing() {
     let Some(arc) = upgraded_live() else {
         return;
     };
-    arc.lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .record_open_turn_usage();
+    arc.lock_recover().record_open_turn_usage();
     fold_arc(&arc);
     persist_interrupted(&arc);
 }
 
 fn persist_interrupted(timing: &Arc<Mutex<RunTiming>>) {
-    let mut snapshot = timing
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .clone();
+    let mut snapshot = timing.lock_recover().clone();
     let Some(dir) = snapshot.json_dir.clone() else {
         return;
     };
     if snapshot.wall_end.is_none() {
         snapshot.mark_wall_end(std::time::Instant::now());
     }
-    snapshot.finalize_acp_trailing_assistant_step();
     if let Err(e) = super::report::write_json_only(&snapshot, &dir) {
         tracing::warn!(error = %e, dir = %dir.display(), "failed to write run_timing.json at exit");
     }
 }
 
 fn upgraded_live() -> Option<Arc<Mutex<RunTiming>>> {
-    live_slot()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .as_ref()
-        .and_then(Weak::upgrade)
+    live_slot().lock_recover().as_ref().and_then(Weak::upgrade)
 }
 
 fn fold_arc(timing: &Arc<Mutex<RunTiming>>) {
-    let mut guard = timing
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut guard = timing.lock_recover();
     super::process_ledger::contribute(&mut guard);
 }
 
 pub(crate) fn fold_existing(slot: Option<&Arc<Mutex<RunTiming>>>) -> Option<RunTiming> {
     let arc = slot?;
     fold_arc(arc);
-    Some(
-        arc.lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone(),
-    )
+    Some(arc.lock_recover().clone())
 }
 
 pub(crate) fn replace_tracked_timing(
@@ -100,9 +83,7 @@ fn fold_and_clear(slot: Option<&Arc<Mutex<RunTiming>>>) {
 }
 
 fn clear_live_pointer(timing: &Arc<Mutex<RunTiming>>) {
-    let mut slot = live_slot()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut slot = live_slot().lock_recover();
     let same = slot
         .as_ref()
         .and_then(Weak::upgrade)
@@ -114,6 +95,7 @@ fn clear_live_pointer(timing: &Arc<Mutex<RunTiming>>) {
 
 #[cfg(test)]
 mod tests {
+    use crate::sync_recover::MutexExt;
     use std::sync::Arc;
 
     use super::{flush_open_timing, note_live, replace_tracked_timing};
@@ -147,9 +129,7 @@ mod tests {
 
     #[test]
     fn armed_emit_folds_the_open_turn_before_printing() {
-        let _guard = crate::output::STDOUT_LOG_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _guard = crate::output::STDOUT_LOG_TEST_LOCK.lock_recover();
         crate::output::set_stdout_log_path(None);
         crate::output::enable_stdout_capture();
         let timing = RunTiming::new_arc();

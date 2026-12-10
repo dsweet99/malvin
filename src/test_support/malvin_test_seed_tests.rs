@@ -5,12 +5,6 @@ use crate::test_support::test_utils::{
 };
 
 #[test]
-fn kiss_cov_unit_names() {
-    let _ = seed_malvin_checks;
-    let _ = seed_malvin_config;
-}
-
-#[test]
 fn seed_malvin_checks_writes_under_git_root() {
     with_isolated_home(|work| {
         seed_malvin_checks(work, "true\n");

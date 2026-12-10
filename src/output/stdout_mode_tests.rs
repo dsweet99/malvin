@@ -2,11 +2,10 @@ use super::{
     DO_DM_TEST_LOCK, StdoutMode, do_dm_stdout_markdown, do_dm_stdout_mode, enter_stdout_mode,
     heartbeat_stdout_suppressed, set_stdout_mode, stdout_mode,
 };
+use crate::sync_recover::MutexExt;
 
 fn lock() -> std::sync::MutexGuard<'static, ()> {
-    DO_DM_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+    DO_DM_TEST_LOCK.lock_recover()
 }
 
 #[test]
@@ -61,9 +60,7 @@ fn each_mode_shows_exactly_its_output_kinds() {
 #[test]
 fn footnote_scope_prints_in_dm_only_mode_without_switching_the_mode() {
     let _lock = lock();
-    let _log = crate::output::STDOUT_LOG_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _log = crate::output::STDOUT_LOG_TEST_LOCK.lock_recover();
     crate::output::set_stdout_log_path(None);
     let dm = StdoutMode::DmOnly { markdown: false };
     set_stdout_mode(dm);

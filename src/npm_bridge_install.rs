@@ -91,17 +91,8 @@ pub fn ensure_installed_cached(
         .clone()
 }
 
-fn lock_install_dir(dest: &Path) -> Result<fs::File, String> {
-    let path = dest.join(INSTALL_LOCK);
-    let file = fs::OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .write(true)
-        .open(&path)
-        .map_err(|e| format!("open {}: {e}", path.display()))?;
-    file.lock()
-        .map_err(|e| format!("lock {}: {e}", path.display()))?;
-    Ok(file)
+fn lock_install_dir(dest: &Path) -> Result<crate::atomic_file::FileLock, String> {
+    crate::atomic_file::FileLock::acquire(&dest.join(INSTALL_LOCK))
 }
 
 fn write_payload(payload: PayloadFiles, dest: &Path) -> Result<(), String> {
@@ -114,4 +105,3 @@ fn write_payload(payload: PayloadFiles, dest: &Path) -> Result<(), String> {
     }
     Ok(())
 }
-

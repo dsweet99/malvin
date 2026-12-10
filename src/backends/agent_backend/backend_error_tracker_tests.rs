@@ -106,11 +106,10 @@ fn format_backend_consecutive_error_message_contains_details() {
     assert!(msg.contains("connection lost"));
 }
 
-fn config_zero_is_one_try_for_the_client_and_the_tracker() {
-    use super::backend_error_tracker::AcpRetryCount;
-    let retries = AcpRetryCount::at_least_one(0);
+fn one_retry_is_one_try_for_the_client_and_the_tracker() {
+    use super::backend_error_tracker::BackendRetryCount;
+    let retries = BackendRetryCount::new(std::num::NonZeroU32::MIN);
     assert_eq!(retries.get(), 1);
-    assert_eq!(AcpRetryCount::at_least_one(5).get(), 5);
     let mut tracker = BackendErrorTracker::with_limit(retries.as_consecutive_limit());
     assert_eq!(tracker.max_consecutive(), 1);
     tracker.set_max_consecutive(retries.as_consecutive_limit());
@@ -119,15 +118,16 @@ fn config_zero_is_one_try_for_the_client_and_the_tracker() {
     let client = crate::backends::agent_backend::SdkClient::with_max_retries(
         model,
         crate::backends::agent_backend::test_support::test_io(),
-        0,
+        std::num::NonZeroU32::MIN,
     );
-    assert_eq!(client.max_acp_retries.get(), 1);
+    assert_eq!(client.max_backend_retries.get(), 1);
     assert_eq!(client.backend_error_tracker().max_consecutive(), 1);
 }
 
 fn tracker_respects_custom_max_consecutive() {
     let mut tracker = BackendErrorTracker::with_limit(
-        super::backend_error_tracker::AcpRetryCount::at_least_one(2).as_consecutive_limit(),
+        super::backend_error_tracker::BackendRetryCount::new(std::num::NonZeroU32::new(2).unwrap())
+            .as_consecutive_limit(),
     );
     assert_eq!(tracker.max_consecutive(), 2);
     assert!(!tracker.record_error("timeout"));
@@ -147,7 +147,7 @@ fn merged_tracker_starts_with_zero_count_and_no_error() {
     tracker_restarts_streak_when_same_error_returns_after_reset_window();
     tracker_keeps_streak_when_each_gap_is_within_reset_window();
     format_backend_consecutive_error_message_contains_details();
-    config_zero_is_one_try_for_the_client_and_the_tracker();
+    one_retry_is_one_try_for_the_client_and_the_tracker();
     tracker_respects_custom_max_consecutive();
 }
 
@@ -158,7 +158,8 @@ async fn client_error_tracking_stops_and_exits_on_consecutive_same_errors() {
         model,
         crate::backends::agent_backend::test_support::test_io(),
     );
-    client.max_acp_retries = super::backend_error_tracker::AcpRetryCount::at_least_one(5);
+    client.max_backend_retries =
+        super::backend_error_tracker::BackendRetryCount::new(std::num::NonZeroU32::new(5).unwrap());
 
     for i in 1..5 {
         assert!(!client.record_backend_error("same error"));
@@ -181,7 +182,8 @@ async fn spawn_style_success_clears_consecutive_streak_before_next_error() {
         model,
         crate::backends::agent_backend::test_support::test_io(),
     );
-    client.max_acp_retries = super::backend_error_tracker::AcpRetryCount::at_least_one(3);
+    client.max_backend_retries =
+        super::backend_error_tracker::BackendRetryCount::new(std::num::NonZeroU32::new(3).unwrap());
     assert!(!client.record_backend_error("spawn failed"));
     assert!(!client.record_backend_error("spawn failed"));
     assert_eq!(client.backend_error_tracker().consecutive_count(), 2);

@@ -49,7 +49,10 @@ fn prune_logs(work_dir: &Path, protect_run: Option<&Path>) -> PruneResult {
 pub(crate) fn prune_result_message(result: PruneResult) -> Option<String> {
     let freed = crate::byte_size::format_bytes(result.freed);
     if result.removed > 0 {
-        Some(format!("Pruned {} run log(s) (~{freed} freed)", result.removed))
+        Some(format!(
+            "Pruned {} run log(s) (~{freed} freed)",
+            result.removed
+        ))
     } else if result.freed > 0 {
         Some(format!(
             "Removed rebuildable build output from older run logs (~{freed} freed)"

@@ -28,7 +28,7 @@ fn print_doc_none_writes_overview_then_router() {
     assert!(text.starts_with("# malvin "));
     assert!(text.contains(&render_doc(ROUTER_DOC)));
     assert!(!text.contains("{{ env_settings }}"));
-    assert!(text.contains("| `MALVIN_ACP_RPC_TIMEOUT_SECS` |"));
+    assert!(text.contains("| `MALVIN_AGY` |"));
     assert!(text.contains("# malvin (default route)"));
 }
 

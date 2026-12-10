@@ -1,3 +1,5 @@
+#[cfg(test)]
+use crate::sync_recover::MutexExt;
 use std::sync::{Arc, MutexGuard, PoisonError};
 use std::time::Instant;
 
@@ -86,10 +88,7 @@ fn deliver(shared: &Shared, emissions: Vec<TraceChunkEmission>) {
 
 #[cfg(test)]
 fn remember(shared: &Shared, emissions: &[TraceChunkEmission]) {
-    let mut lines = shared
-        .test_lines
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
+    let mut lines = shared.test_lines.lock_recover();
     for (_, line, ..) in emissions {
         lines.push(line.clone());
     }

@@ -3,10 +3,10 @@ use std::collections::BTreeMap;
 use super::AgentConfig;
 
 pub(crate) fn parse_agent_config(
-    text: &str,
+    text: impl crate::config::config_toml::ConfigToml,
     model_aliases: &BTreeMap<String, String>,
 ) -> Result<AgentConfig, String> {
-    let value: toml::Value = text.parse().map_err(|e| format!("invalid TOML: {e}"))?;
+    let value = text.toml()?;
     let agent = value
         .get("agent")
         .ok_or_else(|| "missing [agent] section".to_string())?;
@@ -35,12 +35,7 @@ fn agent_config_base(
                 parse_config_models(Some(value), &defaults.model, model_aliases, "model_lite")
             })
             .transpose()?,
-        max_acp_retries: super::read_whole_number_or_warn(
-            agent.get("max_acp_retries"),
-            "[agent].max_acp_retries",
-            "max_acp_retries must be a non-negative whole number",
-        )
-        .unwrap_or(defaults.max_acp_retries),
+        max_backend_retries: read_backend_retries(agent).unwrap_or(defaults.max_backend_retries),
     })
 }
 
@@ -73,4 +68,31 @@ fn parse_config_models(
         })
         .collect::<Result<Vec<_>, _>>()?;
     crate::config::model_list::ModelList::new(models)
+}
+
+const LEGACY_RETRIES_KEY: &str = "max_acp_retries";
+const RETRIES_EXPECTED: &str = "max_backend_retries must be a positive whole number";
+
+fn read_backend_retries(agent: &toml::Value) -> Option<std::num::NonZeroU32> {
+    let (key, value) = match (
+        agent.get("max_backend_retries"),
+        agent.get(LEGACY_RETRIES_KEY),
+    ) {
+        (Some(value), _) => ("max_backend_retries", value),
+        (None, Some(value)) => {
+            super::warn_config_once(
+                "[agent].max_acp_retries is the old name of [agent].max_backend_retries; rename it",
+            );
+            (LEGACY_RETRIES_KEY, value)
+        }
+        (None, None) => return None,
+    };
+    let label = format!("[agent].{key}");
+    let n: u32 = super::read_whole_number_or_warn(Some(value), &label, RETRIES_EXPECTED)?;
+    std::num::NonZeroU32::new(n).or_else(|| {
+        super::warn_config_once(&format!(
+            "could not parse {label}: {RETRIES_EXPECTED} (got 0)"
+        ));
+        None
+    })
 }

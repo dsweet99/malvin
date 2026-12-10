@@ -146,6 +146,5 @@ mod tests {
         assert!(s.contains("malvin_herdr_path_xyz"));
         let steps = bind_requests("pane", Some("20260804_140533_4gk60f1m"), None);
         assert!(steps.iter().any(|(p, _)| *p == "rename"));
-        let _ = emit_bind_reports;
     }
 }

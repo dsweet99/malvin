@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::time::{Duration, Instant};
 
 use super::{notify_completed_direct_messages, with_dm_on_emit};
@@ -11,9 +12,7 @@ fn fenced(body: &str) -> String {
 }
 
 fn run_logged(template: &str, timeout: Duration) -> (Duration, String, String) {
-    let _log = STDOUT_LOG_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _log = STDOUT_LOG_TEST_LOCK.lock_recover();
     let dir = tempfile::tempdir().expect("temp");
     let log = dir.path().join("stdout.log");
     set_stdout_log_path(Some(log.clone()));

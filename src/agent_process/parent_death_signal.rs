@@ -35,9 +35,6 @@ mod tests {
             let mut tokio_cmd = tokio::process::Command::new("true");
             super::install_tokio_parent_death_signal(&mut tokio_cmd);
         }
-        {
-            let _ = super::install_parent_death_signal;
-            let _ = super::install_tokio_parent_death_signal;
-        }
+        {}
     }
 }

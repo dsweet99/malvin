@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::agent_process::AuthError;
 
@@ -99,25 +99,26 @@ fn command_succeeds_quietly(mut cmd: Command, timeout: Duration) -> bool {
     wait_success(&mut child, timeout)
 }
 
+const EXIT_POLL: Duration = Duration::from_millis(20);
+
 fn wait_success(child: &mut std::process::Child, timeout: Duration) -> bool {
-    let start = Instant::now();
-    loop {
-        match child.try_wait() {
-            Ok(Some(status)) => return status.success(),
-            Ok(None) if start.elapsed() >= timeout => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return false;
-            }
-            Ok(None) => std::thread::sleep(Duration::from_millis(20)),
-            Err(_) => return false,
-        }
-    }
+    let exited = crate::poll_until::poll_until(timeout, EXIT_POLL, || match child.try_wait() {
+        Ok(Some(status)) => Some(status.success()),
+        Ok(None) => None,
+        Err(_) => Some(false),
+    });
+    exited.unwrap_or_else(|crate::poll_until::TimedOut| {
+        let _ = child.kill();
+        let _ = child.wait();
+        false
+    })
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{KEYRING_ACCOUNT, KEYRING_SERVICE, agy_credentials_present, agy_keyring_login_present};
+    use super::{
+        KEYRING_ACCOUNT, KEYRING_SERVICE, agy_credentials_present, agy_keyring_login_present,
+    };
 
     #[test]
     fn credentials_come_from_keyring_token_adc_or_an_api_key() {
@@ -160,8 +161,6 @@ mod tests {
                 "{rendered}"
             );
         }
-        let _ = KEYRING_SERVICE;
-        let _ = KEYRING_ACCOUNT;
         let _ = agy_keyring_login_present();
     }
 
@@ -185,7 +184,13 @@ mod tests {
                 shadowed.push(rest);
             }
             let absolute_sees_login = std::process::Command::new("/usr/bin/security")
-                .args(["find-generic-password", "-s", KEYRING_SERVICE, "-a", KEYRING_ACCOUNT])
+                .args([
+                    "find-generic-password",
+                    "-s",
+                    KEYRING_SERVICE,
+                    "-a",
+                    KEYRING_ACCOUNT,
+                ])
                 .stdin(std::process::Stdio::null())
                 .stdout(std::process::Stdio::null())
                 .stderr(std::process::Stdio::null())

@@ -101,7 +101,7 @@ async fn begin_coder_session_resumed(
             client.model.backend.label()
         )));
     }
-    let cwd = crate::agent_process::resolve_acp_session_cwd(cwd)?;
+    let cwd = crate::agent_process::resolve_agent_session_cwd(cwd)?;
     let thinking = spawn::spawn_thinking_wire(client);
     spawn::spawn_with_retries(client, cwd, thinking).await
 }

@@ -1,7 +1,7 @@
-use super::router_flow::router_flow_acp::router_flow_acp_support::empty_iteration_backups;
-use super::router_flow::router_flow_acp::{
-    RouterAcpIterationInput, RouterAcpIterationOutcome, finalize_router_acp_iteration,
-    run_router_acp_open_iteration,
+use super::router_flow::router_flow_agent::router_flow_agent_support::empty_iteration_backups;
+use super::router_flow::router_flow_agent::{
+    RouterAgentIterationInput, RouterAgentIterationOutcome, finalize_router_agent_iteration,
+    run_router_agent_open_iteration,
 };
 use crate::cli::CliError;
 use crate::cli::workflow_router_shared::effective_max_loops;
@@ -10,7 +10,7 @@ use malvin::artifacts::{RunArtifacts, SessionDotfileBackups, merge_and_sanitize_
 use malvin::backends::agent_backend::SdkClient;
 use malvin::prompts::PromptStore;
 use malvin::run_timing::RunTiming;
-use malvin::run_timing::acp_post_run::RunTimingSessionEnd;
+use malvin::run_timing::agent_post_run::RunTimingSessionEnd;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
@@ -29,13 +29,13 @@ pub(crate) struct RouterAgentLoopInput<'a> {
 }
 
 pub(crate) struct RouterAgentLoopOutcome {
-    pub last_acp: Result<(), String>,
+    pub last_agent: Result<(), String>,
     pub last_backups: SessionDotfileBackups,
     pub timing: Option<Arc<Mutex<RunTiming>>>,
 }
 
 struct RouterLoopStepResult {
-    last_acp: Result<(), String>,
+    last_agent: Result<(), String>,
     last_backups: SessionDotfileBackups,
     timing: Arc<Mutex<RunTiming>>,
     outcome: RouterLoopStepOutcome,
@@ -61,18 +61,18 @@ pub(crate) async fn run_router_agent_loops(
     mut input: RouterAgentLoopInput<'_>,
 ) -> Result<RouterAgentLoopOutcome, CliError> {
     let max_loops = effective_max_loops(input.max_loops);
-    let mut last_acp = Ok(());
+    let mut last_agent = Ok(());
     let mut last_backups = empty_iteration_backups();
     let mut last_timing = None;
     for agent_loop in 1..=max_loops {
         let step = run_one_router_loop_step(&mut input, agent_loop, max_loops).await?;
-        last_acp = step.last_acp;
+        last_agent = step.last_agent;
         last_backups = step.last_backups;
         last_timing = Some(step.timing);
         let RouterLoopStepOutcome::Decided(decision) = step.outcome else {
             break;
         };
-        match router_flow_loop_decide::prefer_exit_gates_over_acp(&last_acp, decision) {
+        match router_flow_loop_decide::prefer_exit_gates_over_agent(&last_agent, decision) {
             RouterLoopDecision::Continue => {}
             RouterLoopDecision::Exit => break,
             RouterLoopDecision::ExitGatesFailed(detail) => {
@@ -81,7 +81,7 @@ pub(crate) async fn run_router_agent_loops(
         }
     }
     Ok(RouterAgentLoopOutcome {
-        last_acp,
+        last_agent,
         last_backups,
         timing: last_timing,
     })
@@ -98,7 +98,7 @@ async fn run_one_router_loop_step(
         RunTimingSessionEnd::AccumulateRun
     };
     input.client.gate_iteration.set(agent_loop);
-    let open = run_router_acp_open_iteration(RouterAcpIterationInput {
+    let open = run_router_agent_open_iteration(RouterAgentIterationInput {
         client: input.client,
         artifacts: input.artifacts,
         prompt_store: input.prompt_store,
@@ -114,17 +114,17 @@ async fn run_one_router_loop_step(
 async fn finish_router_loop_step(
     input: &mut RouterAgentLoopInput<'_>,
     ids: (usize, usize, RunTimingSessionEnd),
-    open: RouterAcpIterationOutcome,
+    open: RouterAgentIterationOutcome,
 ) -> Result<RouterLoopStepResult, String> {
     let (agent_loop, max_loops, session_end) = ids;
     let work_dir = input.artifacts.work_dir.as_path();
-    let (acp_result, iteration_backups, timing, completion) = match open {
-        RouterAcpIterationOutcome::Closed {
-            acp_result,
+    let (agent_result, iteration_backups, timing, completion) = match open {
+        RouterAgentIterationOutcome::Closed {
+            agent_result,
             iteration_backups,
             timing,
-        } => (acp_result, iteration_backups, timing, None),
-        RouterAcpIterationOutcome::Open {
+        } => (agent_result, iteration_backups, timing, None),
+        RouterAgentIterationOutcome::Open {
             iteration_backups,
             completion,
             timing,
@@ -133,7 +133,7 @@ async fn finish_router_loop_step(
     let last_backups = restore_router_iteration_dotfiles(work_dir, &iteration_backups)?;
     let Some(completion) = completion else {
         return Ok(RouterLoopStepResult {
-            last_acp: acp_result,
+            last_agent: agent_result,
             last_backups,
             timing,
             outcome: RouterLoopStepOutcome::ClosedEarly,
@@ -148,8 +148,8 @@ async fn finish_router_loop_step(
         max_loops,
     });
     let decision = policy.decision;
-    let last_acp = finalize_router_acp_iteration(
-        &mut RouterAcpIterationInput {
+    let last_agent = finalize_router_agent_iteration(
+        &mut RouterAgentIterationInput {
             client: input.client,
             artifacts: input.artifacts,
             prompt_store: input.prompt_store,
@@ -164,7 +164,7 @@ async fn finish_router_loop_step(
     )
     .await;
     Ok(RouterLoopStepResult {
-        last_acp,
+        last_agent,
         last_backups,
         timing,
         outcome: RouterLoopStepOutcome::Decided(decision),

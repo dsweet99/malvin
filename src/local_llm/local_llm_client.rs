@@ -1,7 +1,7 @@
 use std::io::{Read, Write};
 use std::os::unix::net::UnixStream;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use super::local_llm_ollama::SERVE_WAIT;
 use super::local_llm_paths::manager_sock_path;
@@ -103,25 +103,16 @@ fn spawn_manager() -> Result<(), String> {
 }
 
 fn wait_for_socket(sock: &Path) -> Result<(), String> {
-    let deadline = Instant::now() + CONNECT_WAIT;
-    while Instant::now() < deadline {
-        if sock.exists()
-            && UnixStream::connect(sock)
-                .ok()
-                .and_then(|s| {
-                    s.set_read_timeout(Some(CONNECT_IO)).ok()?;
-                    Some(s)
-                })
-                .is_some()
-        {
-            return Ok(());
-        }
-        std::thread::sleep(CONNECT_POLL);
-    }
-    Err(format!(
-        "local llm manager socket not ready: {}",
-        sock.display()
-    ))
+    crate::poll_until::poll_until(CONNECT_WAIT, CONNECT_POLL, || {
+        let stream = sock
+            .exists()
+            .then(|| UnixStream::connect(sock).ok())
+            .flatten()?;
+        stream.set_read_timeout(Some(CONNECT_IO)).ok()
+    })
+    .map_err(|crate::poll_until::TimedOut| {
+        format!("local llm manager socket not ready: {}", sock.display())
+    })
 }
 
 #[cfg(test)]
@@ -129,15 +120,15 @@ mod tests {
     use super::super::local_llm_daemon::run_local_llm_manager;
     use super::*;
     use crate::agent_process::with_env;
+    use crate::sync_recover::MutexExt;
 
     #[test]
     fn ensure_reaches_running_manager() {
         let Some(provider) = crate::local_llm::local_llm_ollama::down_non_ollama_provider() else {
             return;
         };
-        let _guard = crate::local_llm::local_llm_test_lock::local_llm_test_env_lock()
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _guard =
+            crate::local_llm::local_llm_test_lock::local_llm_test_env_lock().lock_recover();
         let tmp = tempfile::tempdir().expect("tmp");
         let sock = tmp.path().join("c.sock");
         let lock = tmp.path().join("c.lock");

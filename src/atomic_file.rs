@@ -1,7 +1,7 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 fn unique_tmp_beside(path: &Path) -> PathBuf {
     static NEXT: AtomicU64 = AtomicU64::new(0);
@@ -79,34 +79,61 @@ pub(crate) fn read_json_array(path: &Path) -> Vec<serde_json::Value> {
         .unwrap_or_default()
 }
 
-pub(crate) fn lock_beside(path: &Path, wait: Duration) -> Result<std::fs::File, String> {
-    let mut lock_name = path.as_os_str().to_owned();
-    lock_name.push(".lock");
-    let lock_path = PathBuf::from(lock_name);
-    let file = std::fs::OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .write(true)
-        .open(&lock_path)
-        .map_err(|e| format!("cannot open {}: {e}", lock_path.display()))?;
-    let start = Instant::now();
-    loop {
-        match file.try_lock() {
-            Ok(()) => return Ok(file),
-            Err(std::fs::TryLockError::WouldBlock) if start.elapsed() < wait => {
-                std::thread::sleep(Duration::from_millis(50));
-            }
-            Err(std::fs::TryLockError::WouldBlock) => {
-                return Err(format!(
-                    "{} is locked by another running malvin command",
-                    path.display()
-                ));
-            }
-            Err(std::fs::TryLockError::Error(e)) => {
-                return Err(format!("cannot lock {}: {e}", lock_path.display()));
-            }
+#[derive(Debug)]
+pub(crate) struct FileLock {
+    _file: std::fs::File,
+}
+
+impl FileLock {
+    const RETRY_INTERVAL: Duration = Duration::from_millis(50);
+
+    fn open(lock_path: &Path) -> Result<std::fs::File, String> {
+        if let Some(parent) = lock_path.parent().filter(|p| !p.as_os_str().is_empty()) {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
+        }
+        std::fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(lock_path)
+            .map_err(|e| format!("cannot open {}: {e}", lock_path.display()))
+    }
+
+    pub(crate) fn acquire(lock_path: &Path) -> Result<Self, String> {
+        let file = Self::open(lock_path)?;
+        file.lock()
+            .map_err(|e| format!("cannot lock {}: {e}", lock_path.display()))?;
+        Ok(Self { _file: file })
+    }
+
+    pub(crate) fn acquire_within(lock_path: &Path, wait: Duration) -> Result<Option<Self>, String> {
+        let file = Self::open(lock_path)?;
+        let attempt =
+            crate::poll_until::poll_until(wait, Self::RETRY_INTERVAL, || match file.try_lock() {
+                Ok(()) => Some(Ok(())),
+                Err(std::fs::TryLockError::WouldBlock) => None,
+                Err(std::fs::TryLockError::Error(e)) => {
+                    Some(Err(format!("cannot lock {}: {e}", lock_path.display())))
+                }
+            });
+        match attempt {
+            Ok(Ok(())) => Ok(Some(Self { _file: file })),
+            Ok(Err(e)) => Err(e),
+            Err(crate::poll_until::TimedOut) => Ok(None),
         }
     }
+}
+
+pub(crate) fn lock_beside(path: &Path, wait: Duration) -> Result<FileLock, String> {
+    let mut lock_name = path.as_os_str().to_owned();
+    lock_name.push(".lock");
+    FileLock::acquire_within(&PathBuf::from(lock_name), wait)?.ok_or_else(|| {
+        format!(
+            "{} is locked by another running malvin command",
+            path.display()
+        )
+    })
 }
 
 #[cfg(test)]
@@ -139,7 +166,10 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let path = dir.path().join("holder.lock");
         let won = super::publish_new_file(&path, |tmp| {
-            assert!(!path.exists(), "lock must not be visible before it holds a pid");
+            assert!(
+                !path.exists(),
+                "lock must not be visible before it holds a pid"
+            );
             assert!(super::publish_pid_file(&path, 4242).expect("contender"));
             std::fs::write(tmp, "1\n")
         })
@@ -155,6 +185,21 @@ mod tests {
             .map(|e| e.expect("entry").file_name())
             .collect();
         assert_eq!(names, vec![std::ffi::OsString::from("holder.lock")]);
+    }
+
+    #[test]
+    fn file_lock_excludes_a_second_holder_until_dropped() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let lock = dir.path().join("sub").join("x.lock");
+        let held = super::FileLock::acquire(&lock).expect("first");
+        let none = super::FileLock::acquire_within(&lock, std::time::Duration::ZERO).expect("try");
+        assert!(none.is_none(), "second holder must not get the lock");
+        drop(held);
+        assert!(
+            super::FileLock::acquire_within(&lock, std::time::Duration::ZERO)
+                .expect("retry")
+                .is_some()
+        );
     }
 
     #[test]

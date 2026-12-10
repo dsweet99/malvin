@@ -1,6 +1,6 @@
 use super::{
-    Worker, attached_command, detached_command, invocation, is_worker_cmdline, parent_disconnected,
-    spawn_detached, usage,
+    Worker, attached_command, detached_command, invocation, is_worker_cmdline, spawn_detached,
+    usage,
 };
 use std::ffi::{OsStr, OsString};
 
@@ -45,7 +45,6 @@ fn workers_share_markers_dispatch_and_isolation() {
     assert!(detached_command(Worker::FactAgent, ["x"]).is_err());
     let log = tempfile::tempfile().unwrap();
     assert!(attached_command(Worker::LocalLlmManager, ["x"], log).is_err());
-    let _ = parent_disconnected;
     detached_workers_leave_no_zombie_child();
     assert!(is_worker_cmdline(
         b"/usr/bin/malvin\0__fact-agent-worker\0x\0"

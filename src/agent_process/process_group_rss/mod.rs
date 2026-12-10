@@ -38,8 +38,6 @@ mod kiss_cov_gate_refs {
     use super::*;
     #[test]
     fn kiss_cov_unit_names() {
-        let _ = pids_sandbox_bytes;
-        let _ = pids_sandbox_sample;
         let uss = MemorySample::new(1, MemoryMetric::Uss);
         let rss = MemorySample::new(2, MemoryMetric::Rss);
         assert_eq!(uss.combine(uss).metric.label(), "USS");

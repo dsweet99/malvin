@@ -10,8 +10,8 @@ mod model_id_spec;
 pub use model_id_spec::BackendSpec;
 
 pub use super::model_id_types::{
-    AGY_PREFIX, CLAUDE_PREFIX, CODEX_PREFIX, CURSOR_PREFIX, LOCAL_PREFIX, MINI_PREFIX, ModelBackend,
-    ModelParam, OPENROUTER_PREFIX, PI_PREFIX, PRIME_PREFIX, ParsedModel, RPI_PREFIX,
+    AGY_PREFIX, CLAUDE_PREFIX, CODEX_PREFIX, CURSOR_PREFIX, LOCAL_PREFIX, MINI_PREFIX,
+    ModelBackend, ModelParam, OPENROUTER_PREFIX, PI_PREFIX, PRIME_PREFIX, ParsedModel, RPI_PREFIX,
     UNPREFIXED_MODEL_MESSAGE,
 };
 

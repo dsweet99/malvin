@@ -26,6 +26,16 @@ pub struct MemWatchHandles {
 }
 
 #[cfg(unix)]
+impl MemWatchHandles {
+    const fn target(&self) -> WatchTarget {
+        WatchTarget {
+            pgid: self.pgid,
+            limit_bytes: self.limit_bytes,
+        }
+    }
+}
+
+#[cfg(unix)]
 pub async fn watch_process_group_memory(handles: MemWatchHandles) {
     watch_process_group_memory_with_rss_sampler(handles, |pgid, baseline| {
         crate::agent_process::malvin_sandbox::malvin_session_memory_sample(pgid, baseline)
@@ -42,39 +52,67 @@ pub async fn watch_process_group_memory_with_rss_sampler(
 }
 
 #[cfg(unix)]
+enum WatchTick {
+    Exit,
+    Continue,
+    Kill(crate::agent_process::sandbox_oom::SandboxOomKillFacts<'static>),
+}
+
+#[cfg(unix)]
+fn watch_tick(
+    handles: &MemWatchHandles,
+    sample_memory: MemorySampler,
+    consecutive_sample_failures: &mut u32,
+) -> WatchTick {
+    if let Some(facts) = cgroup_oom_kill_facts(handles.target()) {
+        return WatchTick::Kill(facts);
+    }
+    if !crate::agent_process::malvin_sandbox::sandbox_still_alive(
+        handles.pgid,
+        &handles.spawn_pid_baseline,
+    ) {
+        return WatchTick::Exit;
+    }
+    if kernel_enforces_memory_limit(handles) {
+        *consecutive_sample_failures = 0;
+        return WatchTick::Continue;
+    }
+    let sample = sample_memory(handles.pgid, &handles.spawn_pid_baseline);
+    let allow_fail_closed = !handles
+        .reader_dead
+        .load(std::sync::atomic::Ordering::SeqCst);
+    if memory_watch_should_terminate(
+        sample.map(|sample| sample.bytes),
+        handles.limit_bytes,
+        consecutive_sample_failures,
+        allow_fail_closed,
+    ) {
+        return WatchTick::Kill(memory_kill_facts(handles.target(), sample));
+    }
+    WatchTick::Continue
+}
+
+#[cfg(unix)]
 async fn watch_session_memory_with_rss_sampler(
     handles: MemWatchHandles,
     sample_memory: MemorySampler,
 ) {
-    let mut consecutive_sample_failures = 0u32;
+    let handles = Arc::new(handles);
+    let mut failures = 0u32;
     loop {
-        if let Some(facts) = cgroup_oom_kill_facts(&handles) {
-            terminate_for_memory(&handles, facts).await;
-            return;
-        }
-        if !crate::agent_process::malvin_sandbox::sandbox_still_alive(
-            handles.pgid,
-            &handles.spawn_pid_baseline,
-        ) {
-            return;
-        }
-        if kernel_enforces_memory_limit(&handles) {
-            consecutive_sample_failures = 0;
-            tokio::time::sleep(POLL_INTERVAL).await;
-            continue;
-        }
-        let sample = sample_memory(handles.pgid, &handles.spawn_pid_baseline);
-        let allow_fail_closed = !handles
-            .reader_dead
-            .load(std::sync::atomic::Ordering::SeqCst);
-        if memory_watch_should_terminate(
-            sample.map(|sample| sample.bytes),
-            handles.limit_bytes,
-            &mut consecutive_sample_failures,
-            allow_fail_closed,
-        ) {
-            terminate_for_memory(&handles, memory_kill_facts(&handles, sample)).await;
-            return;
+        let shared = Arc::clone(&handles);
+        let tick = tokio::task::spawn_blocking(move || {
+            let tick = watch_tick(&shared, sample_memory, &mut failures);
+            (tick, failures)
+        })
+        .await;
+        match tick {
+            Ok((WatchTick::Continue, now)) => failures = now,
+            Ok((WatchTick::Kill(facts), _)) => {
+                terminate_for_memory(&handles, facts).await;
+                return;
+            }
+            Ok((WatchTick::Exit, _)) | Err(_) => return,
         }
         tokio::time::sleep(POLL_INTERVAL).await;
     }
@@ -83,89 +121,6 @@ async fn watch_session_memory_with_rss_sampler(
 #[cfg(unix)]
 fn kernel_enforces_memory_limit(handles: &MemWatchHandles) -> bool {
     crate::agent_process::agent_cgroup::active_agent_cgroup_for(handles.pgid).is_some()
-}
-
-#[cfg(unix)]
-fn cgroup_oom_kill_facts(
-    handles: &MemWatchHandles,
-) -> Option<crate::agent_process::sandbox_oom::SandboxOomKillFacts<'static>> {
-    let cgroup = crate::agent_process::agent_cgroup::active_agent_cgroup_for(handles.pgid)?;
-    let oom_kills = cgroup.oom_kill_count();
-    if oom_kills == 0 {
-        return None;
-    }
-    warn!(
-        oom_kills,
-        limit_bytes = handles.limit_bytes,
-        pgid = handles.pgid,
-        "kernel OOM-killed a process in the malvin agent cgroup; terminating"
-    );
-    Some(oom_facts(
-        handles,
-        crate::agent_process::sandbox_oom::OOM_REASON_CGROUP_OOM_KILL,
-        None,
-    ))
-}
-
-#[cfg(unix)]
-fn memory_kill_facts(
-    handles: &MemWatchHandles,
-    sample: Option<MemorySample>,
-) -> crate::agent_process::sandbox_oom::SandboxOomKillFacts<'static> {
-    let limit_bytes = handles.limit_bytes;
-    let pgid = handles.pgid;
-    sample.map_or_else(
-        || {
-            warn!(
-                limit_bytes,
-                pgid, "malvin sandbox cannot measure memory; terminating (fail-closed)"
-            );
-            oom_facts(
-                handles,
-                crate::agent_process::sandbox_oom::OOM_REASON_MEASUREMENT_FAIL_CLOSED,
-                None,
-            )
-        },
-        |sample| {
-            let metric = sample.metric.label();
-            warn!(
-                memory_bytes = sample.bytes,
-                memory_metric = metric,
-                limit_bytes,
-                pgid,
-                "malvin sandbox {metric} exceeded memory limit; terminating"
-            );
-            oom_facts(
-                handles,
-                crate::agent_process::sandbox_oom::OOM_REASON_MEMORY_LIMIT,
-                Some(sample),
-            )
-        },
-    )
-}
-
-#[cfg(unix)]
-const fn oom_facts(
-    handles: &MemWatchHandles,
-    reason: &'static str,
-    sample: Option<MemorySample>,
-) -> crate::agent_process::sandbox_oom::SandboxOomKillFacts<'static> {
-    crate::agent_process::sandbox_oom::SandboxOomKillFacts {
-        reason,
-        memory_bytes: match sample {
-            Some(sample) => Some(sample.bytes),
-            None => None,
-        },
-        memory_metric: match sample {
-            Some(sample) => Some(sample.metric.label()),
-            None => None,
-        },
-        limit_bytes: handles.limit_bytes,
-        pgid: match handles.pgid {
-            Some(pgid) => pgid,
-            None => 0,
-        },
-    }
 }
 
 #[cfg(unix)]
@@ -220,6 +175,11 @@ pub(crate) fn memory_watch_should_terminate(
         false
     }
 }
+
+#[path = "process_group_mem_watch_facts.rs"]
+mod facts;
+#[cfg(unix)]
+use facts::{WatchTarget, cgroup_oom_kill_facts, memory_kill_facts};
 
 #[cfg(test)]
 #[path = "process_group_mem_watch_tests.rs"]

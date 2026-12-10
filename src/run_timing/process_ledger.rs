@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
@@ -25,10 +26,7 @@ pub fn emit_process_footnotes_if_armed() {
         return;
     }
     note_process_start();
-    let totals = totals_slot()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .clone();
+    let totals = totals_slot().lock_recover().clone();
     let wall = START.get().map_or(0, |start| ms(start.elapsed()));
     crate::output::print_as_footnotes(|| {
         super::report::print_timing_and_cost_summary(&footnotes_value(&totals, wall));
@@ -52,9 +50,7 @@ pub(crate) fn sync_cursor(timing: &mut RunTiming) {
 }
 
 pub(crate) fn contribute(timing: &mut RunTiming) {
-    let mut totals = totals_slot()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut totals = totals_slot().lock_recover();
     absorb(timing, &mut totals);
 }
 

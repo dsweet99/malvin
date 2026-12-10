@@ -1,4 +1,3 @@
-
 use std::path::{Path, PathBuf};
 
 const GUARD_FILE: &str = ".pid_lock_guard";
@@ -48,20 +47,9 @@ pub(crate) fn with_dir_guard<T>(
     lock: &Path,
     body: impl FnOnce() -> Result<T, String>,
 ) -> Result<T, String> {
-    let guard = guard_path(lock);
-    if let Some(dir) = guard.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| format!("mkdir {}: {e}", dir.display()))?;
-    }
-    let file = std::fs::OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .write(true)
-        .open(&guard)
-        .map_err(|e| format!("cannot open {}: {e}", guard.display()))?;
-    file.lock()
-        .map_err(|e| format!("cannot lock {}: {e}", guard.display()))?;
+    let guard = crate::atomic_file::FileLock::acquire(&guard_path(lock))?;
     let result = body();
-    drop(file);
+    drop(guard);
     result
 }
 
@@ -121,7 +109,9 @@ pub(crate) fn try_acquire_as(
         if publish(path, |tmp| std::fs::write(tmp, format!("{self_pid}\n")))? {
             Ok(Acquire::Acquired)
         } else {
-            Ok(read_lock_state(path).holder().map_or(Acquire::HeldBy(0), Acquire::HeldBy))
+            Ok(read_lock_state(path)
+                .holder()
+                .map_or(Acquire::HeldBy(0), Acquire::HeldBy))
         }
     })
 }

@@ -169,18 +169,3 @@ fn configure_node_compile_cache(cmd: &mut tokio::process::Command) {
     };
     cmd.env("NODE_COMPILE_CACHE", cache_dir);
 }
-
-#[cfg(test)]
-mod kiss_cov_names {
-    #[test]
-    fn kiss_cov_session_spawn_idents() {
-        let _ = super::cursor_spawn_bridge;
-        let _ = super::cursor_open_bridge_session;
-        let _ = super::cursor_take_stdio;
-        let _ = super::cursor_note_sandbox;
-        let _ = super::cursor_assemble_session;
-        let _ = super::cursor_resolve_node_and_bridge;
-        let _ = super::cursor_build_bridge_command;
-        let _ = stringify!(CursorChildStdio);
-    }
-}

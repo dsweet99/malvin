@@ -29,14 +29,6 @@ fn lifecycle_capability_matrix() {
 
 #[test]
 fn kiss_cov_backend_lifecycle() {
-    let _ = stringify!(BackendLifecycle);
-    let _ = stringify!(backend_lifecycle);
-    let _ = stringify!(supports_thinking_wire);
-    let _ = stringify!(supports_service_wire);
-    let _ = stringify!(tracks_resume_agent_id);
-    let _ = stringify!(forgets_resume_id_on_busy_teardown);
-    let _ = stringify!(ensure_authenticated);
-    let _ = stringify!(spawn_session);
     let model = parse_model_id("cursor:auto").expect("model");
     assert_eq!(model.backend.bridge_wire_model(&model), "auto");
 }

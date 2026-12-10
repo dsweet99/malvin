@@ -3,11 +3,10 @@ use crate::output::{
     StdoutMode, do_dm_stdout_mode, enable_stdout_capture, set_do_dm_stdout_mode, set_stdout_mode,
     take_captured_stdout,
 };
+use crate::sync_recover::MutexExt;
 
 fn with_dm_capture(f: impl FnOnce()) -> String {
-    let _dm = crate::output::DO_DM_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _dm = crate::output::DO_DM_TEST_LOCK.lock_recover();
     reset_do_dm_filter();
     set_do_dm_stdout_mode(true);
     enable_stdout_capture();
@@ -43,9 +42,7 @@ fn streaming_chunks_across_markers() {
 }
 
 fn mode_off_is_noop() {
-    let _dm = crate::output::DO_DM_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _dm = crate::output::DO_DM_TEST_LOCK.lock_recover();
     set_do_dm_stdout_mode(false);
     reset_do_dm_filter();
     enable_stdout_capture();
@@ -113,12 +110,8 @@ fn accepts_markers_with_surrounding_whitespace_and_streaming_leading_whitespace_
 #[allow(unsafe_code)]
 fn markdown_dm_renders_termimad_on_stdout() {
     let _env_lock = crate::test_support::test_utils::test_env_lock();
-    let _stdout = crate::output::STDOUT_LOG_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let _dm = crate::output::DO_DM_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _stdout = crate::output::STDOUT_LOG_TEST_LOCK.lock_recover();
+    let _dm = crate::output::DO_DM_TEST_LOCK.lock_recover();
     let _saved_prev = crate::test_support::test_utils::SavedEnvVars::capture(&["NO_COLOR"]);
     unsafe {
         std::env::remove_var("NO_COLOR");
@@ -177,9 +170,7 @@ fn a_dm_quoted_inside_a_code_fence_is_not_shown_and_fences_inside_a_dm_are_kept(
 
 #[test]
 fn leaving_dm_only_briefly_keeps_a_partly_streamed_dm() {
-    let _lock = crate::output::DO_DM_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _lock = crate::output::DO_DM_TEST_LOCK.lock_recover();
     let _dm_only = crate::output::enter_dm_only_stdout_mode(false);
     crate::output::enable_stdout_capture();
     crate::output::feed_do_dm_stdout_text(&format!("{}\nfirst ", crate::output::DM_START));

@@ -16,13 +16,13 @@ pub(super) fn write_agent_config() {
                 !line.starts_with("model =")
                     && !line.starts_with("max_loops =")
                     && !line.starts_with("max_loops_code =")
-                    && !line.starts_with("max_acp_retries =")
+                    && !line.starts_with("max_backend_retries =")
                     && *line != "[agent]"
             })
             .collect::<Vec<_>>()
             .join("\n");
     }
-    text.push_str("\n[agent]\nmodel = \"cursor:cfg-model\"\nmax_acp_retries = 8\n");
+    text.push_str("\n[agent]\nmodel = \"cursor:cfg-model\"\nmax_backend_retries = 8\n");
     std::fs::write(&path, text).expect("write");
 }
 
@@ -58,7 +58,7 @@ fn flag_and_shared_helpers_detect_and_apply_defaults() {
             .expect("model")
             .into(),
         model_lite: None,
-        max_acp_retries: 6,
+        max_backend_retries: std::num::NonZeroU32::new(6).unwrap(),
     };
     let mut shared = SharedOpts {
         model: malvin::config::model_id::parse_model_id("cursor:old")
@@ -66,7 +66,7 @@ fn flag_and_shared_helpers_detect_and_apply_defaults() {
             .into(),
         no_auto_costs: false,
         no_emit: false,
-        max_acp_retries: 1,
+        max_backend_retries: std::num::NonZeroU32::new(1).unwrap(),
         doc: false,
         advice: None,
         facts: None,
@@ -76,7 +76,10 @@ fn flag_and_shared_helpers_detect_and_apply_defaults() {
     };
     apply_shared_config_defaults(&matches, &mut shared, &agent);
     assert_eq!(shared.model.first().canonical(), "cursor:cfg");
-    assert_eq!(shared.max_acp_retries, 6);
+    assert_eq!(
+        shared.max_backend_retries,
+        std::num::NonZeroU32::new(6).unwrap()
+    );
 }
 
 fn apply_workspace_config_defaults_overrides_unset_flags_for_gates_only() {
@@ -85,7 +88,10 @@ fn apply_workspace_config_defaults_overrides_unset_flags_for_gates_only() {
         let mut cli = Cli::from_arg_matches(&matches).expect("cli");
         apply_workspace_config_defaults(&matches, &mut cli).expect("apply");
         assert_eq!(cli.shared.model.first().canonical(), "cursor:cfg-model");
-        assert_eq!(cli.shared.max_acp_retries, 8);
+        assert_eq!(
+            cli.shared.max_backend_retries,
+            std::num::NonZeroU32::new(8).unwrap()
+        );
         assert!(cli.command.is_none());
     });
 }
@@ -96,14 +102,17 @@ fn apply_workspace_config_defaults_respects_explicit_cli_flags_for_gates_only() 
             "malvin",
             "--model",
             "cursor:cli-model",
-            "--max-acp-retries",
+            "--max-backend-retries",
             "2",
             "-g",
         ]);
         let mut cli = Cli::from_arg_matches(&matches).expect("cli");
         apply_workspace_config_defaults(&matches, &mut cli).expect("apply");
         assert_eq!(cli.shared.model.first().canonical(), "cursor:cli-model");
-        assert_eq!(cli.shared.max_acp_retries, 2);
+        assert_eq!(
+            cli.shared.max_backend_retries,
+            std::num::NonZeroU32::new(2).unwrap()
+        );
     });
 }
 

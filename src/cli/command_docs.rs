@@ -37,7 +37,10 @@ pub(crate) fn doc_text(command: Option<&Commands>) -> String {
 pub(crate) fn render_doc(markdown: &str) -> String {
     markdown
         .replace("{{ advice_path }}", malvin::MALVIN_ADVICE_REL)
-        .replace("{{ env_settings }}", &malvin::env_settings::env_settings_doc())
+        .replace(
+            "{{ env_settings }}",
+            &malvin::env_settings::env_settings_doc(),
+        )
 }
 
 pub(crate) fn print_doc_to_writer(

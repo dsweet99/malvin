@@ -1,3 +1,5 @@
+#[cfg(not(test))]
+use crate::sync_recover::MutexExt;
 use std::time::{Duration, Instant};
 
 const OPEN_LINE_HOLD: Duration = Duration::from_secs(10);
@@ -7,9 +9,7 @@ static OPEN_LINE_SINCE: std::sync::Mutex<Option<Instant>> = std::sync::Mutex::ne
 
 #[cfg(not(test))]
 fn with_open_line<R>(f: impl FnOnce(&mut Option<Instant>) -> R) -> R {
-    let mut guard = OPEN_LINE_SINCE
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut guard = OPEN_LINE_SINCE.lock_recover();
     f(&mut guard)
 }
 

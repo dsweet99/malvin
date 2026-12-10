@@ -89,7 +89,7 @@ const fn exited_outcome(state: ProcState) -> Option<SilenceHealthOutcome> {
     }
 }
 
-pub async fn evaluate_after_acp_silence(pid: u32, grace: Duration) -> SilenceHealthOutcome {
+pub async fn evaluate_after_agent_silence(pid: u32, grace: Duration) -> SilenceHealthOutcome {
     let first = sample_child_health(pid);
     if let Some(ended) = exited_outcome(first.state) {
         return ended;
@@ -113,15 +113,5 @@ mod child_health_smoke {
     #[test]
     fn sample_child_health_current_process() {
         let _health = crate::agent_process::child_health::sample_child_health(std::process::id());
-    }
-}
-
-#[cfg(test)]
-#[allow(unused_imports)]
-mod kiss_cov_gate_refs {
-    use super::*;
-    #[test]
-    fn kiss_cov_unit_names() {
-        let _ = evaluate_after_acp_silence;
     }
 }

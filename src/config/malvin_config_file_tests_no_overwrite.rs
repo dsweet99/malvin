@@ -63,7 +63,7 @@ fn ensure_malvin_config_file_if_missing_creates_when_absent() {
         ensure_malvin_config_file_if_missing().expect("create");
         assert!(path.is_file());
         let text = std::fs::read_to_string(&path).expect("read");
-        assert!(text.contains("mem_limit_gb"));
+        assert!(text.contains("[agent]"));
     });
 }
 
@@ -91,7 +91,7 @@ fn ensure_malvin_config_file_if_missing_heals_empty_file() {
         ensure_malvin_config_file_if_missing().expect("heal");
         let text = std::fs::read_to_string(&path).expect("read");
         assert!(!text.is_empty());
-        assert!(text.contains("mem_limit_gb"));
+        assert!(text.contains("[agent]"));
     });
 }
 
@@ -105,6 +105,35 @@ fn open_malvin_config_heals_empty_file() {
         assert!(cfg.mem_limit_gb > 0);
         let text = std::fs::read_to_string(&path).expect("read");
         assert!(!text.is_empty());
-        assert!(text.contains("mem_limit_gb"));
+        assert!(text.contains("[agent]"));
     });
+}
+
+#[test]
+fn config_created_from_template_keeps_adaptive_mem_limit_default() {
+    with_isolated_home(|_| {
+        super::ensure_malvin_config_file_if_missing().expect("create");
+        assert_eq!(
+            load_malvin_config().mem_limit_gb,
+            crate::config::mem_limit_config::default_mem_limit_gb()
+        );
+    });
+}
+
+/// Every value written in the template must equal the code default, so that a default lives in one
+/// place (the Rust constant) and writing the template to disk never changes behaviour.
+#[test]
+fn template_values_equal_code_defaults() {
+    let mut from_template =
+        super::parse_malvin_config(crate::config::malvin_config_io::DEFAULT_MALVIN_CONFIG_TEMPLATE);
+    // The template's only deliberate addition: an explicit all-zero rate table for the default
+    // model, which marks its costs as configured (see `auto_setup_costs`).
+    let rates = std::mem::take(&mut from_template.token_cost_rates);
+    assert_eq!(rates.len(), 1);
+    assert_eq!(
+        rates.get(crate::config::DEFAULT_CLI_MODEL),
+        Some(&super::TokenCostRates::default())
+    );
+    let from_code = super::parse_malvin_config("");
+    assert_eq!(from_template, from_code);
 }

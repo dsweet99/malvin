@@ -37,13 +37,16 @@ fn help_lists_max_loops_flag() {
 }
 
 #[test]
-fn default_route_leaves_acp_retries_at_the_configured_default() {
+fn default_route_leaves_agent_retries_at_the_configured_default() {
     let cli = Cli::try_parse_from(["malvin", "route this"]).expect("parse");
     assert_eq!(
-        cli.shared.max_acp_retries,
-        malvin::config::DEFAULT_MAX_ACP_RETRIES
+        cli.shared.max_backend_retries,
+        malvin::config::DEFAULT_MAX_BACKEND_RETRIES
     );
     let explicit =
-        Cli::try_parse_from(["malvin", "--max-acp-retries", "4", "route this"]).expect("parse");
-    assert_eq!(explicit.shared.max_acp_retries, 4);
+        Cli::try_parse_from(["malvin", "--max-backend-retries", "4", "route this"]).expect("parse");
+    assert_eq!(
+        explicit.shared.max_backend_retries,
+        std::num::NonZeroU32::new(4).unwrap()
+    );
 }

@@ -1,4 +1,5 @@
 use super::{RunTiming, finalize_and_emit_run_timing, print_summary_from_run_dir};
+use crate::sync_recover::MutexExt;
 use std::time::Instant;
 
 #[test]
@@ -11,9 +12,7 @@ fn success_footnotes_emit_timing_before_done_and_done_is_last() {
 }
 
 fn stdout_log_test_lock() -> std::sync::MutexGuard<'static, ()> {
-    crate::output::STDOUT_LOG_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+    crate::output::STDOUT_LOG_TEST_LOCK.lock_recover()
 }
 
 pub(crate) fn seed_run_timing_json(run_dir: &std::path::Path) {
@@ -22,7 +21,7 @@ pub(crate) fn seed_run_timing_json(run_dir: &std::path::Path) {
         let mut g = timing.lock().unwrap();
         g.mark_wall_start(Instant::now());
         g.mark_wall_end(Instant::now());
-        g.record_acp_usage_if_present(&serde_json::json!({"costUsd": {"total": 0.0842}}));
+        g.record_agent_usage_if_present(&serde_json::json!({"costUsd": {"total": 0.0842}}));
     }
     finalize_and_emit_run_timing(run_dir, &timing).expect("emit");
 }

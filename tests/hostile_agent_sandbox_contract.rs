@@ -13,7 +13,7 @@ use malvin::agent_process::hostile_orphan_test_util::{
 };
 #[cfg(target_os = "linux")]
 use malvin::agent_process::hostile_orphan_test_util::{
-    spawn_hostile_agent_acp_orphan, wait_for_init_reparent,
+    spawn_hostile_agent_orphan, wait_for_init_reparent,
 };
 
 #[cfg(unix)]
@@ -60,12 +60,12 @@ async fn hostile_agent_double_fork_daemon_dies_on_process_group_teardown() {
 
 #[cfg(target_os = "linux")]
 #[tokio::test]
-async fn baseline_amnestied_agent_acp_orphan_dies_on_process_group_teardown() {
+async fn baseline_amnestied_agent_orphan_dies_on_process_group_teardown() {
     enable_test_fast_teardown();
     let tmp = tempfile::tempdir().expect("tempdir");
     let orphan_pid_file = tmp.path().join("orphan.pid");
     let spawn_baseline = snapshot_pids();
-    let (mut agent, pgid) = spawn_hostile_agent_acp_orphan(tmp.path(), &orphan_pid_file);
+    let (mut agent, pgid) = spawn_hostile_agent_orphan(tmp.path(), &orphan_pid_file);
     let orphan_pid = read_orphan_pid(&orphan_pid_file, Some(pgid)).await;
     wait_for_init_reparent(orphan_pid).await;
     let mut baseline = spawn_baseline;
@@ -98,7 +98,7 @@ fn kiss_cov_hostile_agent_sandbox_contract_symbols() {
     }
     #[cfg(target_os = "linux")]
     {
-        let _ = baseline_amnestied_agent_acp_orphan_dies_on_process_group_teardown;
-        let _ = spawn_hostile_agent_acp_orphan;
+        let _ = baseline_amnestied_agent_orphan_dies_on_process_group_teardown;
+        let _ = spawn_hostile_agent_orphan;
     }
 }

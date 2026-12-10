@@ -93,17 +93,8 @@ pub fn command_line() -> Option<&'static str> {
 
 pub const DEFAULT_CLI_MODEL: &str = "cursor:auto";
 
-pub const DEFAULT_MAX_ACP_RETRIES: u32 = 3;
-
-pub const DEFAULT_ACP_RPC_TIMEOUT_SECS: u64 = 600;
-
-#[must_use]
-pub fn acp_rpc_timeout_secs_from_env() -> u64 {
-    crate::command_output_timeout::positive_u64_from_env(
-        "MALVIN_ACP_RPC_TIMEOUT_SECS",
-        DEFAULT_ACP_RPC_TIMEOUT_SECS,
-    )
-}
+pub const DEFAULT_MAX_BACKEND_RETRIES: std::num::NonZeroU32 =
+    std::num::NonZeroU32::new(3).expect("3 is not zero");
 
 #[allow(clippy::missing_errors_doc)]
 pub fn format_logs_dir(run_dir: &Path) -> Result<String, String> {
@@ -170,7 +161,7 @@ mod env_path_tests {
 mod invocation_tests {
     use super::*;
     #[test]
-    fn init_records_argv_and_agent_bin_and_rpc_timeout_from_env() {
+    fn init_records_argv_and_agent_bin() {
         {
             crate::tracing_init::init_from_env();
             let line = command_line().expect("command line after init");
@@ -178,41 +169,7 @@ mod invocation_tests {
         }
         {
             let _ = agent_or_cursor_agent_bin();
-            assert!(acp_rpc_timeout_secs_from_env() >= 1);
         }
-    }
-
-    #[test]
-    fn acp_rpc_timeout_secs_from_env_rejects_zero_and_garbage() {
-        use crate::test_support::test_utils::test_env_lock;
-
-        let _lock = test_env_lock();
-        let _saved_prior = crate::test_support::test_utils::SavedEnvVars::capture(&[
-            "MALVIN_ACP_RPC_TIMEOUT_SECS",
-        ]);
-        #[allow(unsafe_code)]
-        unsafe {
-            std::env::set_var("MALVIN_ACP_RPC_TIMEOUT_SECS", "0");
-        }
-        assert_eq!(
-            acp_rpc_timeout_secs_from_env(),
-            1,
-            "zero must clamp to at least 1"
-        );
-        #[allow(unsafe_code)]
-        unsafe {
-            std::env::set_var("MALVIN_ACP_RPC_TIMEOUT_SECS", "not-a-number");
-        }
-        assert_eq!(
-            acp_rpc_timeout_secs_from_env(),
-            DEFAULT_ACP_RPC_TIMEOUT_SECS,
-            "garbage must fall back to default"
-        );
-        #[allow(unsafe_code)]
-        unsafe {
-            std::env::set_var("MALVIN_ACP_RPC_TIMEOUT_SECS", "42");
-        }
-        assert_eq!(acp_rpc_timeout_secs_from_env(), 42);
     }
 }
 

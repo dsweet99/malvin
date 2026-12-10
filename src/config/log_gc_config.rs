@@ -26,8 +26,10 @@ impl Default for LogsGcConfig {
     }
 }
 
-pub(crate) fn parse_logs_gc_config(text: &str) -> Result<LogsGcConfig, String> {
-    let value: toml::Value = text.parse().map_err(|e| format!("invalid TOML: {e}"))?;
+pub(crate) fn parse_logs_gc_config(
+    text: impl crate::config::config_toml::ConfigToml,
+) -> Result<LogsGcConfig, String> {
+    let value = text.toml()?;
     let logs = value
         .get("logs")
         .ok_or_else(|| "missing [logs] section".to_string())?;

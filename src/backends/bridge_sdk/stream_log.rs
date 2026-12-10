@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -55,9 +56,6 @@ impl StreamLog {
 
     #[must_use]
     pub fn last_text(&self) -> String {
-        self.last_response
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone()
+        self.last_response.lock_recover().clone()
     }
 }

@@ -15,7 +15,6 @@ fn seed_timing(timing: &Arc<Mutex<RunTiming>>, closed: bool) -> Instant {
     for kind in crate::run_timing::ToolKind::ALL {
         g.add_tool_call_wall(kind, Duration::from_millis(5));
     }
-    g.note_acp_tool_call_start();
     start
 }
 
@@ -30,7 +29,6 @@ fn check_carried_timing(timing: &RunTiming, start: Instant) {
     for kind in ["read", "search", "edit", "execute", "other"] {
         assert_eq!(json["tool_calls_by_type_ms"][kind], 5);
     }
-    assert_eq!(json["tokens"]["tool_call_starts"], 1);
 }
 
 fn replacement_preserves_timing(closed: bool) {
@@ -44,11 +42,6 @@ fn replacement_preserves_timing(closed: bool) {
         let next = attach_new_run_timing(&mut slot, model);
         let mut g = next.lock().unwrap();
         check_carried_timing(&g, start);
-        g.note_acp_tool_call_completion();
-        assert_eq!(
-            g.counters.steps, 0,
-            "a new session cannot complete a prior tool batch"
-        );
         absorb(&mut g, &mut totals);
     }
     let last = slot.unwrap();

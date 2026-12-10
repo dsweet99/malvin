@@ -61,37 +61,3 @@ pub fn reap_baseline_amnestied_agent_orphans_blocking() {
     let targets = baseline_amnestied_agent_orphans(&baseline, &rows);
     super::unix_process_group_teardown_poll::reap_fixed_pid_targets_blocking(&targets);
 }
-
-#[cfg(test)]
-#[allow(unused_imports)]
-mod kiss_cov_gate_refs {
-    use super::*;
-    #[test]
-    fn kiss_cov_unit_names() {
-        let _ = reap_baseline_amnestied_agent_orphans_blocking;
-        let _ = baseline_amnestied_agent_orphans;
-        #[cfg(unix)]
-        #[cfg(unix)]
-        #[cfg(unix)]
-        let _ =
-            crate::agent_process::unix_process_group_teardown_poll::reap_fixed_pid_targets_blocking;
-    }
-}
-
-#[cfg(test)]
-mod kiss_cov_auto {
-    use super::*;
-
-    #[test]
-    fn kiss_cov_signal_targets() {
-        let _ = signal_targets;
-    }
-    #[cfg(unix)]
-    #[test]
-    fn kiss_cov_teardown_poll_module() {
-        let _ = teardown_agent_sandbox_blocking;
-        let _ = teardown_agent_sandbox_for_interrupt;
-        let _ =
-            crate::agent_process::unix_process_group_teardown_poll::teardown_agent_sandbox_async;
-    }
-}

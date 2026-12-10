@@ -36,7 +36,7 @@ pub fn format_who_tag_prefix(label: &str) -> String {
 }
 
 #[must_use]
-pub fn format_acp_directional_tag_prefix(direction: char, _stem: &str) -> String {
+pub fn format_agent_directional_tag_prefix(direction: char, _stem: &str) -> String {
     match direction {
         '>' => WHO_U.to_string(),
         '<' => WHO_M.to_string(),
@@ -87,7 +87,7 @@ pub fn is_command_prelude_line(line: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{
-        WHO_M, WHO_U, format_acp_directional_tag_prefix, format_who_tag_prefix,
+        WHO_M, WHO_U, format_agent_directional_tag_prefix, format_who_tag_prefix,
         payload_after_fixed_width_bracket_tag,
     };
 
@@ -128,8 +128,8 @@ mod tests {
             );
         }
         {
-            assert_eq!(format_acp_directional_tag_prefix('>', "router"), WHO_U);
-            assert_eq!(format_acp_directional_tag_prefix('<', "router"), WHO_M);
+            assert_eq!(format_agent_directional_tag_prefix('>', "router"), WHO_U);
+            assert_eq!(format_agent_directional_tag_prefix('<', "router"), WHO_M);
         }
     }
 }

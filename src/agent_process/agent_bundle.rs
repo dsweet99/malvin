@@ -1,4 +1,3 @@
-
 pub(crate) async fn agent_backoff_sleep(d: std::time::Duration) {
     if cfg!(test) || crate::agent_process::test_no_real_agent_enabled() {
         return;
@@ -52,10 +51,12 @@ impl AgentError {
     }
 
     #[must_use]
-    pub fn requires_coder_session_teardown(&self) -> bool {
+    pub const fn requires_coder_session_teardown(&self) -> bool {
         match self.fault {
-            AgentFault::SessionDead | AgentFault::CursorBusy | AgentFault::StaleAuth => true,
-            AgentFault::Http2Transport => !crate::agent_process::test_no_real_agent_enabled(),
+            AgentFault::SessionDead
+            | AgentFault::CursorBusy
+            | AgentFault::StaleAuth
+            | AgentFault::Http2Transport => true,
             AgentFault::Ordinary
             | AgentFault::BackendRetryLimit
             | AgentFault::OutputCap
@@ -64,7 +65,6 @@ impl AgentError {
         }
     }
 }
-
 
 #[derive(Debug, Clone, thiserror::Error)]
 #[error("{0}")]
@@ -109,7 +109,6 @@ fn agent_error_display_roundtrip() {
 #[cfg(test)]
 #[test]
 fn auth_error_display_roundtrip() {
-    let _ = AuthError;
     let err = AuthError("a".into());
     assert_eq!(err.to_string(), "a");
     assert_eq!(format!("{err}"), "a");

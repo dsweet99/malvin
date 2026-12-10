@@ -1,4 +1,5 @@
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use crate::sync_recover::MutexExt;
+use std::sync::{Mutex, MutexGuard};
 
 use super::stream::{MdPiece, MdTableStream};
 
@@ -11,7 +12,7 @@ struct Pending {
 static PENDING: Mutex<Option<Pending>> = Mutex::new(None);
 
 fn pending_slot() -> MutexGuard<'static, Option<Pending>> {
-    PENDING.lock().unwrap_or_else(PoisonError::into_inner)
+    PENDING.lock_recover()
 }
 
 pub(crate) struct ReadyLine {

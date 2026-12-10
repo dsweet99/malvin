@@ -3,6 +3,7 @@ use super::agy_cli::session::AgySession;
 use crate::agent_process::AgentError;
 use crate::backends::bridge_sdk::{JsonLineSession, TurnProtocol};
 use crate::backends::cursor_sdk::protocol::{BridgeEvent, RunDoneStatus};
+use crate::sync_recover::MutexExt;
 
 impl TurnProtocol for AgySession {
     type State = TurnState;
@@ -55,10 +56,7 @@ fn handle_line(
 
 pub(crate) fn finish_turn(session: &AgySession, state: &mut TurnState) -> Result<(), AgentError> {
     if let Some(usage) = state.usage.take() {
-        let mut total = session
-            .usage_total
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut total = session.usage_total.lock_recover();
         state.usage = Some(super::agy_cli_map_event_usage::per_turn_usage(
             &mut total,
             &usage,
@@ -67,11 +65,7 @@ pub(crate) fn finish_turn(session: &AgySession, state: &mut TurnState) -> Result
     }
     let ev = run_done_event(state);
     if let BridgeEvent::RunDone { result, usage, .. } = &ev {
-        *session
-            .last_response
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) =
-            result.clone().unwrap_or_default();
+        *session.last_response.lock_recover() = result.clone().unwrap_or_default();
         if let Some(text) = result {
             crate::backends::bridge_sdk::feed_do_dm_run_result(text);
         }

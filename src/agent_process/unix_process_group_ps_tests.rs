@@ -93,17 +93,17 @@ fn list_pids_from_ps_returns_current_process() {
     assert!(pids.contains(&std::process::id()));
 }
 
-fn looks_like_agent_acp_cmdline_matches_malvin_argv() {
-    assert!(super::unix_process_group_ps::looks_like_agent_acp_cmdline(
+fn looks_like_agent_cmdline_matches_malvin_argv() {
+    assert!(super::unix_process_group_ps::looks_like_agent_cmdline(
         b"agent\0--force\0--model\0auto\0acp\0"
     ));
-    assert!(super::unix_process_group_ps::looks_like_agent_acp_cmdline(
+    assert!(super::unix_process_group_ps::looks_like_agent_cmdline(
         b"/home/user/.local/bin/agent\0acp\0"
     ));
-    assert!(!super::unix_process_group_ps::looks_like_agent_acp_cmdline(
+    assert!(!super::unix_process_group_ps::looks_like_agent_cmdline(
         b"sleep\x00120\0"
     ));
-    assert!(!super::unix_process_group_ps::looks_like_agent_acp_cmdline(
+    assert!(!super::unix_process_group_ps::looks_like_agent_cmdline(
         b"agent\0serve\0"
     ));
 }
@@ -154,7 +154,7 @@ fn read_proc_cmdline_and_environ_reads_current_process() {
 }
 
 #[cfg(target_os = "linux")]
-fn looks_like_malvin_agent_acp_ignores_inherited_malvin_workspace_on_sleep() {
+fn looks_like_malvin_agent_ignores_inherited_malvin_workspace_on_sleep() {
     let mut child = std::process::Command::new("sh");
     child
         .arg("-c")
@@ -163,7 +163,7 @@ fn looks_like_malvin_agent_acp_ignores_inherited_malvin_workspace_on_sleep() {
     let pid = child.id();
     std::thread::sleep(std::time::Duration::from_millis(100));
     assert!(
-        !super::unix_process_group_ps::looks_like_malvin_agent_acp(pid),
+        !super::unix_process_group_ps::looks_like_malvin_agent(pid),
         "inherited MALVIN_WORKSPACE on sleep must not identify agent acp"
     );
     let _ = child.kill();
@@ -238,7 +238,7 @@ fn signal_pid_kill_round_trip_without_kill_binary() {
 }
 
 #[test]
-fn kiss_bundled_acp_unix_process_group_ps_tests() {
+fn kiss_bundled_agent_unix_process_group_ps_tests() {
     parse_u32_field_parses_integers();
     list_proc_rows_includes_current_process();
     proc_snapshots_without_self_are_rejected();
@@ -248,14 +248,14 @@ fn kiss_bundled_acp_unix_process_group_ps_tests() {
     parse_pid_list_reads_ps_output();
     parse_proc_rows_reads_ps_output();
     list_pids_from_ps_returns_current_process();
-    looks_like_agent_acp_cmdline_matches_malvin_argv();
+    looks_like_agent_cmdline_matches_malvin_argv();
     is_safe_kill_target_rejects_init_and_self();
     process_group_member_pids_includes_self();
     spawned_pids_since_baseline_excludes_baseline_members();
     #[cfg(target_os = "linux")]
     read_proc_cmdline_and_environ_reads_current_process();
     #[cfg(target_os = "linux")]
-    looks_like_malvin_agent_acp_ignores_inherited_malvin_workspace_on_sleep();
+    looks_like_malvin_agent_ignores_inherited_malvin_workspace_on_sleep();
     signal_pid_is_noop_for_invalid_pid();
     pid_alive_reports_self_alive_and_reaped_child_dead();
     signal_pid_kill_round_trip_without_kill_binary();

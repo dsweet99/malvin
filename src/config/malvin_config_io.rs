@@ -25,6 +25,16 @@ pub(crate) fn read_on_disk_config_value(path: &Path) -> Result<toml::Value, Stri
         .map_err(|e| format!("invalid TOML in {}: {e}", path.display()))
 }
 
+pub(crate) fn template_value_or_empty() -> toml::Value {
+    parse_template_value().unwrap_or_else(|_| toml::Value::Table(toml::map::Map::new()))
+}
+
+pub(crate) fn merged_config_value_on_disk(path: &Path) -> Result<toml::Value, String> {
+    let mut on_disk = read_on_disk_config_value(path)?;
+    let _ = merge_missing_keys(&mut on_disk, &template_value_or_empty());
+    Ok(on_disk)
+}
+
 pub(crate) fn write_config_value(path: &Path, value: &toml::Value) -> Result<(), String> {
     if path == crate::workspace::workspace_paths::malvin_home_config_path() {
         crate::workspace::workspace_paths::assert_home_malvin_config_disk_io_allowed("write")?;
@@ -35,7 +45,7 @@ pub(crate) fn write_config_value(path: &Path, value: &toml::Value) -> Result<(),
     if !content.ends_with('\n') {
         content.push('\n');
     }
-    std::fs::write(path, &content).map_err(|e| format!("write {}: {e}", path.display()))
+    crate::atomic_file::replace_atomically(path, &content)
 }
 
 pub(crate) fn parse_template_value() -> Result<toml::Value, String> {

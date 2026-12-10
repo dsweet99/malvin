@@ -1,4 +1,6 @@
 #![allow(clippy::missing_const_for_fn)]
+#[cfg(test)]
+use crate::sync_recover::MutexExt;
 
 #[cfg(test)]
 use std::path::PathBuf;
@@ -98,11 +100,7 @@ impl Drop for FakeCommandDirGuard {
 pub fn set_fake_command_dir(path: &std::path::Path) -> FakeCommandDirGuard {
     let is_outermost = TEST_FAKE_COMMAND_DIR.with(|dir| dir.borrow().is_none());
     let process_lock = if is_outermost {
-        Some(
-            FAKE_COMMAND_DIR_MUTEX
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner),
-        )
+        Some(FAKE_COMMAND_DIR_MUTEX.lock_recover())
     } else {
         None
     };

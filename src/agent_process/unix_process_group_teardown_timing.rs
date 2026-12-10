@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::time::Duration;
 
 #[must_use]
-pub(crate) fn test_fast_acp_teardown_enabled() -> bool {
+pub(crate) fn test_fast_agent_teardown_enabled() -> bool {
     crate::agent_process::test_no_real_agent_enabled()
 }
 
@@ -16,7 +16,7 @@ pub(crate) struct TeardownTiming {
 impl TeardownTiming {
     #[must_use]
     pub(crate) fn current() -> Self {
-        if test_fast_acp_teardown_enabled() {
+        if test_fast_agent_teardown_enabled() {
             return Self {
                 poll_interval: Duration::from_millis(1),
                 kill_after_polls: 0,
@@ -76,7 +76,7 @@ mod kiss_cov_auto {
     fn kiss_cov_teardown_timing_fns() {
         let timing = TeardownTiming::current();
         assert!(timing.total_cap >= timing.poll_interval);
-        let _ = test_fast_acp_teardown_enabled();
+        let _ = test_fast_agent_teardown_enabled();
         let state = TeardownPollState::new(timing);
         assert!(state.kill_due(true));
     }

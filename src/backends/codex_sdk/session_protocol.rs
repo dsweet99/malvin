@@ -1,6 +1,7 @@
 use super::codex_sdk::session::CodexSession;
 use crate::agent_process::AgentError;
 use crate::backends::bridge_sdk::JsonLineSession;
+use crate::sync_recover::MutexExt;
 
 pub(crate) async fn codex_initialize(session: &CodexSession) -> Result<(), AgentError> {
     let response = request(
@@ -46,10 +47,7 @@ pub(crate) async fn codex_start_thread(
         .pointer("/result/thread/id")
         .and_then(|v| v.as_str())
         .ok_or_else(|| AgentError::ordinary("codex thread/start response missing thread id"))?;
-    *session
-        .thread_id
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(id.to_owned());
+    *session.thread_id.lock_recover() = Some(id.to_owned());
     Ok(())
 }
 

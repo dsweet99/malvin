@@ -1,6 +1,5 @@
 use std::process::{Child, Command, Stdio};
-use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use serde::Deserialize;
 
@@ -51,19 +50,20 @@ fn serve_spawn_error(error: &std::io::Error) -> String {
 }
 
 fn wait_until_listening(provider: &str, child: &mut Child) -> Result<(), String> {
-    let deadline = Instant::now() + SERVE_WAIT;
-    while Instant::now() < deadline {
+    let ready = crate::poll_until::poll_until(SERVE_WAIT, SERVE_POLL, || {
         if keyless_local_provider_is_listening(provider) {
-            return Ok(());
+            return Some(Ok(()));
         }
-        if let Ok(Some(status)) = child.try_wait() {
-            return Err(format!("`ollama serve` exited early ({status})"));
+        match child.try_wait() {
+            Ok(Some(status)) => Some(Err(format!("`ollama serve` exited early ({status})"))),
+            _ => None,
         }
-        thread::sleep(SERVE_POLL);
-    }
-    let _ = child.kill();
-    let _ = child.wait();
-    Err("`ollama serve` did not become reachable in time".into())
+    });
+    ready.unwrap_or_else(|crate::poll_until::TimedOut| {
+        let _ = child.kill();
+        let _ = child.wait();
+        Err("`ollama serve` did not become reachable in time".into())
+    })
 }
 
 pub(crate) fn ensure_provider_running(provider: &str) -> Result<Option<u32>, String> {

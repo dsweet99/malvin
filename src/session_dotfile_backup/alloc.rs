@@ -153,12 +153,10 @@ mod prune_tests {
 #[cfg(test)]
 mod kiss_cov_auto {
     use super::*;
-    use crate::user_home_dir;
+
     #[test]
     fn kiss_cov_malvin_home_dir_and_kiss_cov_dotfile_backup_labels() {
-        {
-            let _ = user_home_dir;
-        }
+        {}
         {
             let _: Option<DotfileBackupLabels> = None;
         }
@@ -175,14 +173,7 @@ mod kiss_cov_auto {
             let mut id = random_backup_id;
             let _ = allocate_backup_dir(tmp.path(), &mut id, &labels).expect("alloc");
         }
-        {
-            let _ = remove_if_exists;
-        }
-    }
-
-    #[test]
-    fn kiss_cov_random_backup_id() {
-        let _ = random_backup_id;
+        {}
     }
 }
 
@@ -199,9 +190,5 @@ mod kiss_cov_gate_refs {
             restore: "restore",
         };
         let _tmp = tempfile::tempdir().expect("tempdir");
-        let _ = user_home_dir;
-        let _ = stringify!(allocate_backup_dir);
-        let _ = random_backup_id;
-        let _ = remove_if_exists;
     }
 }

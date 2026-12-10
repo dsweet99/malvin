@@ -159,12 +159,3 @@ async fn run_progress_prompt(
         .await
         .expect("progress pulses must keep drain alive");
 }
-
-#[test]
-fn kiss_cov_sdk_drain_progress_cases() {
-    let _ = stringify!(progress_events_keep_drain_alive_past_idle_budget);
-    let _ = stringify!(heartbeat_only_turn_runs_past_two_idle_windows);
-    let _ = stringify!(continuous_events_have_no_cumulative_turn_deadline);
-    let _ = stringify!(long_tool_turn_runs_past_two_idle_windows);
-    let _ = stringify!(bug_set_tool_turn_env);
-}

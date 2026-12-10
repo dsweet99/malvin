@@ -13,7 +13,9 @@ pub fn timestamp_now_string() -> String {
 
 #[must_use]
 pub(crate) fn heartbeat_timestamp() -> String {
-    chrono::Local::now().format(LOG_TIMESTAMP_FORMAT).to_string()
+    chrono::Local::now()
+        .format(LOG_TIMESTAMP_FORMAT)
+        .to_string()
 }
 
 #[must_use]
@@ -30,12 +32,10 @@ pub(crate) fn heartbeat_payload_has_wall_clock_prefix(payload: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use crate::sync_recover::MutexExt;
     #[test]
     fn kiss_cov_timestamp_now_string_and_heartbeat_payload_now_starts_with_wall_clock_timestamp() {
-        {
-            let _ = super::timestamp_now_string;
-            let _ = crate::heartbeat::heartbeat_payload_now;
-        }
+        {}
         {
             let payload = crate::heartbeat::heartbeat_payload_now();
             assert!(super::heartbeat_payload_has_wall_clock_prefix(&payload));
@@ -110,9 +110,7 @@ mod tests {
 
     #[test]
     fn heartbeat_payload_now_appends_short_malvin_log_id() {
-        let _guard = crate::workspace::run_id::ACTIVE_RUN_DIR_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _guard = crate::workspace::run_id::ACTIVE_RUN_DIR_TEST_LOCK.lock_recover();
         crate::workspace::run_id::set_active_run_dir(None);
         let bare = crate::heartbeat::heartbeat_payload_now();
         assert!(

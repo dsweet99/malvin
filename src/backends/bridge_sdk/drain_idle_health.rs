@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::time::Duration;
 
 use crate::agent_process::child_health::{
-    SilenceHealthOutcome, evaluate_after_acp_silence, silence_grace_for_rpc_timeout,
+    SilenceHealthOutcome, evaluate_after_agent_silence, silence_grace_for_rpc_timeout,
 };
 
 use super::bridge_sdk_drain_idle_types::{DrainHealthVerdict, DrainIdleHealthCtx};
@@ -50,7 +50,7 @@ fn drain_sample_pids_blocking(pgid: Option<u32>, spawn_pid_baseline: &HashSet<u3
 pub(crate) async fn aggregate_pid_health(pids: &[u32], grace: Duration) -> DrainHealthVerdict {
     let mut outcomes = Vec::with_capacity(pids.len());
     for &pid in pids {
-        outcomes.push(evaluate_after_acp_silence(pid, grace).await);
+        outcomes.push(evaluate_after_agent_silence(pid, grace).await);
     }
     aggregate_health_outcomes(&outcomes)
 }

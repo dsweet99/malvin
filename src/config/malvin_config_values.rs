@@ -1,13 +1,11 @@
+use crate::sync_recover::MutexExt;
 use std::collections::BTreeSet;
 
 use crate::output::print_log_warning;
 
 pub(crate) fn warn_config_once(line: &str) {
     static SHOWN: std::sync::Mutex<BTreeSet<String>> = std::sync::Mutex::new(BTreeSet::new());
-    let first = SHOWN
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .insert(line.to_string());
+    let first = SHOWN.lock_recover().insert(line.to_string());
     if first {
         print_log_warning(line);
     }

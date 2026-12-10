@@ -1,13 +1,13 @@
 use crate::agent_process::{
-    AgentFault, AgentRetryOutcome, agent_string_is_cannot_use_model,
-    agent_string_is_invalid_model, agent_string_is_model_does_not_support_tools,
-    agent_string_is_openrouter_billing_failure, agent_string_is_upgrade_plan,
-    agent_string_is_usage_limit, plan_text_retry, retries_noun, upgrade_plan_stream_from_buffer,
+    AgentFault, AgentRetryOutcome, agent_string_is_cannot_use_model, agent_string_is_invalid_model,
+    agent_string_is_model_does_not_support_tools, agent_string_is_openrouter_billing_failure,
+    agent_string_is_upgrade_plan, agent_string_is_usage_limit, plan_text_retry, retries_noun,
+    upgrade_plan_stream_from_buffer,
 };
-use crate::workspace::support_paths::DEFAULT_MAX_ACP_RETRIES;
+use crate::workspace::support_paths::DEFAULT_MAX_BACKEND_RETRIES;
 use std::time::Duration;
 
-const TEST_MAX_ATTEMPTS: u32 = DEFAULT_MAX_ACP_RETRIES;
+const TEST_MAX_ATTEMPTS: u32 = DEFAULT_MAX_BACKEND_RETRIES.get();
 
 fn openrouter_billing_failure_substring_is_detected_case_insensitively() {
     assert!(agent_string_is_openrouter_billing_failure(
@@ -220,7 +220,7 @@ fn retries_noun_singular_and_plural() {
 }
 
 #[test]
-fn kiss_bundled_acp_reader_tests_retry_policy() {
+fn kiss_bundled_agent_reader_tests_retry_policy() {
     openrouter_billing_failure_substring_is_detected_case_insensitively();
     openrouter_billing_errors_do_not_retry_even_with_high_max();
     insufficient_credits_provider_phrasing_fails_fast();

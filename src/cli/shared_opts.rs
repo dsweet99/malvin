@@ -3,7 +3,7 @@ use clap::{ArgAction, Args};
 pub(crate) use super::verbosity::Verbosity;
 use malvin::config::malvin_config_file::{DEFAULT_MAX_LOOPS, parse_model_list_cli_arg};
 use malvin::config::model_list::ModelList;
-pub use malvin::config::{DEFAULT_CLI_MODEL, DEFAULT_MAX_ACP_RETRIES};
+pub use malvin::config::{DEFAULT_CLI_MODEL, DEFAULT_MAX_BACKEND_RETRIES};
 
 const QUIET_HELPTEXT: &str = "Only print DMs and the final timing/cost summary";
 
@@ -80,19 +80,37 @@ pub struct SharedOpts {
     #[arg(long, default_value_t = false)]
     pub no_emit: bool,
     /// Stop after N consecutive identical backend errors, each within 60 s of the previous one
-    #[arg(long = "max-acp-retries", default_value_t = DEFAULT_MAX_ACP_RETRIES)]
-    pub max_acp_retries: u32,
+    #[arg(
+        long = "max-backend-retries",
+        alias = "max-acp-retries",
+        value_name = "N",
+        default_value_t = DEFAULT_MAX_BACKEND_RETRIES
+    )]
+    pub max_backend_retries: std::num::NonZeroU32,
     /// Print built-in documentation and exit
     #[arg(long, global = true, default_value_t = false)]
     pub doc: bool,
     /// Print full advice for TAG, or list tags if TAG is omitted (no run logs)
-    #[arg(long, value_name = "TAG", num_args = 0..=1, default_missing_value = "")]
+    #[arg(
+        long,
+        value_name = "TAG",
+        num_args = 0..=1,
+        default_missing_value = "",
+        conflicts_with_all = ["doc", "facts", "credits"]
+    )]
     pub advice: Option<String>,
     /// Print the fact with id TAG from ~/.malvinconf/facts.jsonl, or list facts if TAG is omitted (no run logs)
-    #[arg(long, value_name = "TAG", num_args = 0..=1, default_missing_value = "", hide = true)]
+    #[arg(
+        long,
+        value_name = "TAG",
+        num_args = 0..=1,
+        default_missing_value = "",
+        hide = true,
+        conflicts_with_all = ["doc", "credits"]
+    )]
     pub facts: Option<String>,
     /// Print credits for ideas malvin builds on and exit (no run logs)
-    #[arg(long, default_value_t = false)]
+    #[arg(long, default_value_t = false, conflicts_with = "doc")]
     pub credits: bool,
     /// Run every REQUEST this many times (as if re-invoking the same command line)
     #[arg(
@@ -138,7 +156,7 @@ pub struct RouterOpts {
 
 impl SharedOpts {
     #[must_use]
-    pub(crate) const fn acp_stdout_markdown_enabled(&self) -> bool {
+    pub(crate) const fn agent_stdout_markdown_enabled(&self) -> bool {
         true
     }
 }
@@ -170,7 +188,7 @@ impl SharedOpts {
                 .into(),
             no_auto_costs: false,
             no_emit: false,
-            max_acp_retries: malvin::config::DEFAULT_MAX_ACP_RETRIES,
+            max_backend_retries: malvin::config::DEFAULT_MAX_BACKEND_RETRIES,
             doc: false,
             advice: None,
             facts: None,

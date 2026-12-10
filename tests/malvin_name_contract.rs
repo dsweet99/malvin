@@ -1,11 +1,12 @@
+use malvin::sync_recover::MutexExt;
 mod common;
 
 #[cfg(unix)]
 use common::{fresh_workdir, sleep_child};
 #[cfg(unix)]
 use malvin::{
-    acquire_acp_spawn_lock_for_slot, acquire_name, assert_no_peer_name_lock, name_path,
-    names_registry_root, release_acp_spawn_lock,
+    acquire_agent_spawn_lock_for_slot, acquire_name, assert_no_peer_name_lock, name_path,
+    names_registry_root, release_agent_spawn_lock,
 };
 #[cfg(unix)]
 use std::process::Command;
@@ -19,9 +20,7 @@ where
     let home = root.path().join("home");
     std::fs::create_dir_all(&home).expect("mkdir home");
     static HOME_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    let _lock = HOME_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _lock = HOME_LOCK.lock_recover();
     let _env = common::saved_env_vars::SavedEnvVars::capture(&["HOME"]);
     #[allow(unsafe_code)]
     unsafe {
@@ -111,12 +110,12 @@ fn different_names_same_workspace_both_register() {
 
 #[cfg(unix)]
 #[test]
-fn different_acp_lock_slots_same_workspace_both_acquire() {
+fn different_agent_lock_slots_same_workspace_both_acquire() {
     malvin::agent_process::malvin_sandbox::clear_active_sandbox_session();
     let work = fresh_workdir("malvin_different_acp_slots");
     std::fs::create_dir_all(work.join(".malvin/acp_spawn")).expect("mkdir .malvin");
-    acquire_acp_spawn_lock_for_slot(&work, "alpha").expect("alpha");
-    acquire_acp_spawn_lock_for_slot(&work, "beta").expect("beta");
+    acquire_agent_spawn_lock_for_slot(&work, "alpha").expect("alpha");
+    acquire_agent_spawn_lock_for_slot(&work, "beta").expect("beta");
     assert!(
         work.join(".malvin/acp_spawn/alpha.lock").is_file(),
         "alpha lock must exist"
@@ -125,8 +124,8 @@ fn different_acp_lock_slots_same_workspace_both_acquire() {
         work.join(".malvin/acp_spawn/beta.lock").is_file(),
         "beta lock must exist"
     );
-    release_acp_spawn_lock(&work, "alpha");
-    release_acp_spawn_lock(&work, "beta");
+    release_agent_spawn_lock(&work, "alpha");
+    release_agent_spawn_lock(&work, "beta");
     malvin::agent_process::malvin_sandbox::clear_active_sandbox_session();
 }
 
@@ -157,7 +156,7 @@ fn kiss_cov_malvin_name_contract_symbols() {
     let _ = stringify!(dead_holder_name_can_be_reused);
     let _ = stringify!(abandoned_name_file_reclaimed_without_manual_cleanup);
     let _ = stringify!(different_names_same_workspace_both_register);
-    let _ = stringify!(different_acp_lock_slots_same_workspace_both_acquire);
+    let _ = stringify!(different_agent_lock_slots_same_workspace_both_acquire);
     let _ = stringify!(entrypoint_duplicate_name_via_binary);
     #[cfg(unix)]
     {}

@@ -78,3 +78,20 @@ fn parse_mem_limit_gb_reports_every_value_that_is_not_a_positive_whole_number() 
     }
     assert_eq!(parse_mem_limit_gb("mem_limit_gb = \"2\"\n"), Ok(2));
 }
+
+#[test]
+fn memory_limit_is_fixed_for_the_process_after_first_read() {
+    crate::test_support::test_utils::with_isolated_home(|_| {
+        let path = malvin_home_config_path();
+        std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+        std::fs::write(&path, "mem_limit_gb = 2\n").expect("write");
+        assert_eq!(load_mem_limit_gb(), 2);
+        std::fs::write(&path, "mem_limit_gb = 7\n").expect("agent edits config mid-run");
+        assert_eq!(
+            load_mem_limit_gb(),
+            2,
+            "an edit during the run must not raise the limit"
+        );
+        assert_eq!(load_mem_limit_bytes(), 2 * GIB);
+    });
+}

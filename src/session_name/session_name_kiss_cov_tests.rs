@@ -8,9 +8,6 @@ fn kiss_witness_session_name_types_and_fns() {
     })
     .expect("acquire");
     let _auto = super::generate_auto_name_with(|i| format!("auto{i}"));
-    let _ = super::generate_auto_name;
-    let _ = super::release_name;
-    let _ = super::assert_no_peer_name_lock;
     let _auto = super::acquire_session_name(None).ok();
     let _ = std::mem::size_of::<SessionNameGuard>();
 }

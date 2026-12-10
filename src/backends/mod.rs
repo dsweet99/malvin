@@ -7,8 +7,8 @@ pub mod cursor_sdk;
 pub mod model_list_timeout;
 pub mod pi_backend;
 
-#[path = "agent_backend/acp_attempt_loop.rs"]
-pub(super) mod agent_backend_acp_attempt_loop;
+#[path = "agent_backend/agent_attempt_loop.rs"]
+pub(super) mod agent_backend_agent_attempt_loop;
 #[path = "agent_backend/backend_error_stop.rs"]
 pub(super) mod agent_backend_backend_error_stop;
 #[path = "agent_backend/backend_error_tracker.rs"]

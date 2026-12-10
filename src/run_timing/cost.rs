@@ -106,7 +106,7 @@ mod tests {
     #[test]
     fn a_reported_total_reaches_cost_tot_and_counts_one_transaction() {
         let mut r = RunTiming::default();
-        r.record_acp_usage_if_present(&serde_json::json!({"costUsd": {"total": 0.01}}));
+        r.record_agent_usage_if_present(&serde_json::json!({"costUsd": {"total": 0.01}}));
         let stats = cost_stats(&r).expect("stats");
         assert_eq!(stats["tx_count"], 1);
         assert_eq!(stats["source"], "reported");
@@ -182,7 +182,7 @@ mod tests {
         first
             .lock()
             .unwrap()
-            .record_acp_usage_if_present(&serde_json::json!({
+            .record_agent_usage_if_present(&serde_json::json!({
                 "inputTokens": 100,
                 "outputTokens": 10,
                 "cacheReadTokens": 40,
@@ -201,7 +201,7 @@ mod tests {
         second
             .lock()
             .unwrap()
-            .record_acp_usage_if_present(&serde_json::json!({
+            .record_agent_usage_if_present(&serde_json::json!({
                 "inputTokens": 50,
                 "outputTokens": 5,
                 "cacheReadTokens": 10,

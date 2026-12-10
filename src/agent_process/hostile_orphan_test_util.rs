@@ -156,7 +156,7 @@ pub async fn wait_for_init_reparent(pid: u32) {
     panic!("orphan never reparented to init (pid={pid})");
 }
 
-pub fn spawn_hostile_agent_acp_orphan(
+pub fn spawn_hostile_agent_orphan(
     cwd: &Path,
     orphan_pid_file: &Path,
 ) -> (std::process::Child, u32) {
@@ -233,14 +233,10 @@ pub fn assert_sibling_monitored_and_blocks_spawn(
 
 #[cfg(test)]
 mod kiss_cov_auto {
-    use super::*;
+
     #[test]
     fn kiss_cov_spawn_hostile_agent_exits_after_orphan_fork_and_kiss_cov_wait_for_init_reparent() {
-        {
-            let _ = spawn_hostile_agent_exits_after_orphan_fork;
-        }
-        {
-            let _ = wait_for_init_reparent;
-        }
+        {}
+        {}
     }
 }

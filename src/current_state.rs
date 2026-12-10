@@ -100,15 +100,26 @@ pub fn format_elapsed_line(elapsed: Option<std::time::Duration>) -> String {
 
 #[must_use]
 pub fn format_sandbox_memory_line() -> String {
-    let limit = load_mem_limit_bytes();
-    let rss = current_sandbox_rss_bytes().unwrap_or(0);
-    let available = limit.saturating_sub(rss);
-    let mut parts = vec![
-        format!("limit {}", format_bytes(limit)),
-        format!("in use {}", format_bytes(rss)),
-        format!("available {}", format_bytes(available)),
-    ];
-    if let Some(host) = system_total_memory_bytes() {
+    render_sandbox_memory_line(
+        load_mem_limit_bytes(),
+        current_sandbox_rss_bytes(),
+        system_total_memory_bytes(),
+    )
+}
+
+fn render_sandbox_memory_line(limit: u64, rss: Option<u64>, host: Option<u64>) -> String {
+    let mut parts = vec![format!("limit {}", format_bytes(limit))];
+    match rss {
+        Some(rss) => {
+            parts.push(format!("in use {}", format_bytes(rss)));
+            parts.push(format!(
+                "available {}",
+                format_bytes(limit.saturating_sub(rss))
+            ));
+        }
+        None => parts.push("in use not measured (agent not started)".to_string()),
+    }
+    if let Some(host) = host {
         parts.push(format!("host total {}", format_bytes(host)));
     }
     format!("Sandbox memory: {}", parts.join(", "))

@@ -24,16 +24,18 @@ fn orphan_pid_if_ready(path: &Path, agent_pgid: Option<u32>) -> Option<u32> {
 }
 
 pub async fn read_orphan_pid(path: &Path, agent_pgid: Option<u32>) -> u32 {
-    for _ in 0..50 {
+    const WAIT: Duration = Duration::from_secs(1);
+    const POLL: Duration = Duration::from_millis(20);
+    crate::poll_until::poll_until_async(WAIT, POLL, || {
         let baseline = crate::agent_process::snapshot_pids();
         crate::agent_process::refresh_session_spawn_affiliation(agent_pgid, &baseline);
-        if let Some(pid) = orphan_pid_if_ready(path, agent_pgid) {
-            return pid;
-        }
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
-    panic!(
-        "orphan pid file not written or orphan not alive: {}",
-        path.display()
-    );
+        orphan_pid_if_ready(path, agent_pgid)
+    })
+    .await
+    .unwrap_or_else(|_| {
+        panic!(
+            "orphan pid file not written or orphan not alive: {}",
+            path.display()
+        )
+    })
 }

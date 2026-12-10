@@ -98,11 +98,3 @@ fn embedded_router_done_prompts_name_the_done_marker() {
         assert!(s.contains(crate::output::MALVIN_DONE), "{name}");
     }
 }
-
-#[test]
-fn smoke_cov_embedded_defaults_units() {
-    let _ = default_prompt_store_with_unset_home;
-    let _ = with_unset_home_profile;
-    let _ = render_default_header;
-    let _ = default_embedded_placeholder_context;
-}

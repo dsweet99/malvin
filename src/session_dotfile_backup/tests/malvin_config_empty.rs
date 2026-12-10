@@ -11,7 +11,7 @@ fn repair_breaks_empty_home_config_on_disk_before_next_snapshot() {
         crate::session_dotfile_backup::repair_invalid_malvin_home_config_on_disk().expect("repair");
         let restored = std::fs::read_to_string(&cfg).expect("read home config");
         assert!(
-            restored.contains("mem_limit_gb"),
+            restored.contains("[agent]"),
             "repair must recreate template defaults, got: {restored:?}"
         );
         assert_ne!(
@@ -32,7 +32,7 @@ fn snapshot_after_ensuring_heals_empty_home_config_before_capture() {
         let _bundle = SessionDotfileBackups::snapshot_after_ensuring_home_config(work).unwrap();
         let text = std::fs::read_to_string(&cfg).expect("read after ensure");
         assert!(
-            text.contains("mem_limit_gb"),
+            text.contains("[agent]"),
             "ensure path must not leave Present(empty) on disk"
         );
     });

@@ -136,7 +136,7 @@ fn option_values_and_admin_arguments_are_never_dispatched_as_requests() {
     for argv in [
         vec!["malvin", "--remote", "modal:sandbox", "task"],
         vec!["malvin", "--max-loops", "2", "task"],
-        vec!["malvin", "--max-acp-retries=2", "task"],
+        vec!["malvin", "--max-backend-retries=2", "task"],
         vec!["malvin", "--advice=design", "task"],
     ] {
         let cli = parse(&argv);

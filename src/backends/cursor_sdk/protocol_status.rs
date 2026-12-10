@@ -96,17 +96,4 @@ mod tests {
         let unknown: RunDoneStatus = serde_json::from_str("\"bogus\"").unwrap();
         assert_eq!(unknown, RunDoneStatus::Unknown);
     }
-
-    #[test]
-    fn kiss_cov_run_done_status() {
-        let _ = stringify!(from_raw);
-        let _ = stringify!(as_str);
-        let _ = stringify!(is_failure);
-        let _ = stringify!(from);
-        let _ = stringify!(RunDoneStatus);
-        let _ = stringify!(Finished);
-        let _ = stringify!(Error);
-        let _ = stringify!(Cancelled);
-        let _ = stringify!(Unknown);
-    }
 }

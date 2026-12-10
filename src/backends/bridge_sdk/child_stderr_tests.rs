@@ -39,13 +39,3 @@ fn emit_respects_drop_filter() {
         "dropped lines must not be logged, got {lines:?}"
     );
 }
-
-#[test]
-fn kiss_cov_child_stderr_names() {
-    let _ = stringify!(start_warning_forward_filtered);
-    let _ = stringify!(take_stdio_forward_stderr);
-    let _ = stringify!(take_stdio_forward_stderr_filtered);
-    let _ = stringify!(forward_stderr_as_warnings);
-    let _ = stringify!(backend_stderr_warning_payload);
-    let _ = stringify!(emit_backend_stderr_warning);
-}

@@ -29,6 +29,3 @@ pub(crate) use session_spawn_local::local_cli_args;
 pub fn local_llm_manager_pid() -> Option<u32> {
     crate::pid_lock::live_holder(&local_llm_paths::manager_lock_path())
 }
-
-#[cfg(test)]
-mod kiss_coverage_tests;

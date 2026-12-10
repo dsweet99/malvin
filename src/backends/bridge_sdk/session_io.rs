@@ -1,4 +1,5 @@
 use crate::agent_process::AgentError;
+use crate::sync_recover::MutexExt;
 
 use super::bridge_sdk::TurnWait;
 use super::bridge_sdk::session::BridgeSession;
@@ -136,7 +137,7 @@ fn record_run_done_usage(
 ) {
     clear_open_turn_usage(session.timing.as_ref());
     let effective_usage = match usage {
-        Some(v) if crate::run_timing::acp_usage_payload_is_observable(v) => Some(v),
+        Some(v) if crate::run_timing::agent_usage_payload_is_observable(v) => Some(v),
         _ => last_usage,
     };
     if let Some(u) = effective_usage {
@@ -160,10 +161,7 @@ fn finish_run_done(
         return Ok(());
     };
     record_run_done_usage(session, usage.as_ref(), last_usage);
-    *session
-        .last_response
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = result.clone().unwrap_or_default();
+    *session.last_response.lock_recover() = result.clone().unwrap_or_default();
     if let Some(text) = result {
         super::bridge_sdk::log_adapter::feed_do_dm_run_result(text);
     }
@@ -192,9 +190,6 @@ fn finish_run_done(
 }
 
 pub(crate) fn start_mem_watch(args: MemWatchArgs<'_>) {
-    if crate::agent_process::test_no_real_agent_enabled() {
-        return;
-    }
     let Some(pgid) = args.process_group_id else {
         return;
     };

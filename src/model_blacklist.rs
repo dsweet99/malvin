@@ -1,5 +1,6 @@
+use crate::sync_recover::MutexExt;
 use std::collections::BTreeSet;
-use std::sync::{LazyLock, Mutex, PoisonError};
+use std::sync::{LazyLock, Mutex};
 
 use crate::config::model_id::ParsedModel;
 use crate::config::model_list::ModelList;
@@ -18,7 +19,7 @@ static BLACKLIST: LazyLock<Mutex<BTreeSet<String>>> = LazyLock::new(|| {
 });
 
 fn with_blacklist<T>(body: impl FnOnce(&mut BTreeSet<String>) -> T) -> T {
-    body(&mut BLACKLIST.lock().unwrap_or_else(PoisonError::into_inner))
+    body(&mut BLACKLIST.lock_recover())
 }
 
 #[must_use]

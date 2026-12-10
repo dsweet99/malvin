@@ -1,4 +1,4 @@
-mod acp_usage;
+mod agent_usage;
 mod cost;
 mod cost_breakdown;
 mod lifecycle;
@@ -39,7 +39,7 @@ impl RunTiming {
     }
 }
 
-pub(crate) use tokens::acp_usage_payload_is_observable;
+pub(crate) use tokens::agent_usage_payload_is_observable;
 
 pub use lifecycle::{
     attach_new_run_timing, attach_new_run_timing_with_cost_policy, finalize_and_emit_run_timing,
@@ -47,10 +47,7 @@ pub use lifecycle::{
     set_run_timing_json_dir,
 };
 pub use report::print_summary_from_run_dir;
-pub use tokens::{
-    note_acp_assistant_activity, note_acp_tool_call_completion, note_acp_tool_call_start,
-    record_completion_step,
-};
+pub use tokens::record_completion_step;
 
 #[cfg(test)]
 mod timing_tests;
@@ -58,4 +55,4 @@ mod timing_tests;
 #[cfg(test)]
 pub(crate) mod timing_footnote_tests;
 
-pub mod acp_post_run;
+pub mod agent_post_run;

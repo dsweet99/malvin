@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -11,8 +12,8 @@ use super::{
 
 fn sample_io() -> AgentIoOptions {
     AgentIoOptions::Tee {
-            emit_stdout_markdown: false,
-        }
+        emit_stdout_markdown: false,
+    }
 }
 
 fn message(
@@ -191,12 +192,8 @@ fn heartbeat_waits_until_a_wrapped_paragraph_ends() {
         HEARTBEAT_TEST_LOCK, maybe_emit_stdout_heartbeat, reset_stdout_heartbeat_for_test,
         test_set_last_heartbeat_elapsed,
     };
-    let _guard = HEARTBEAT_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let _dm = crate::output::DO_DM_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _guard = HEARTBEAT_TEST_LOCK.lock_recover();
+    let _dm = crate::output::DO_DM_TEST_LOCK.lock_recover();
     reset_stdout_heartbeat_for_test();
     crate::output::set_stdout_mode(crate::output::StdoutMode::Normal);
     let hb_prefix = crate::output::format_who_tag_prefix(crate::output::WHO_H);

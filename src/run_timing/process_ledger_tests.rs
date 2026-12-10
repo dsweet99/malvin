@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::time::Duration;
 
 use super::{Ledger, absorb, sync_cursor};
@@ -131,12 +132,8 @@ fn capture_emit(arm: bool) -> String {
 }
 
 fn armed_emit_prints_timing_and_cost_outside_dm_mode() {
-    let _guard = crate::output::STDOUT_LOG_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let _dm = crate::output::DO_DM_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _guard = crate::output::STDOUT_LOG_TEST_LOCK.lock_recover();
+    let _dm = crate::output::DO_DM_TEST_LOCK.lock_recover();
     use crate::output::{StdoutMode, set_stdout_mode, stdout_mode};
     crate::output::set_stdout_log_path(None);
     let dm_markdown = StdoutMode::DmOnly { markdown: true };

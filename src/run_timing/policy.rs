@@ -8,14 +8,6 @@ pub enum TimingPhase {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub(crate) enum AcpStepProxy {
-    #[default]
-    Idle,
-    OpenBatch,
-    TrailingAssistant,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum CostPolicy {
     #[default]
     EstimateFromRates,

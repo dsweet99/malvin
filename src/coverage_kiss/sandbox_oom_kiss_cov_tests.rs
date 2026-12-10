@@ -23,6 +23,4 @@ fn kiss_witness_sandbox_oom_types() {
     assert_eq!(memory_metric, Some("USS"));
     assert_eq!(limit_bytes, 1);
     assert_eq!(pgid, 1);
-    let _ = crate::agent_process::sandbox_oom::record_sandbox_oom_kill;
-    let _ = crate::agent_process::sandbox_oom::gate_iteration_oom_killed;
 }

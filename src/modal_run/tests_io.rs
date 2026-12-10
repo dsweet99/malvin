@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
@@ -245,9 +246,7 @@ fn bridge_call_relays_events_and_maps_replies() {
 }
 
 fn bridge_tags_bare_remote_lines_across_chunks() {
-    let _guard = crate::output::STDOUT_LOG_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _guard = crate::output::STDOUT_LOG_TEST_LOCK.lock_recover();
     crate::output::enable_stdout_capture();
     let mut b = fake_bridge(concat!(
         r#"read l; printf '%s\n' '{"id":1,"event":"stdout","data":"\nadded 11 pack"}'; "#,
@@ -260,12 +259,8 @@ fn bridge_tags_bare_remote_lines_across_chunks() {
 }
 
 fn bridge_relays_bare_remote_stdout_as_dm_body_in_do_mode() {
-    let _guard = crate::output::STDOUT_LOG_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let _dm = crate::output::DO_DM_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _guard = crate::output::STDOUT_LOG_TEST_LOCK.lock_recover();
+    let _dm = crate::output::DO_DM_TEST_LOCK.lock_recover();
     crate::output::set_do_dm_stdout_mode(true);
     crate::output::enable_stdout_capture();
     let mut b = fake_bridge(concat!(
@@ -304,12 +299,8 @@ fn merged_pack_workspace_selects_tracked_and_unignored_files() {
 
 #[test]
 fn status_lines_reach_stderr_outside_quiet_do_mode() {
-    let _guard = crate::output::STDOUT_LOG_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let _dm = crate::output::DO_DM_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _guard = crate::output::STDOUT_LOG_TEST_LOCK.lock_recover();
+    let _dm = crate::output::DO_DM_TEST_LOCK.lock_recover();
     crate::output::set_do_dm_stdout_mode(false);
     crate::output::clear_captured_stderr_lines();
     super::session::note("Sandbox started");

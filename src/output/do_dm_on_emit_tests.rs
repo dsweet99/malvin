@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::sync::MutexGuard;
 use std::time::Duration;
 
@@ -12,9 +13,7 @@ use crate::output::{
 };
 
 fn lock_stdout_log() -> MutexGuard<'static, ()> {
-    STDOUT_LOG_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+    STDOUT_LOG_TEST_LOCK.lock_recover()
 }
 
 fn fenced(body: &str) -> String {

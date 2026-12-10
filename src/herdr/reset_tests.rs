@@ -5,14 +5,13 @@ use crate::herdr::env::HerdrEnv;
 use crate::herdr::lifecycle_io_support::{
     agent_state_of, herdr_test_env_lock, method_of, with_herdr_fixture,
 };
+use crate::sync_recover::MutexExt;
 use std::path::PathBuf;
 use std::time::Duration;
 
 #[test]
 fn reset_without_herdr_env_errors() {
-    let _g = herdr_test_env_lock()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _g = herdr_test_env_lock().lock_recover();
     let old = crate::test_support::test_utils::SavedEnvVars::capture(&[
         "MALVIN_TEST_HERDR_IO",
         "HERDR_ENV",
@@ -32,9 +31,7 @@ fn reset_without_herdr_env_errors() {
 
 #[test]
 fn reset_env_sends_idle_then_clear_metadata() {
-    let _g = herdr_test_env_lock()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _g = herdr_test_env_lock().lock_recover();
     with_herdr_fixture(|_run_dir, rx| {
         let env = HerdrEnv {
             socket_path: PathBuf::from(std::env::var_os("HERDR_SOCKET_PATH").expect("sock")),

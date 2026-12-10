@@ -1,4 +1,6 @@
-mem_limit_gb = 4
+# Agent memory limit in whole GiB. Leave unset to use the default, which adapts to the host:
+# half of the host's RAM, at least 1 and at most 4.
+# mem_limit_gb = 4
 # Keep the local-LLM manager alive this long after the last local-model call.
 time_since_last_call_seconds = 600
 # Terminal color palette: "dark" (default) or "light" (for pale backgrounds).
@@ -20,7 +22,7 @@ auto_setup_costs = true
 model = ["cursor:auto"]
 # Optional cheap models for 20-character herdr task and status summaries; same aliases and quota fallback as model.
 # model_lite = ["cursor:auto"]
-max_acp_retries = 3
+max_backend_retries = 3
 
 # Cursor-mode USD cost rates ($ per million tokens) for model `cursor:auto`.
 # COST uses usd_per_megatoken_* × counts / 1e6 (0.0000 when all are 0).

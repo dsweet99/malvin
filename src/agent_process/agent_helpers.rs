@@ -17,7 +17,7 @@ pub(crate) fn env_key_nonempty(key: &str) -> bool {
     std::env::var(key).is_ok_and(|value| credential_value(&value).is_some())
 }
 
-pub(crate) fn resolve_acp_session_cwd(cwd: &Path) -> Result<PathBuf, AgentError> {
+pub(crate) fn resolve_agent_session_cwd(cwd: &Path) -> Result<PathBuf, AgentError> {
     let base = if cwd.as_os_str().is_empty() || cwd == Path::new(".") {
         std::env::current_dir().map_err(|e| AgentError::ordinary(e.to_string()))?
     } else if cwd.is_absolute() {
@@ -49,7 +49,7 @@ mod agent_helpers_tests {
     use super::*;
     use std::path::Path;
     #[test]
-    fn resolve_acp_session_cwd_expands_dot_and_smoke_agent_helper_symbols() {
+    fn resolve_agent_session_cwd_expands_dot_and_smoke_agent_helper_symbols() {
         {
             let _lock = crate::test_support::test_utils::test_env_lock();
             let key = "MALVIN_TEST_WITH_ENV_PANIC_PROBE";
@@ -64,7 +64,7 @@ mod agent_helpers_tests {
         }
         {
             let cwd = std::env::current_dir().expect("cwd");
-            let resolved = resolve_acp_session_cwd(Path::new(".")).expect("resolve");
+            let resolved = resolve_agent_session_cwd(Path::new(".")).expect("resolve");
             assert!(resolved.is_absolute());
             assert_eq!(resolved, cwd.canonicalize().unwrap_or(cwd));
         }

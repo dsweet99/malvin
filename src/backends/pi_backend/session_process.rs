@@ -153,8 +153,8 @@ mod tests {
             model: &model,
             thinking: model.thinking_level(),
             io: crate::agent_process::AgentIoOptions::Tee {
-            emit_stdout_markdown: false,
-        },
+                emit_stdout_markdown: false,
+            },
             run_dir: None,
             gate_iteration: crate::gate_loop_session::GateIterationCell::default(),
             trace_path: None,
@@ -172,16 +172,5 @@ mod tests {
             .position(|arg| arg == "--thinking")
             .expect("--thinking");
         assert_eq!(argv[at + 1], "max");
-    }
-
-    #[test]
-    fn kiss_cov_process_names() {
-        let _ = spawn_npm_pi_session;
-        let _ = spawn_npm_pi_process;
-        let _ = configured_npm_pi_command;
-        let _ = build_npm_pi_session;
-        let _ = entry_is_rpc_entry;
-        let _ = take_local_hold;
-        let _ = crate::backends::bridge_sdk::take_stdio_forward_stderr;
     }
 }

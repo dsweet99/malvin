@@ -12,8 +12,7 @@ mod malvin_config_parse;
 #[path = "malvin_config_top.rs"]
 mod malvin_config_top;
 pub(crate) use super::malvin_config_io::{
-    DEFAULT_MALVIN_CONFIG_TEMPLATE, ensure_config_parent_dir, merge_missing_keys,
-    parse_template_value, read_on_disk_config_value, write_config_value,
+    ensure_config_parent_dir, merge_missing_keys, parse_template_value, write_config_value,
 };
 pub(crate) use super::malvin_config_loaders::load_model_aliases;
 pub use super::malvin_config_loaders::{
@@ -32,7 +31,7 @@ use malvin_config_open::create_malvin_config_from_template;
 pub use malvin_config_open::{
     ensure_malvin_config_file_if_missing, load_agent_config_lenient, load_agent_config_strict,
 };
-pub(crate) use malvin_config_parse::parse_malvin_config;
+pub(crate) use malvin_config_parse::{config_from_value, parse_malvin_config};
 pub use malvin_config_top::{
     DEFAULT_CONTEXT_SIZE, DEFAULT_TIME_SINCE_LAST_CALL_SECONDS, TokenCostRates,
 };
@@ -50,21 +49,17 @@ pub fn ensure_malvin_config_file() -> Result<(), String> {
 
 pub fn load_malvin_config() -> MalvinConfig {
     let path = malvin_home_config_path();
-    let Ok(text) = std::fs::read_to_string(&path) else {
-        let mut cfg = parse_malvin_config(DEFAULT_MALVIN_CONFIG_TEMPLATE);
-        cfg.mem_limit_gb = crate::config::mem_limit_config::default_mem_limit_gb();
-        return cfg;
-    };
-    let Ok(template) = parse_template_value() else {
-        return parse_malvin_config(&text);
-    };
-    let Ok(mut on_disk) = text.parse::<toml::Value>() else {
-        print_log_warning(&format!("invalid TOML in {}", path.display()));
-        return parse_malvin_config(DEFAULT_MALVIN_CONFIG_TEMPLATE);
-    };
-    let _ = merge_missing_keys(&mut on_disk, &template);
-    let merged = toml::to_string(&on_disk).unwrap_or(text);
-    parse_malvin_config(&merged)
+    super::malvin_config_snapshot::cached(&path, || {
+        merged_config_on_disk(&path).unwrap_or_else(|e| {
+            print_log_warning(&e);
+            config_from_value(&super::malvin_config_io::template_value_or_empty())
+        })
+    })
+}
+
+fn merged_config_on_disk(path: &std::path::Path) -> Result<MalvinConfig, String> {
+    super::malvin_config_io::merged_config_value_on_disk(path)
+        .map(|value| config_from_value(&value))
 }
 
 pub fn open_malvin_config() -> Result<MalvinConfig, String> {
@@ -81,11 +76,7 @@ pub fn open_malvin_config() -> Result<MalvinConfig, String> {
     if !path.is_file() {
         return create_malvin_config_from_template(&path, &template);
     }
-    let mut on_disk = read_on_disk_config_value(&path)?;
-    merge_missing_keys(&mut on_disk, &template);
-    Ok(parse_malvin_config(
-        &toml::to_string(&on_disk).map_err(|e| e.to_string())?,
-    ))
+    merged_config_on_disk(&path)
 }
 
 #[cfg(test)]

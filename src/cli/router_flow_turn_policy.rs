@@ -5,7 +5,7 @@ use malvin::slow_task_watch::WatchedPromptFlag;
 
 use crate::cli::router_flow::router_flow_prompt;
 use crate::cli::router_flow_coder_prompts::{
-    RouterAcpIterationInput, RouterTurnsOutcome, deliver_router_initial_turn,
+    RouterAgentIterationInput, RouterTurnsOutcome, deliver_router_initial_turn,
     last_response_has_malvin_done, run_router_b_coder_prompt, run_router_followup_coder_prompt,
     send_router_c,
 };
@@ -20,7 +20,7 @@ struct PromptRequest<'a> {
 }
 
 pub(super) async fn follow_prompt_effects(
-    input: &mut RouterAcpIterationInput<'_>,
+    input: &mut RouterAgentIterationInput<'_>,
     log_path: &Path,
     flag: &WatchedPromptFlag,
 ) -> Result<RouterTurnsOutcome, String> {
@@ -47,7 +47,7 @@ pub(super) async fn follow_prompt_effects(
 }
 
 async fn perform_prompt(
-    input: &mut RouterAcpIterationInput<'_>,
+    input: &mut RouterAgentIterationInput<'_>,
     request: &PromptRequest<'_>,
     effect: Effect,
     backups: &mut Option<SessionDotfileBackups>,
@@ -61,7 +61,7 @@ async fn perform_prompt(
 }
 
 fn advance(
-    input: &RouterAcpIterationInput<'_>,
+    input: &RouterAgentIterationInput<'_>,
     state: &RouterState,
     event: RouterEvent,
 ) -> crate::cli::router_machine::Transition {
@@ -71,7 +71,7 @@ fn advance(
 }
 
 async fn send_audit(
-    input: &mut RouterAcpIterationInput<'_>,
+    input: &mut RouterAgentIterationInput<'_>,
     request: &PromptRequest<'_>,
     backups: &mut Option<SessionDotfileBackups>,
 ) -> Result<RouterEvent, String> {
@@ -95,7 +95,7 @@ async fn send_audit(
 }
 
 async fn send_work(
-    input: &mut RouterAcpIterationInput<'_>,
+    input: &mut RouterAgentIterationInput<'_>,
     request: &PromptRequest<'_>,
 ) -> Result<RouterEvent, String> {
     let model = input.shared.model.first().canonical();
@@ -113,7 +113,7 @@ async fn send_work(
 }
 
 async fn send_completion_check(
-    input: &mut RouterAcpIterationInput<'_>,
+    input: &mut RouterAgentIterationInput<'_>,
     log_path: &Path,
 ) -> Result<RouterEvent, String> {
     let satisfied = send_router_c(input, log_path).await?;
@@ -123,7 +123,7 @@ async fn send_completion_check(
 }
 
 fn close_failed_prompt(
-    input: &RouterAcpIterationInput<'_>,
+    input: &RouterAgentIterationInput<'_>,
     state: RouterState,
     err: String,
 ) -> String {

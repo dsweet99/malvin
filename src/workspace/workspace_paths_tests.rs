@@ -1,7 +1,6 @@
 use crate::workspace::workspace_paths::*;
 
 fn path_helpers_and_workspace_marker() {
-    let _ = crate::seed_malvin_config;
     crate::test_support::test_utils::with_isolated_home(|work| {
         assert_eq!(
             malvin_checks_path(work),
@@ -23,7 +22,7 @@ fn malvin_data_root_uses_git_toplevel_when_inside_repo() {
     assert_eq!(malvin_data_root(&sub), repo);
     assert_eq!(malvin_checks_path(&sub), repo.join(".malvin").join("gates"));
     assert_eq!(
-        malvin_acp_spawn_chamber_dir(&sub),
+        malvin_agent_spawn_chamber_dir(&sub),
         repo.join(".malvin").join("acp_spawn")
     );
     assert!(git_worktree_toplevel(&sub).is_some());

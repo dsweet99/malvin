@@ -101,7 +101,6 @@ mod tests {
     fn kiss_cov_codex_process_type_and_configured_codex_command_uses_default_sandbox() {
         {
             let _: Option<CodexProcess> = None;
-            let _ = crate::backends::bridge_sdk::take_stdio_forward_stderr;
         }
         {
             let cmd = configured_codex_command(

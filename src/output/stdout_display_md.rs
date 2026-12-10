@@ -128,14 +128,11 @@ mod tests {
         init_stdout_style_for_test, set_do_dm_stdout_mode, set_stdout_log_path,
         take_captured_stdout,
     };
+    use crate::sync_recover::MutexExt;
 
     fn capture_log(emit: bool, style: bool, line: &str) -> (String, String) {
-        let _dm = DO_DM_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let _guard = STDOUT_LOG_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _dm = DO_DM_TEST_LOCK.lock_recover();
+        let _guard = STDOUT_LOG_TEST_LOCK.lock_recover();
         set_do_dm_stdout_mode(false);
         let tmp = tempfile::tempdir().expect("tempdir");
         let path = tmp.path().join("stdout.log");

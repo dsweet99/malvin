@@ -8,13 +8,14 @@ use super::test_support::test_io;
 
 fn client_for(model: &str) -> super::SdkClient {
     let model = crate::config::model_id::parse_model_id(model).expect("model");
-    super::SdkClient::with_max_retries(model, test_io(), 3)
+    super::SdkClient::with_max_retries(model, test_io(), std::num::NonZeroU32::new(3).unwrap())
 }
 
 #[test]
 fn tracker_counts_differing_errors_toward_local_cap() {
     let mut tracker = BackendErrorTracker::with_limit(
-        super::backend_error_tracker::AcpRetryCount::at_least_one(3).as_consecutive_limit(),
+        super::backend_error_tracker::BackendRetryCount::new(std::num::NonZeroU32::new(3).unwrap())
+            .as_consecutive_limit(),
     );
     for i in 1..LOCAL_MAX_BACKEND_ERRORS {
         assert!(!tracker.record_error(&format!("error {i}")));

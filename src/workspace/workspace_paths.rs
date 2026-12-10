@@ -6,7 +6,7 @@ pub(crate) mod workspace_paths_data_root;
 pub(crate) mod workspace_paths_legacy_home;
 
 pub use workspace_paths_data_root::{
-    git_worktree_toplevel, legacy_malvin_checks_path, malvin_acp_spawn_chamber_dir,
+    git_worktree_toplevel, legacy_malvin_checks_path, malvin_agent_spawn_chamber_dir,
     malvin_checks_path, malvin_data_root, resolve_malvin_checks_path,
 };
 pub use workspace_paths_legacy_home::{
@@ -56,7 +56,6 @@ pub(crate) fn home_malvin_config_delete_allowed() -> bool {
 pub const WORK_DIR_MANIFEST: &str = "work_dir";
 
 const LEGACY_MALVIN_CHECKS_FILE: &str = ".malvin_checks";
-
 
 pub const MALVIN_LOGS_DIR: &str = "logs";
 
@@ -136,7 +135,10 @@ pub fn malvin_home_config_path() -> PathBuf {
 #[must_use]
 pub fn workspace_logs_hash(work_dir: &Path) -> String {
     let abs = canonical_work_dir_for_logs(work_dir);
-    format!("{:016x}", crate::fnv1a::fnv1a64(abs.as_os_str().as_encoded_bytes()))
+    format!(
+        "{:016x}",
+        crate::fnv1a::fnv1a64(abs.as_os_str().as_encoded_bytes())
+    )
 }
 
 #[must_use]

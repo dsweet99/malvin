@@ -11,7 +11,7 @@ pub(crate) use error::ProtocolError;
 pub(crate) use protocol::{Effect, RouterEvent, RouterState, Transition};
 pub(crate) use transition::transition;
 
-use crate::agent_process::AcpJsonlTrace;
+use crate::agent_process::AgentJsonlTrace;
 use crate::artifacts::AgentDirs;
 use malvin::artifacts::RunArtifacts;
 
@@ -63,7 +63,7 @@ pub(crate) fn trace_router_transition(
     from: &RouterState,
     to: &RouterState,
 ) {
-    let trace = AcpJsonlTrace::new(AgentDirs(artifacts).trace(), "router".into());
+    let trace = AgentJsonlTrace::new(AgentDirs(artifacts).trace(), "router".into());
     trace.append_line(
         "internal",
         &serde_json::json!({

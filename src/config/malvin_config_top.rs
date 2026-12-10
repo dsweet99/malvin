@@ -36,8 +36,10 @@ impl TokenCostRates {
     }
 }
 
-pub(crate) fn parse_theme(text: &str) -> Result<TerminalTheme, String> {
-    let value: toml::Value = text.parse().map_err(|e| format!("invalid TOML: {e}"))?;
+pub(crate) fn parse_theme(
+    text: impl crate::config::config_toml::ConfigToml,
+) -> Result<TerminalTheme, String> {
+    let value = text.toml()?;
     let Some(raw) = super::read_string(value.get("theme")) else {
         return Ok(TerminalTheme::Dark);
     };
@@ -50,8 +52,10 @@ pub(crate) fn parse_theme(text: &str) -> Result<TerminalTheme, String> {
     }
 }
 
-pub(crate) fn parse_time_since_last_call_seconds(text: &str) -> Result<u64, String> {
-    let value: toml::Value = text.parse().map_err(|e| format!("invalid TOML: {e}"))?;
+pub(crate) fn parse_time_since_last_call_seconds(
+    text: impl crate::config::config_toml::ConfigToml,
+) -> Result<u64, String> {
+    let value = text.toml()?;
     let Some(raw) = value.get("time_since_last_call_seconds") else {
         return Ok(DEFAULT_TIME_SINCE_LAST_CALL_SECONDS);
     };
@@ -61,8 +65,10 @@ pub(crate) fn parse_time_since_last_call_seconds(text: &str) -> Result<u64, Stri
     }
 }
 
-pub(crate) fn parse_context_size(text: &str) -> Result<u32, String> {
-    let value: toml::Value = text.parse().map_err(|e| format!("invalid TOML: {e}"))?;
+pub(crate) fn parse_context_size(
+    text: impl crate::config::config_toml::ConfigToml,
+) -> Result<u32, String> {
+    let value = text.toml()?;
     let expected = "context_size must be a positive whole number";
     match super::read_whole_number::<u32>(value.get("context_size"), expected)? {
         None => Ok(DEFAULT_CONTEXT_SIZE),
@@ -76,8 +82,10 @@ pub(crate) struct ModelTokenCostRates {
     pub table_errors: Vec<String>,
 }
 
-pub(crate) fn parse_model_token_cost_rates(text: &str) -> Result<ModelTokenCostRates, String> {
-    let value: toml::Value = text.parse().map_err(|e| format!("invalid TOML: {e}"))?;
+pub(crate) fn parse_model_token_cost_rates(
+    text: impl crate::config::config_toml::ConfigToml,
+) -> Result<ModelTokenCostRates, String> {
+    let value = text.toml()?;
     let mut out = ModelTokenCostRates {
         rates: BTreeMap::new(),
         table_errors: Vec::new(),

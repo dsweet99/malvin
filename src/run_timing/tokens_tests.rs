@@ -31,49 +31,9 @@ fn mini_usage_sums_partial_fields_without_inventing_zeros() {
     assert_eq!(r.usage_tx_count, 2);
 }
 
-fn acp_parallel_tool_starts_count_as_one_step() {
+fn agent_usage_folds_cache_into_tokens_in() {
     let mut r = RunTiming::default();
-    r.note_acp_tool_call_start();
-    r.note_acp_tool_call_start();
-    r.note_acp_tool_call_start();
-    r.note_acp_tool_call_completion();
-    r.note_acp_tool_call_completion();
-    r.note_acp_tool_call_completion();
-    assert_eq!(r.counters.steps, 1);
-    assert_eq!(r.tool_call_starts, 3);
-}
-
-fn acp_sequential_batches_count_separately() {
-    let mut r = RunTiming::default();
-    r.note_acp_tool_call_start();
-    r.note_acp_tool_call_completion();
-    r.note_acp_tool_call_start();
-    r.note_acp_tool_call_completion();
-    assert_eq!(r.counters.steps, 2);
-}
-
-fn acp_trailing_assistant_after_batch_adds_step_on_finalize() {
-    let mut r = RunTiming::default();
-    r.note_acp_tool_call_start();
-    r.note_acp_tool_call_completion();
-    r.note_acp_assistant_activity();
-    assert_eq!(r.counters.steps, 1);
-    r.finalize_acp_trailing_assistant_step();
-    assert_eq!(r.counters.steps, 2);
-}
-
-fn acp_assistant_then_tools_is_one_step() {
-    let mut r = RunTiming::default();
-    r.note_acp_assistant_activity();
-    r.note_acp_tool_call_start();
-    r.note_acp_tool_call_completion();
-    r.finalize_acp_trailing_assistant_step();
-    assert_eq!(r.counters.steps, 1);
-}
-
-fn acp_usage_folds_cache_into_tokens_in() {
-    let mut r = RunTiming::default();
-    r.record_acp_usage_if_present(&serde_json::json!({
+    r.record_agent_usage_if_present(&serde_json::json!({
         "inputTokens": 100,
         "outputTokens": 20,
         "cacheReadTokens": 50,
@@ -98,7 +58,7 @@ fn cursor_estimate_policy_records_zero_cost_when_rates_unset() {
         cost_policy: CostPolicy::EstimateFromRates,
         ..Default::default()
     };
-    r.record_acp_usage_if_present(&serde_json::json!({
+    r.record_agent_usage_if_present(&serde_json::json!({
         "inputTokens": 10,
         "outputTokens": 3,
         "cacheReadTokens": 2,
@@ -115,12 +75,12 @@ fn cursor_estimate_policy_records_zero_cost_when_rates_unset() {
 }
 
 #[allow(clippy::float_cmp)]
-fn zero_policy_records_zero_cost_from_acp_usage() {
+fn zero_policy_records_zero_cost_from_agent_usage() {
     let mut r = RunTiming {
         cost_policy: CostPolicy::Zero,
         ..Default::default()
     };
-    r.record_acp_usage_if_present(&serde_json::json!({
+    r.record_agent_usage_if_present(&serde_json::json!({
         "inputTokens": 10,
         "outputTokens": 3,
         "cacheReadTokens": 0,
@@ -171,7 +131,7 @@ fn openrouter_cost_policy_uses_reported_cost_only() {
         cost_policy: CostPolicy::EstimateFromRates,
         ..Default::default()
     };
-    r.record_acp_usage_if_present(&serde_json::json!({
+    r.record_agent_usage_if_present(&serde_json::json!({
         "inputTokens": 10,
         "outputTokens": 2,
         "costUsd": { "total": 0.0042 }
@@ -185,13 +145,9 @@ fn openrouter_cost_policy_uses_reported_cost_only() {
 fn kiss_bundled_run_timing_tokens_tests() {
     mini_step_increments_even_without_usage();
     mini_usage_sums_partial_fields_without_inventing_zeros();
-    acp_parallel_tool_starts_count_as_one_step();
-    acp_sequential_batches_count_separately();
-    acp_trailing_assistant_after_batch_adds_step_on_finalize();
-    acp_assistant_then_tools_is_one_step();
-    acp_usage_folds_cache_into_tokens_in();
+    agent_usage_folds_cache_into_tokens_in();
     cursor_estimate_policy_records_zero_cost_when_rates_unset();
-    zero_policy_records_zero_cost_from_acp_usage();
+    zero_policy_records_zero_cost_from_agent_usage();
     cost_policy_for_model_maps_prefixes();
     tokens_stats_null_when_never_observed();
     local_cost_policy_forces_zero_per_step();

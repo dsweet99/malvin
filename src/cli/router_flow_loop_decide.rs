@@ -1,5 +1,5 @@
 use crate::cli::repo_checks::GateRunError;
-use crate::cli::router_flow::router_flow_acp::RouterExitSummarize;
+use crate::cli::router_flow::router_flow_agent::RouterExitSummarize;
 use crate::cli::router_machine::trace_router_transition;
 use crate::cli::router_machine::{
     Completion, Effect, Iteration, RouterEvent, RouterState, RunOutcome, transition,
@@ -100,13 +100,13 @@ pub(crate) fn decide_router_gates_exit(
     }
 }
 
-pub(crate) fn prefer_exit_gates_over_acp(
-    last_acp: &Result<(), String>,
+pub(crate) fn prefer_exit_gates_over_agent(
+    last_agent: &Result<(), String>,
     decision: RouterLoopDecision,
 ) -> RouterLoopDecision {
     match decision {
         RouterLoopDecision::ExitGatesFailed(detail) => RouterLoopDecision::ExitGatesFailed(detail),
-        _ if last_acp.is_err() => RouterLoopDecision::Exit,
+        _ if last_agent.is_err() => RouterLoopDecision::Exit,
         RouterLoopDecision::Continue => RouterLoopDecision::Continue,
         RouterLoopDecision::Exit => RouterLoopDecision::Exit,
     }

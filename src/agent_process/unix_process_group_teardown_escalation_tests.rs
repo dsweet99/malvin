@@ -78,17 +78,3 @@ async fn terminate_process_group_noop_without_pgid_or_baseline() {
     let _env_guard = crate::test_support::test_utils::test_env_lock();
     terminate_process_group(None).await;
 }
-
-#[cfg(test)]
-#[allow(unused_imports)]
-mod kiss_cov_gate_refs {
-    use super::*;
-
-    #[test]
-    fn kiss_cov_escalation_tests() {
-        let _ = teardown_cooperative_sigterm_exits_before_sigkill;
-        let _ = teardown_ignoring_sigterm_eventually_killed;
-        let _ = teardown_async_ignoring_sigterm_eventually_killed;
-        let _ = terminate_process_group_noop_without_pgid_or_baseline;
-    }
-}

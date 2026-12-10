@@ -43,6 +43,7 @@ pub fn print_log_error(line: &str) {
 
 #[cfg(test)]
 mod stderr_log_tests {
+    use crate::sync_recover::MutexExt;
     #[test]
     pub(crate) fn emit_stderr_log_line_emit_stderr_log_lines_capture_error() {
         crate::output::clear_captured_stderr_lines();
@@ -61,9 +62,7 @@ mod stderr_log_tests {
 
     #[test]
     fn stderr_display_omits_timestamp_but_log_keeps_it() {
-        let _stdout_guard = crate::output::STDOUT_LOG_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _stdout_guard = crate::output::STDOUT_LOG_TEST_LOCK.lock_recover();
         let tmp = tempfile::tempdir().expect("tempdir");
         let path = tmp.path().join("stdout.log");
         crate::output::set_stdout_log_path(Some(path.clone()));
@@ -117,16 +116,5 @@ mod stderr_log_tests {
         assert!(lines[0].contains("first"));
         assert!(lines[1].contains("second"));
         assert!(lines[2].contains("third"));
-    }
-}
-
-#[cfg(test)]
-#[allow(unused_imports)]
-mod kiss_cov_gate_refs {
-    use super::*;
-    #[test]
-    fn kiss_cov_unit_names() {
-        let _ = emit_stderr_log_line;
-        let _ = emit_stderr_log_lines;
     }
 }

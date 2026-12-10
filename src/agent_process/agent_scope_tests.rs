@@ -19,9 +19,6 @@ fn agent_scope_args_env_switch_and_unit_matching() {
     let cmd = malvin_agent_tokio_command("node", &mut ticket);
     assert_eq!(cmd.as_std().get_program(), "node");
     assert!(next_scope_unit().starts_with("malvin-agent-"));
-    let _ = probe_systemd_scope;
-    let _ = run_scope_probe;
-    let _ = scope_support;
 }
 
 #[test]

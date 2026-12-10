@@ -192,7 +192,7 @@ fn entrypoint_from_admin_rejects_max_loops_flag() {
     });
 }
 
-fn entrypoint_from_admin_rejects_max_acp_retries_flag() {
+fn entrypoint_from_admin_rejects_max_backend_retries_flag() {
     use malvin::test_support::test_stderr_capture::capture_stderr_output;
 
     with_isolated_home(|_| {
@@ -200,7 +200,7 @@ fn entrypoint_from_admin_rejects_max_acp_retries_flag() {
             assert_eq!(
                 entrypoint_from([
                     "malvin",
-                    "--max-acp-retries",
+                    "--max-backend-retries",
                     "9",
                     "admin",
                     "models",
@@ -210,8 +210,8 @@ fn entrypoint_from_admin_rejects_max_acp_retries_flag() {
             );
         });
         assert!(
-            stderr.contains("admin") && stderr.contains("--max-acp-retries"),
-            "expected admin+max-acp-retries rejection; stderr={stderr:?}"
+            stderr.contains("admin") && stderr.contains("--max-backend-retries"),
+            "expected admin+max-backend-retries rejection; stderr={stderr:?}"
         );
     });
 }
@@ -232,7 +232,7 @@ fn merged_prepare_cli_output_initializes_output_state_and_entrypoint_from_doc_ar
     entrypoint_from_admin_rejects_very_quiet_flag();
     entrypoint_from_admin_rejects_removed_verbose_flag();
     entrypoint_from_admin_rejects_max_loops_flag();
-    entrypoint_from_admin_rejects_max_acp_retries_flag();
+    entrypoint_from_admin_rejects_max_backend_retries_flag();
     entrypoint_from_doc_does_not_suppress_stdout();
 }
 

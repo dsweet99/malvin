@@ -2,8 +2,8 @@ use crate::agent_process::AuthError;
 use crate::backends::bridge_sdk::BridgeSpawnArgs;
 use crate::config::model_id::{ModelBackend, ParsedModel};
 
-use super::agent_backend::sdk_session::SdkSession;
 pub(crate) use super::agent_backend::backend_lifecycle_trait::{BackendLifecycle, SpawnFuture};
+use super::agent_backend::sdk_session::SdkSession;
 
 struct CursorLifecycle;
 struct PiLifecycle;

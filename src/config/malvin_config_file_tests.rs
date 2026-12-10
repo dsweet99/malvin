@@ -1,6 +1,6 @@
 use super::{
     ensure_config_parent_dir, load_malvin_config, merge_missing_keys, open_malvin_config,
-    parse_agent_config, parse_template_value, read_on_disk_config_value, write_config_value,
+    parse_agent_config, parse_template_value, write_config_value,
 };
 use crate::test_support::test_utils::with_isolated_home;
 use crate::workspace::support_paths::DEFAULT_CLI_MODEL;
@@ -82,21 +82,27 @@ fn parse_agent_config_reads_values() {
     let text = r#"
 [agent]
 model = "cursor:gpt-5"
-max_acp_retries = 5
+max_backend_retries = 5
 "#;
     let agent = parse_agent(text).expect("parse");
     assert_eq!(agent.model.first().canonical(), "cursor:gpt-5");
-    assert_eq!(agent.max_acp_retries, 5);
+    assert_eq!(
+        agent.max_backend_retries,
+        std::num::NonZeroU32::new(5).unwrap()
+    );
 }
 
 fn parse_agent_config_accepts_string_numbers() {
     let text = r#"
 [agent]
 model = "cursor:m"
-max_acp_retries = "4"
+max_backend_retries = "4"
 "#;
     let agent = parse_agent(text).expect("parse");
-    assert_eq!(agent.max_acp_retries, 4);
+    assert_eq!(
+        agent.max_backend_retries,
+        std::num::NonZeroU32::new(4).unwrap()
+    );
 }
 
 fn parse_theme_accepts_dark_and_light() {
@@ -165,10 +171,13 @@ model = "cursor:m"
 max_loops = 1
 max_loops_code = 4
 max_hypotheses = 9
-max_acp_retries = 2
+max_backend_retries = 2
 "#;
     let agent = parse_agent(text).expect("parse");
-    assert_eq!(agent.max_acp_retries, 2);
+    assert_eq!(
+        agent.max_backend_retries,
+        std::num::NonZeroU32::new(2).unwrap()
+    );
 }
 
 fn load_malvin_config_uses_defaults_for_invalid_on_disk_toml() {
@@ -196,7 +205,8 @@ fn load_malvin_config_merges_partial_file_in_memory_only() {
 fn config_io_helpers_read_missing_file_as_empty_table() {
     with_isolated_home(|_| {
         let path = malvin_home_config_path();
-        let value = read_on_disk_config_value(&path).expect("read");
+        let value =
+            crate::config::malvin_config_io::read_on_disk_config_value(&path).expect("read");
         assert!(value.as_table().expect("table").is_empty());
     });
 }
@@ -207,7 +217,7 @@ fn config_io_helpers_write_and_read_round_trip() {
         ensure_config_parent_dir(&path).expect("mkdir");
         let value: toml::Value = toml::from_str("mem_limit_gb = 3").expect("toml");
         write_config_value(&path, &value).expect("write");
-        let read = read_on_disk_config_value(&path).expect("read");
+        let read = crate::config::malvin_config_io::read_on_disk_config_value(&path).expect("read");
         assert_eq!(read.get("mem_limit_gb"), value.get("mem_limit_gb"));
     });
 }

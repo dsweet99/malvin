@@ -172,16 +172,6 @@ async fn cancel_during_slow_send_is_honored() {
 }
 
 #[test]
-fn kiss_cov_bug_regression_cases() {
-    let _ = stringify!(failed_create_drop_clears_sandbox_for_next_spawn);
-    let _ = stringify!(agent_busy_after_resume_forgets_id_and_creates_fresh);
-    let _ = stringify!(bridge_stdout_closed_single_attempt_tears_down_session);
-    let _ = stringify!(cancelled_run_done_is_error);
-    let _ = stringify!(stream_fatal_only_fails_prompt);
-    let _ = stringify!(cancel_during_slow_send_is_honored);
-}
-
-#[test]
 fn bridge_transport_errors_require_coder_session_teardown() {
     use crate::agent_process::agent_error_requires_coder_session_teardown;
     for msg in [

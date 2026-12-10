@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::sync::MutexGuard;
 use std::time::{Duration, Instant};
 
@@ -9,9 +10,7 @@ use crate::output::{
 };
 
 fn lock_stdout_log() -> MutexGuard<'static, ()> {
-    let guard = STDOUT_LOG_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let guard = STDOUT_LOG_TEST_LOCK.lock_recover();
     set_stdout_log_path(None);
     guard
 }
@@ -27,9 +26,7 @@ fn read(path: &std::path::Path) -> String {
 #[test]
 fn quiet_mode_delivers_a_dm_once_and_neither_shows_nor_delivers_a_quoted_one() {
     let _log = lock_stdout_log();
-    let _dm = crate::output::DO_DM_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _dm = crate::output::DO_DM_TEST_LOCK.lock_recover();
     let dir = tempfile::tempdir().expect("temp");
     let out = dir.path().join("out");
     let reply = format!("{}```\n{}```\n", fenced("real"), fenced("quoted"));
@@ -79,9 +76,7 @@ fn stdin_carries_the_body_when_the_template_has_no_body_placeholder() {
 fn hook_env_counts_messages_and_names_the_workspace_and_run_directory() {
     let _log = lock_stdout_log();
     let _env = crate::test_support::test_utils::test_env_lock();
-    let _run = crate::workspace::run_id::ACTIVE_RUN_DIR_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _run = crate::workspace::run_id::ACTIVE_RUN_DIR_TEST_LOCK.lock_recover();
     crate::output::dm_on_emit_run::reset_dm_index_for_test();
     let dir = tempfile::tempdir().expect("temp");
     let out = dir.path().join("env");

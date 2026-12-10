@@ -1,8 +1,9 @@
-use super::acp_usage::{
-    AcpUsageFields, add_optional_sum, reported_cost_usd, u64_field, usage_payload_is_observable,
+use super::agent_usage::{
+    AgentUsageFields, add_optional_sum, reported_cost_usd, u64_field, usage_payload_is_observable,
 };
-use super::policy::{AcpStepProxy, CostPolicy};
+use super::policy::CostPolicy;
 use super::state::RunTiming;
+use crate::sync_recover::MutexExt;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ResponseUsage {
@@ -38,31 +39,6 @@ impl RunTiming {
         }
     }
 
-    pub const fn note_acp_tool_call_start(&mut self) {
-        self.tool_call_starts = self.tool_call_starts.saturating_add(1);
-        self.acp_step_proxy = AcpStepProxy::OpenBatch;
-    }
-
-    pub const fn note_acp_tool_call_completion(&mut self) {
-        if matches!(self.acp_step_proxy, AcpStepProxy::OpenBatch) {
-            self.counters.steps = self.counters.steps.saturating_add(1);
-            self.acp_step_proxy = AcpStepProxy::Idle;
-        }
-    }
-
-    pub const fn note_acp_assistant_activity(&mut self) {
-        if !matches!(self.acp_step_proxy, AcpStepProxy::OpenBatch) {
-            self.acp_step_proxy = AcpStepProxy::TrailingAssistant;
-        }
-    }
-
-    pub const fn finalize_acp_trailing_assistant_step(&mut self) {
-        if matches!(self.acp_step_proxy, AcpStepProxy::TrailingAssistant) {
-            self.counters.steps = self.counters.steps.saturating_add(1);
-            self.acp_step_proxy = AcpStepProxy::Idle;
-        }
-    }
-
     pub fn note_open_turn_usage(&mut self, usage: &serde_json::Value) {
         self.open_turn_usage = Some(usage.clone());
     }
@@ -73,15 +49,15 @@ impl RunTiming {
 
     pub fn record_open_turn_usage(&mut self) {
         if let Some(usage) = self.open_turn_usage.take() {
-            self.record_acp_usage_if_present(&usage);
+            self.record_agent_usage_if_present(&usage);
         }
     }
 
-    pub fn record_acp_usage_if_present(&mut self, usage: &serde_json::Value) {
+    pub fn record_agent_usage_if_present(&mut self, usage: &serde_json::Value) {
         let Some(obj) = usage.as_object() else {
             return;
         };
-        let fields = AcpUsageFields {
+        let fields = AgentUsageFields {
             input: u64_field(obj, "inputTokens"),
             output: u64_field(obj, "outputTokens"),
             cache_read: u64_field(obj, "cacheReadTokens"),
@@ -94,18 +70,18 @@ impl RunTiming {
         if !usage_payload_is_observable(obj) {
             return;
         }
-        let fields = AcpUsageFields {
+        let fields = AgentUsageFields {
             skip_rate_estimate: reported.is_some(),
             ..fields
         };
-        self.apply_acp_usage_fields(fields);
+        self.apply_agent_usage_fields(fields);
         if let Some(cost) = reported {
             self.record_reported_cost_usd(cost);
         }
     }
 }
 
-pub(crate) fn acp_usage_payload_is_observable(usage: &serde_json::Value) -> bool {
+pub(crate) fn agent_usage_payload_is_observable(usage: &serde_json::Value) -> bool {
     usage.as_object().is_some_and(usage_payload_is_observable)
 }
 
@@ -140,12 +116,6 @@ pub fn tokens_stats(r: &RunTiming) -> serde_json::Value {
         "unknown_usage_tx_count".into(),
         serde_json::json!(r.unknown_usage_tx_count),
     );
-    if r.tool_call_starts > 0 {
-        obj.insert(
-            "tool_call_starts".into(),
-            serde_json::json!(r.tool_call_starts),
-        );
-    }
     serde_json::Value::Object(obj)
 }
 
@@ -156,32 +126,8 @@ pub fn record_completion_step(
     let Some(t) = timing else {
         return;
     };
-    let mut g = t.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut g = t.lock_recover();
     g.record_completion_step(usage);
-}
-
-pub fn note_acp_tool_call_start(timing: Option<&std::sync::Arc<std::sync::Mutex<RunTiming>>>) {
-    let Some(t) = timing else {
-        return;
-    };
-    let mut g = t.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    g.note_acp_tool_call_start();
-}
-
-pub fn note_acp_tool_call_completion(timing: Option<&std::sync::Arc<std::sync::Mutex<RunTiming>>>) {
-    let Some(t) = timing else {
-        return;
-    };
-    let mut g = t.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    g.note_acp_tool_call_completion();
-}
-
-pub fn note_acp_assistant_activity(timing: Option<&std::sync::Arc<std::sync::Mutex<RunTiming>>>) {
-    let Some(t) = timing else {
-        return;
-    };
-    let mut g = t.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    g.note_acp_assistant_activity();
 }
 
 #[cfg(test)]

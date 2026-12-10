@@ -1,5 +1,5 @@
-pub(crate) mod acp_tee;
-mod acp_tee_markdown;
+pub(crate) mod agent_tee;
+mod agent_tee_markdown;
 mod code_fence;
 pub use code_fence::CodeFence;
 mod code_hl;
@@ -70,18 +70,18 @@ pub use stdout_mode::{
     heartbeat_stdout_suppressed, print_as_footnotes, set_stdout_mode, stdout_mode, stdout_shows,
 };
 
-pub use acp_tee::{
-    AcpTeeDirection, AcpTeeLineFmt, AcpTeeStdoutEvent, TermimadStdoutGate, acp_tee_display_line,
-    acp_tee_log_line, format_line_acp_ansi_payload, print_stdout_acp_tee_line,
-    print_stdout_acp_tee_line_with_timestamp, print_stdout_acp_tee_line_with_timestamp_dim_plain,
-    print_stdout_acp_tool_summary_tee, termimad_inline_payload_for_stdout,
-    termimad_text_lines_for_stdout,
+pub use agent_tee::{
+    AgentTeeDirection, AgentTeeLineFmt, AgentTeeStdoutEvent, TermimadStdoutGate,
+    agent_tee_display_line, agent_tee_log_line, format_line_agent_ansi_payload,
+    print_stdout_agent_tee_line, print_stdout_agent_tee_line_with_timestamp,
+    print_stdout_agent_tee_line_with_timestamp_dim_plain, print_stdout_agent_tool_summary_tee,
+    termimad_inline_payload_for_stdout, termimad_text_lines_for_stdout,
 };
 
 #[cfg(test)]
-mod acp_tee_termimad_tests;
+mod agent_tee_termimad_tests;
 #[cfg(test)]
-mod acp_tee_tests;
+mod agent_tee_tests;
 #[cfg(test)]
 mod format_tests;
 #[cfg(test)]
@@ -103,7 +103,7 @@ pub(crate) use stdout_terminal::{enable_stdout_capture, take_captured_stdout};
 
 pub use who_tag::{
     LOG_TAG_INNER_WIDTH, WHO_A, WHO_B, WHO_H, WHO_M, WHO_O, WHO_P, WHO_R, WHO_T, WHO_U,
-    format_acp_directional_tag_prefix, format_log_tag_inner, format_who_tag_delim,
+    format_agent_directional_tag_prefix, format_log_tag_inner, format_who_tag_delim,
     format_who_tag_prefix, is_command_prelude_line,
 };
 

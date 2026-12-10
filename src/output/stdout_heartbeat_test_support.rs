@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::time::Duration;
 
 use crate::output::stdout_heartbeat::{
@@ -13,15 +14,9 @@ pub(super) fn heartbeat_test_guards() -> (
     std::sync::MutexGuard<'static, ()>,
 ) {
     let guards = (
-        HEARTBEAT_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner),
-        STDOUT_LOG_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner),
-        crate::output::DO_DM_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner),
+        HEARTBEAT_TEST_LOCK.lock_recover(),
+        STDOUT_LOG_TEST_LOCK.lock_recover(),
+        crate::output::DO_DM_TEST_LOCK.lock_recover(),
     );
     crate::output::set_stdout_mode(crate::output::StdoutMode::Normal);
     guards

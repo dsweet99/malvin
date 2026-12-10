@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use tokio::time::Instant;
 
 use crate::agent_process::AgentError;
@@ -36,10 +37,7 @@ async fn wait_for_ok(session: &BridgeSession) -> Result<(), AgentError> {
         match read_event_with_timeout(session, "ok", remaining).await? {
             BridgeEvent::Ok { agent_id } => {
                 if let Some(id) = agent_id {
-                    *session
-                        .agent_id
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(id);
+                    *session.agent_id.lock_recover() = Some(id);
                 }
                 return Ok(());
             }

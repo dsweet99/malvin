@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::sync::{Arc, Mutex};
 
 use serde_json::Value;
@@ -8,23 +9,19 @@ pub fn note_sdk_step(timing: Option<&Arc<Mutex<RunTiming>>>) {
     let Some(t) = timing else {
         return;
     };
-    let mut g = t.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut g = t.lock_recover();
     g.counters.steps = g.counters.steps.saturating_add(1);
 }
 
 pub fn note_open_turn_usage(timing: Option<&Arc<Mutex<RunTiming>>>, usage: &Value) {
     if let Some(t) = timing {
-        t.lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .note_open_turn_usage(usage);
+        t.lock_recover().note_open_turn_usage(usage);
     }
 }
 
 pub fn clear_open_turn_usage(timing: Option<&Arc<Mutex<RunTiming>>>) {
     if let Some(t) = timing {
-        t.lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clear_open_turn_usage();
+        t.lock_recover().clear_open_turn_usage();
     }
 }
 
@@ -32,8 +29,8 @@ pub fn record_sdk_usage(timing: Option<&Arc<Mutex<RunTiming>>>, usage: &Value) {
     let Some(t) = timing else {
         return;
     };
-    let mut g = t.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    g.record_acp_usage_if_present(usage);
+    let mut g = t.lock_recover();
+    g.record_agent_usage_if_present(usage);
 }
 
 pub fn cumulative_usage_delta(slot: &mut Option<Value>, next: &Value) -> Value {

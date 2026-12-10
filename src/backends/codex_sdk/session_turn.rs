@@ -91,15 +91,6 @@ pub(super) fn turn_is_complete(method: &str, state: &TurnState, value: &serde_js
     method == "turn/completed" && state.turn_id.is_some() && event_turn_matches(state, value)
 }
 
-#[cfg(test)]
-pub(super) fn thread_became_idle(method: &str, value: &serde_json::Value) -> bool {
-    method == "thread/status/changed"
-        && value
-            .pointer("/params/status/type")
-            .and_then(|v| v.as_str())
-            == Some("idle")
-}
-
 fn event_turn_matches(state: &TurnState, value: &serde_json::Value) -> bool {
     turn_matches(state.turn_id.as_ref(), event_turn_id(value))
 }
@@ -157,30 +148,4 @@ fn completed_agent_text<'a>(method: &str, params: &'a serde_json::Value) -> Opti
 
 fn turn_matches(turn_id: Option<&String>, event_turn: Option<&str>) -> bool {
     turn_id.is_none_or(|id| event_turn.is_none_or(|event| event == id))
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn kiss_cov_codex_turn_stream() {
-        let _ = stringify!(TurnState);
-        let _ = stringify!(handle_codex_event);
-        let _ = stringify!(event_turn_matches);
-        let _ = stringify!(event_turn_id);
-        let _ = stringify!(emit_turn_stream);
-        let _ = stringify!(turn_matches);
-        let _ = stringify!(consume_codex_turn);
-        let _ = stringify!(elapsed_ms);
-        let _ = stringify!(logged_run_done);
-        let _ = stringify!(canonicalize_run_done);
-        let _ = stringify!(rpc_error);
-        let _ = stringify!(capture_rpc_turn_id);
-        let _ = stringify!(remember_turn_id);
-        let _ = stringify!(turn_is_complete);
-        let _ = stringify!(thread_became_idle);
-        let _ = stringify!(agent_message_from_turn);
-        let _ = stringify!(turn_item_agent_text);
-        let _ = stringify!(item_agent_text);
-        let _ = stringify!(completed_agent_text);
-    }
 }

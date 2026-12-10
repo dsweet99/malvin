@@ -12,7 +12,11 @@ pub fn io_opts() -> AgentIoOptions {
 
 #[must_use]
 pub fn no_session_client() -> CursorSdkClient {
-    crate::backends::cursor_sdk::cursor_sdk_client_from_raw("cursor:auto", io_opts(), 1)
+    crate::backends::cursor_sdk::cursor_sdk_client_from_raw(
+        "cursor:auto",
+        io_opts(),
+        std::num::NonZeroU32::new(1).unwrap(),
+    )
 }
 
 #[must_use]
