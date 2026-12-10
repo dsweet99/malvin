@@ -61,13 +61,7 @@ async fn drive_router_turns(workspace: &std::path::Path) -> MockRouterTurns {
         crate::cli::router_flow::prepare_router_prompt_store().expect("prompt store");
     let shared = SharedOpts::test_defaults();
     let router = RouterOpts::test_defaults();
-    let io = malvin::agent_process::AgentIoOptions {
-        no_tee: true,
-        raw_output: true,
-        show_thoughts_on_stdout: false,
-        emit_stdout_markdown: false,
-        log_full_outgoing_prompts: false,
-    };
+    let io = malvin::agent_process::AgentIoOptions::Silent;
     let mut client =
         malvin::backends::agent_backend::SdkClient::new(shared.model.first().clone(), io);
     let log_path = router_iteration_log_path(&artifacts, 1);

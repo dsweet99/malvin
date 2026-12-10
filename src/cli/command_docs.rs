@@ -27,17 +27,24 @@ pub(crate) const fn command_doc_markdown(cmd: &Commands) -> &'static str {
 
 #[must_use]
 pub(crate) fn doc_text(command: Option<&Commands>) -> String {
-    command.map_or_else(
+    render_doc(&command.map_or_else(
         || format!("{MALVIN_OVERVIEW_DOC}\n---\n\n{ROUTER_DOC}"),
         |cmd| command_doc_markdown(cmd).to_string(),
-    )
+    ))
+}
+
+#[must_use]
+pub(crate) fn render_doc(markdown: &str) -> String {
+    markdown
+        .replace("{{ advice_path }}", malvin::MALVIN_ADVICE_REL)
+        .replace("{{ env_settings }}", &malvin::env_settings::env_settings_doc())
 }
 
 pub(crate) fn print_doc_to_writer(
     command: Option<&Commands>,
     mut out: impl Write,
 ) -> Result<(), String> {
-    let text = doc_text(command).replace("{{ advice_path }}", malvin::MALVIN_ADVICE_REL);
+    let text = doc_text(command);
     out.write_all(text.as_bytes())
         .map_err(|e| format!("stdout: {e}"))?;
     Ok(())

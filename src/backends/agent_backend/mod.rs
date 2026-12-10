@@ -36,10 +36,7 @@ mod backend_error_stop_tests;
 mod agent_backend_kiss_cov;
 
 pub use backend_error_tracker::{BackendErrorTracker, MAX_CONSECUTIVE_SAME_BACKEND_ERRORS};
-pub use factory::{
-    AgentStdoutTeeFlags, agent_io_options, build_agent_backend, build_agent_backend_with_tee,
-    default_workflow_stdout_tee_flags,
-};
+pub use factory::build_agent_backend;
 pub use sdk_client::{SdkClient, ensure_run_timing_for_session, set_implement_display_name};
 #[cfg(test)]
 pub(crate) use sdk_client::{begun_cwd, live_session, live_session_mut};

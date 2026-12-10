@@ -69,7 +69,7 @@ pub(crate) fn feed_do_dm_run_result(text: &str) {
 
 fn emit_assistant(session: &StreamLog, text: &str) {
     append_trace_raw(session, "assistant", text);
-    if session.io.no_tee || text.is_empty() {
+    if !session.io.tees() || text.is_empty() {
         return;
     }
     tee_coalesced(session, SessionUpdateChunkKind::Message, text);
@@ -77,7 +77,7 @@ fn emit_assistant(session: &StreamLog, text: &str) {
 
 fn emit_thinking(session: &StreamLog, text: &str) {
     append_trace_raw(session, "thinking", text);
-    if session.io.no_tee || !session.io.show_thoughts_on_stdout || text.is_empty() {
+    if !session.io.tees() || text.is_empty() {
         return;
     }
     tee_coalesced(session, SessionUpdateChunkKind::Thought, text);

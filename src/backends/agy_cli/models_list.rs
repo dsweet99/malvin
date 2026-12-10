@@ -1,11 +1,9 @@
 use std::process::Command;
-use std::time::Duration;
 
 use crate::config::agy_model_caps::{
     parse_agy_model_caps, write_agy_model_caps,
 };
 
-const LIST_TIMEOUT: Duration = Duration::from_mins(1);
 const ERROR_CHARS: usize = 240;
 
 pub fn list_agy_display_models() -> Result<Vec<(String, String)>, String> {
@@ -28,7 +26,9 @@ fn fetch_agy_model_caps() -> Result<Vec<crate::config::agy_model_caps::AgyModelC
     cmd.arg("models").stdin(std::process::Stdio::null());
     let output = crate::command_output_timeout::command_output_with_timeout(
         cmd,
-        LIST_TIMEOUT,
+        crate::backends::model_list_timeout::model_list_timeout(
+            crate::config::model_id::ModelBackend::Agy,
+        ),
         "agy models",
     )?;
     if !output.status.success() {

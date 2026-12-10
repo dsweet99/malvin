@@ -21,17 +21,8 @@ impl ModelFallbackReason {
     }
 }
 
-fn run_was_aborted(error: &str) -> bool {
-    error.contains(" restore:")
-        || error.starts_with("ABORT:")
-        || error.contains("workspace session restore failed")
-}
-
 #[must_use]
 pub fn model_fallback_reason(error: &str) -> Option<ModelFallbackReason> {
-    if run_was_aborted(error) {
-        return None;
-    }
     if super::agent_string_is_backend_not_installed(error) {
         return Some(ModelFallbackReason::BackendNotInstalled);
     }
@@ -61,13 +52,11 @@ mod tests {
     }
 
     #[test]
-    fn aborted_runs_and_other_failures_do_not_fall_back() {
-        for error in [
-            "ABORT: pi backend not installed: x",
-            "pi backend not installed: x; workspace session restore failed",
-            "cannot use this model",
-        ] {
-            assert_eq!(model_fallback_reason(error), None, "{error}");
-        }
+    fn agent_text_mentioning_restore_still_falls_back() {
+        assert_eq!(
+            model_fallback_reason("Insufficient funds; git restore: pathspec did not match"),
+            Some(ModelFallbackReason::Account(AccountDenial::Funds))
+        );
+        assert_eq!(model_fallback_reason("cannot use this model"), None);
     }
 }

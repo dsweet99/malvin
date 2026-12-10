@@ -2,13 +2,7 @@ use crate::agent_process::{AgentIoOptions, CoderPromptOptions};
 use crate::backends::cursor_sdk::CursorSdkClient;
 
 pub(super) fn bug_mock_io_forced() -> AgentIoOptions {
-    AgentIoOptions {
-        no_tee: true,
-        raw_output: true,
-        show_thoughts_on_stdout: false,
-        emit_stdout_markdown: false,
-        log_full_outgoing_prompts: false,
-    }
+    AgentIoOptions::Silent
 }
 
 pub(super) fn bug_install_env(mock: &std::path::Path) {

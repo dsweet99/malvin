@@ -1,4 +1,5 @@
 use super::*;
+use crate::config::model_caps::LevelSupport;
 
 fn row(id: &str, efforts: &[&str]) -> Value {
     let efforts: Vec<Value> = efforts
@@ -47,11 +48,36 @@ fn off_and_minimal_are_checked_as_the_level_codex_receives() {
 }
 
 #[test]
-fn a_row_without_listed_efforts_accepts_any_level() {
+fn a_row_without_listed_efforts_passes_any_level_through() {
     let caps = caps();
     let bare = find_codex_model(&caps, "bare").expect("bare");
-    assert!(bare.thinking.is_empty());
+    assert_eq!(bare.thinking, LevelSupport::Unknown);
     assert!(bare.check_thinking(ThinkingLevel::Ultra).is_ok());
+}
+
+#[test]
+fn a_row_with_an_empty_effort_list_rejects_thinking() {
+    let none = CodexModelCaps::from_catalog_row(&row("plain", &[])).expect("row");
+    assert_eq!(none.thinking, LevelSupport::Unsupported);
+    let err = none.check_thinking(ThinkingLevel::Low).expect_err("none");
+    assert!(err.contains("does not support `thinking`"), "{err}");
+}
+
+#[test]
+fn a_cache_from_older_malvin_still_reads_with_its_old_meaning() {
+    crate::test_support::test_utils::with_isolated_home(|_| {
+        crate::atomic_file::write_json_pretty(
+            &codex_models_cache_path(),
+            &serde_json::json!([
+                { "id": "a", "thinking": ["low"] },
+                { "id": "b", "thinking": [] }
+            ]),
+        )
+        .expect("write");
+        let caps = cached_codex_model_caps();
+        assert_eq!(caps[0].thinking, LevelSupport::Levels(vec![ThinkingLevel::Low]));
+        assert_eq!(caps[1].thinking, LevelSupport::Unknown);
+    });
 }
 
 #[test]
@@ -70,7 +96,9 @@ fn family_names_resolve_to_the_first_variant_and_exact_ids_win() {
 fn the_cache_round_trips_and_a_missing_cache_reads_as_empty() {
     crate::test_support::test_utils::with_isolated_home(|_| {
         assert!(cached_codex_model_caps().is_empty());
-        write_codex_model_caps(&caps()).expect("write");
-        assert_eq!(cached_codex_model_caps(), caps());
+        let mut caps = caps();
+        caps.push(CodexModelCaps::from_catalog_row(&row("plain", &[])).expect("row"));
+        write_codex_model_caps(&caps).expect("write");
+        assert_eq!(cached_codex_model_caps(), caps);
     });
 }

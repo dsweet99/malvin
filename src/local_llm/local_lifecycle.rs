@@ -91,7 +91,7 @@ mod tests {
             &std::process::id().to_string(),
             true,
         );
-        assert!(super::super::local_llm_ollama::process_alive(
+        assert!(crate::agent_process::pid_alive(
             std::process::id()
         ));
     }

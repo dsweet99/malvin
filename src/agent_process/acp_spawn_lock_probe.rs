@@ -11,7 +11,6 @@ pub(super) enum LockProbe {
     Missing,
     Held,
     Busy(String),
-    InProgress,
     Stale,
 }
 
@@ -30,7 +29,7 @@ fn probe_self_holder(slot: &str, path: &Path) -> LockProbe {
             "ACP spawn lock slot {slot:?} already held in this malvin process at {}",
             path.display()
         )),
-        None => LockProbe::InProgress,
+        None => LockProbe::Stale,
     }
 }
 
@@ -48,20 +47,10 @@ fn probe_foreign_holder(holder_pid: u32, self_pid: u32, path: &Path) -> LockProb
 }
 
 pub(super) fn probe_existing_acp_spawn_lock(path: &Path, slot: &str, self_pid: u32) -> LockProbe {
-    if !path.is_file() {
-        return LockProbe::Missing;
+    match crate::pid_lock::read_lock_state(path) {
+        crate::pid_lock::LockState::Missing => LockProbe::Missing,
+        crate::pid_lock::LockState::Invalid => LockProbe::Stale,
+        crate::pid_lock::LockState::Holder(pid) if pid == self_pid => probe_self_holder(slot, path),
+        crate::pid_lock::LockState::Holder(pid) => probe_foreign_holder(pid, self_pid, path),
     }
-    let Ok(contents) = std::fs::read_to_string(path) else {
-        return LockProbe::Stale;
-    };
-    if contents.trim().is_empty() {
-        return LockProbe::InProgress;
-    }
-    let Some(holder_pid) = crate::session_name::parse_holder_pid(&contents) else {
-        return LockProbe::Stale;
-    };
-    if holder_pid == self_pid {
-        return probe_self_holder(slot, path);
-    }
-    probe_foreign_holder(holder_pid, self_pid, path)
 }

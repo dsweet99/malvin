@@ -34,7 +34,7 @@ fn suboptions_parse_in_any_order_and_each_is_optional() {
         all
     );
     assert_eq!(
-        parse_modal_spec(" timeout=120 , mem=32GB, ncpu=8,gpu=A100-80GB:4 ").unwrap(),
+        parse_modal_spec(" timeout=120 , mem=32GiB, ncpu=8,gpu=A100-80GB:4 ").unwrap(),
         all
     );
     assert_eq!(parse_modal_spec("").unwrap(), ModalOptions::default());
@@ -65,7 +65,7 @@ fn suboptions_reject_unknown_duplicate_and_malformed_items() {
         assert!(parse_memory(bad).is_err(), "{bad}");
         assert!(parse_modal_spec(&format!("mem={bad}")).is_err(), "{bad}");
     }
-    for (ok, n) in [("8", 8), ("16G", 16), ("32GiB", 32), (" 4gb ", 4)] {
+    for (ok, n) in [("8", 8), ("16G", 16), ("32GiB", 32), (" 4g ", 4), ("2048MiB", 2)] {
         assert_eq!(parse_memory(ok), Ok(n));
     }
     assert!(
@@ -105,10 +105,10 @@ fn value_parsers_accept_documented_forms_only() {
     }
     assert_eq!(parse_ncpu("16"), Ok(16));
     assert!(parse_ncpu("0").is_err() && parse_ncpu("1.5").is_err() && parse_ncpu("-1").is_err());
-    for (raw, gb) in [("8", 8), ("16G", 16), ("16gb", 16), (" 64GiB ", 64)] {
+    for (raw, gb) in [("8", 8), ("16G", 16), (" 64GiB ", 64)] {
         assert_eq!(parse_memory(raw), Ok(gb), "{raw}");
     }
-    for bad in ["0", "", "G", "1.5G", "8MB", "-8", "8TB"] {
+    for bad in ["0", "", "G", "1.5G", "8MB", "-8", "8TB", "16GB", "16gb", "16gib", "+8"] {
         assert!(parse_memory(bad).is_err(), "{bad}");
     }
     assert_eq!(parse_timeout("30"), Ok(1800));

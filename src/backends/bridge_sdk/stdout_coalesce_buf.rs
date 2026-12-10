@@ -35,7 +35,7 @@ impl StdoutCoalesceBuf {
         let emissions = flush(self);
         write_coalesced_emissions(self.shared.io, emissions);
         mark_line_open(self.shared.io, false);
-        if !self.shared.io.no_tee {
+        if self.shared.io.tees() {
             crate::output::flush_formatted_markdown_tables();
         }
     }

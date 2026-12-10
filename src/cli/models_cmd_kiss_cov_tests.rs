@@ -68,7 +68,6 @@ fn kiss_cov_models_cmd_run_helpers() {
     assert_eq!(lines, vec!["only-one".to_string()]);
     print_parsed_or_fallback("fallback\n");
     let _ = cursor_list_models_timeout();
-    let _ = stringify!(DEFAULT_CURSOR_LIST_MODELS_TIMEOUT_MS);
     let _ = stringify!(cursor_model_listing);
     let _ = stringify!(cursor_listing_via_sdk);
     let _ = stringify!(cursor_listing_via_cli);

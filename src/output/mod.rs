@@ -62,10 +62,7 @@ pub use stdout_display::{
     print_stdout_italic_text, print_stdout_line, print_stdout_raw_line,
     print_stdout_raw_line_with_ts, print_stdout_text,
 };
-pub use stdout_display_md::{
-    flush_formatted_markdown_tables, print_stdout_line_with_markdown,
-    print_stdout_text_with_markdown,
-};
+pub use stdout_display_md::{flush_formatted_markdown_tables, print_stdout_line_with_markdown};
 #[cfg(test)]
 pub(crate) use stdout_mode::DO_DM_TEST_LOCK;
 pub use stdout_mode::{
@@ -134,9 +131,7 @@ pub use stderr_log::{print_log_error, print_log_warning, print_stderr_line};
 pub use line_format::{format_line, format_line_with_timestamp};
 #[cfg(test)]
 pub(crate) use prompt_log::init_stdout_style_for_test;
-pub use prompt_log::{
-    append_outgoing_prompt_log_lines, init_stdout_style, print_outgoing_prompt_log,
-};
+pub use prompt_log::{init_stdout_style, print_outgoing_prompt_log};
 pub use style::{ERROR_WHO, MALVIN_WHO, WARNING_WHO};
 #[cfg(test)]
 pub(crate) use style::{STDOUT_LOG_TEST_LOCK, push_captured_stderr_line};

@@ -4,12 +4,7 @@ use crate::config::model_id::ModelBackend;
 
 #[test]
 fn test_io_returns_agent_io_options_with_expected_flags() {
-    let io = test_io();
-    assert!(io.no_tee);
-    assert!(io.raw_output);
-    assert!(!io.show_thoughts_on_stdout);
-    assert!(!io.emit_stdout_markdown);
-    assert!(!io.log_full_outgoing_prompts);
+    assert_eq!(test_io(), crate::agent_process::AgentIoOptions::Silent);
 }
 
 #[test]

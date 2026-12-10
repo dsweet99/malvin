@@ -1,4 +1,5 @@
 use super::*;
+use crate::config::model_caps::LevelSupport;
 
 const LISTING: &str = "\
 gemini-4-neon-high\tGemini 4 Neon (High)\n\
@@ -74,5 +75,22 @@ fn cache_round_trip_and_lookup() {
                 .id,
             "gemini-4-neon"
         );
+    });
+}
+
+#[test]
+fn a_cache_from_older_malvin_still_reads() {
+    crate::test_support::test_utils::with_isolated_home(|_| {
+        crate::atomic_file::write_json_pretty(
+            &agy_models_cache_path(),
+            &serde_json::json!([
+                { "id": "a", "display": "A", "effort": ["low"] },
+                { "id": "b", "display": "B", "effort": [] }
+            ]),
+        )
+        .expect("write");
+        let caps = cached_agy_model_caps();
+        assert_eq!(caps[0].effort, LevelSupport::Levels(vec![ThinkingLevel::Low]));
+        assert_eq!(caps[1].effort, LevelSupport::Unsupported);
     });
 }

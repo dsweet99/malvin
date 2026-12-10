@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use malvin::acp_post_run::{
-    duplicate_safe_restore_error, merge_acp_and_timing_results,
+    PostRunError, merge_acp_and_timing_results,
     merge_acp_with_workspace_session_restore_and_check_abort, prefer_primary_over_secondary,
 };
 
@@ -31,12 +31,8 @@ fn merge_both_ok() {
 
 fn prefer_primary_appends_secondary_error_when_primary_fails() {
     assert_eq!(
-        prefer_primary_over_secondary(
-            Err("wf".into()),
-            Err("restore".into()),
-            "workspace session restore failed",
-        ),
-        Err("wf; workspace session restore failed: restore".into())
+        prefer_primary_over_secondary(Err("wf".into()), Err("end".into()), "end coder session"),
+        Err("wf; end coder session: end".into())
     );
 }
 
@@ -45,15 +41,6 @@ fn prefer_primary_surfaces_secondary_when_primary_ok() {
         prefer_primary_over_secondary(Ok(()), Err("restore".into()), "x"),
         Err("restore".into())
     );
-}
-
-fn merge_error_mentions_restore_detects_workspace_failure() {
-    assert!(malvin::acp_post_run::merge_error_mentions_restore(
-        "workspace session restore failed: disk"
-    ));
-    assert!(!malvin::acp_post_run::merge_error_mentions_restore(
-        "unrelated"
-    ));
 }
 
 fn prefer_primary_ok_when_both_ok() {
@@ -67,19 +54,41 @@ fn prefer_primary_surfaces_primary_when_secondary_ok() {
     );
 }
 
-fn duplicate_safe_restore_error_does_not_repeat_restore_prefix() {
+fn post_run_error_text_keeps_the_established_wording() {
+    let restore = PostRunError::RestoreFailed {
+        agent: Some("wf failed".into()),
+        restore: "malvin_checks restore: denied".into(),
+    };
     assert_eq!(
-        duplicate_safe_restore_error("wf failed; workspace session restore failed: restore")
-            .as_str(),
-        "wf failed; workspace session restore failed: restore"
+        restore.to_string(),
+        "wf failed; workspace session restore failed: malvin_checks restore: denied"
+    );
+    let aborted = PostRunError::Aborted {
+        reason: "stop".into(),
+        detail: Some(Box::new(restore)),
+    };
+    assert_eq!(
+        aborted.to_string(),
+        "ABORT: stop; wf failed; workspace session restore failed: malvin_checks restore: denied"
     );
 }
 
-fn duplicate_safe_restore_error_adds_restore_prefix_when_missing() {
+fn only_agent_failures_are_fallback_candidates() {
     assert_eq!(
-        duplicate_safe_restore_error("wf failed"),
-        "workspace session restore failed: wf failed"
+        PostRunError::Agent("git restore: x".into()).fallback_candidate(),
+        Some("git restore: x")
     );
+    let restore = PostRunError::RestoreFailed {
+        agent: Some("Insufficient funds".into()),
+        restore: "disk".into(),
+    };
+    assert_eq!(restore.fallback_candidate(), None);
+    let aborted = PostRunError::Aborted {
+        reason: "stop".into(),
+        detail: None,
+    };
+    assert_eq!(aborted.fallback_candidate(), None);
+    assert_eq!(PostRunError::AbortCheck("io".into()).fallback_candidate(), None);
 }
 
 fn merge_with_abort_after_successful_restore() {
@@ -94,7 +103,14 @@ fn merge_with_abort_after_successful_restore() {
         &result,
     )
     .unwrap_err();
-    assert_eq!(err, "ABORT: stop");
+    assert_eq!(
+        err,
+        PostRunError::Aborted {
+            reason: "stop".into(),
+            detail: None
+        }
+    );
+    assert_eq!(err.to_string(), "ABORT: stop");
 }
 
 fn merge_with_abort_does_not_claim_restore_failed_when_restore_succeeded() {
@@ -109,17 +125,13 @@ fn merge_with_abort_does_not_claim_restore_failed_when_restore_succeeded() {
         &result,
     )
     .unwrap_err();
-    assert!(err.contains("ABORT: stop"));
-    assert!(err.contains("wf failed"));
-    assert!(
-        !err.contains("workspace session restore failed"),
-        "restore succeeded; got: {err}"
+    assert_eq!(
+        err,
+        PostRunError::Aborted {
+            reason: "stop".into(),
+            detail: Some(Box::new(PostRunError::Agent("wf failed".into())))
+        }
     );
-}
-
-fn duplicate_safe_restore_error_recognizes_slot_restore_prefix() {
-    let err = "wf failed; malvin_checks restore: permission denied";
-    assert_eq!(duplicate_safe_restore_error(err), err);
 }
 
 fn work_dir_with_checks(
@@ -143,8 +155,10 @@ fn merge_with_abort_combines_restore_failure() {
         &result,
     )
     .unwrap_err();
-    assert!(err.contains("ABORT: stop"));
-    assert!(err.contains("wf failed"));
+    let text = err.to_string();
+    assert!(text.contains("ABORT: stop"), "{text}");
+    assert!(text.contains("wf failed"), "{text}");
+    assert_eq!(err.fallback_candidate(), None);
 }
 
 #[test]
@@ -154,13 +168,11 @@ fn kiss_bundled_cli_acp_post_run_tests() {
     merge_both_ok();
     prefer_primary_appends_secondary_error_when_primary_fails();
     prefer_primary_surfaces_secondary_when_primary_ok();
-    merge_error_mentions_restore_detects_workspace_failure();
     prefer_primary_ok_when_both_ok();
     prefer_primary_surfaces_primary_when_secondary_ok();
-    duplicate_safe_restore_error_does_not_repeat_restore_prefix();
-    duplicate_safe_restore_error_adds_restore_prefix_when_missing();
+    post_run_error_text_keeps_the_established_wording();
+    only_agent_failures_are_fallback_candidates();
     merge_with_abort_after_successful_restore();
     merge_with_abort_does_not_claim_restore_failed_when_restore_succeeded();
-    duplicate_safe_restore_error_recognizes_slot_restore_prefix();
     merge_with_abort_combines_restore_failure();
 }

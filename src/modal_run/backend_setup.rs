@@ -6,8 +6,11 @@ use crate::config::model_id::{ModelBackend, ParsedModel, parse_model_id};
 
 use super::backends::{PI_DIR, PI_ENTRY, PI_PACKAGE, local_codex_version, local_pi_version};
 use super::credentials::modal_credentials_present;
+use crate::backends::codex_sdk::auth::{CODEX_HOME, codex_home_override, codex_login_candidates};
 use crate::backends::cursor_sdk::auth::CURSOR_KEYS;
-use crate::local_llm::provider_metadata::OPENAI_API_KEY;
+use crate::local_llm::provider_metadata::{
+    OPENAI_API_KEY, PI_CODING_AGENT_DIR, pi_agent_dir_override, pi_login_candidates,
+};
 
 struct CursorSetup;
 struct PiSetup;
@@ -75,14 +78,13 @@ impl ModalBackendSetup for PiSetup {
     }
 
     fn sandbox_env(&self) -> BTreeMap<String, String> {
-        BTreeMap::from([("MALVIN_PI".to_string(), PI_ENTRY.to_string())])
+        let mut env = BTreeMap::from([("MALVIN_PI".to_string(), PI_ENTRY.to_string())]);
+        env.extend(dir_override_env(PI_CODING_AGENT_DIR, pi_agent_dir_override()));
+        env
     }
 
     fn login_candidates(&self, home: &Path) -> Vec<PathBuf> {
-        let dir = std::env::var_os("PI_CODING_AGENT_DIR")
-            .filter(|v| !v.is_empty())
-            .map_or_else(|| home.join(".pi/agent"), PathBuf::from);
-        vec![dir.join("auth.json"), dir.join("models.json")]
+        pi_login_candidates(home)
     }
 
     fn credential_preflight(&self, model: &ParsedModel, _home: &Path) -> Result<(), String> {
@@ -106,11 +108,11 @@ impl ModalBackendSetup for CodexSetup {
     }
 
     fn sandbox_env(&self) -> BTreeMap<String, String> {
-        BTreeMap::new()
+        dir_override_env(CODEX_HOME, codex_home_override())
     }
 
     fn login_candidates(&self, home: &Path) -> Vec<PathBuf> {
-        vec![home.join(".codex/auth.json")]
+        codex_login_candidates(home)
     }
 
     fn credential_preflight(&self, _model: &ParsedModel, home: &Path) -> Result<(), String> {
@@ -119,10 +121,22 @@ impl ModalBackendSetup for CodexSetup {
         {
             return Ok(());
         }
+        let candidates = self
+            .login_candidates(home)
+            .iter()
+            .map(|p| p.display().to_string())
+            .collect::<Vec<_>>()
+            .join(" or ");
         Err(format!(
-            "malvin --remote=modal:sandbox with a codex: model needs {OPENAI_API_KEY} or ~/.codex/auth.json."
+            "malvin --remote=modal:sandbox with a codex: model needs {OPENAI_API_KEY} or {candidates}."
         ))
     }
+}
+
+fn dir_override_env(key: &str, dir: Option<PathBuf>) -> BTreeMap<String, String> {
+    dir.map(|d| (key.to_string(), d.display().to_string()))
+        .into_iter()
+        .collect()
 }
 
 pub fn setups_for(models: &str) -> Result<Vec<&'static dyn ModalBackendSetup>, String> {

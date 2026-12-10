@@ -10,13 +10,9 @@ use super::{
 };
 
 fn sample_io() -> AgentIoOptions {
-    AgentIoOptions {
-        no_tee: false,
-        raw_output: false,
-        show_thoughts_on_stdout: false,
-        emit_stdout_markdown: false,
-        log_full_outgoing_prompts: false,
-    }
+    AgentIoOptions::Tee {
+            emit_stdout_markdown: false,
+        }
 }
 
 fn message(
@@ -138,43 +134,19 @@ fn cap_still_emits_without_waiting() {
     assert_eq!(got[0].1, chunk);
     assert!(!pending(&buf));
 }
-fn write_coalesced_emissions_prints_message_and_write_coalesced_emissions_skips_hidden_thought() {
+fn write_coalesced_emissions_prints_message() {
     {
         enable_stdout_capture();
         write_coalesced_emissions(sample_io(), vec![message("Hi")]);
         let shown = take_captured_stdout();
         assert!(shown.contains("Hi"), "{shown}");
     }
-    {
-        enable_stdout_capture();
-        write_coalesced_emissions(
-            sample_io(),
-            vec![(
-                SessionUpdateChunkKind::Thought,
-                "secret".into(),
-                None,
-                false,
-            )],
-        );
-        assert!(take_captured_stdout().is_empty());
-    }
 }
 
 fn write_coalesced_emissions_skips_when_not_teeing() {
-    let mut io = sample_io();
-    io.no_tee = true;
     enable_stdout_capture();
-    write_coalesced_emissions(io, vec![message("hidden")]);
+    write_coalesced_emissions(AgentIoOptions::Silent, vec![message("hidden")]);
     assert!(take_captured_stdout().is_empty());
-}
-
-fn write_coalesced_emissions_prints_raw_message() {
-    let mut io = sample_io();
-    io.raw_output = true;
-    enable_stdout_capture();
-    write_coalesced_emissions(io, vec![message("raw")]);
-    let raw = take_captured_stdout();
-    assert!(raw.contains("raw"), "{raw}");
 }
 
 #[test]
@@ -186,9 +158,8 @@ fn merged_default_idle_is_250ms_and_newline_emits_immediately_and_leaves_nothing
     flush_and_write_prints_a_partial_line();
     drop_does_not_wait_out_the_idle_window();
     cap_still_emits_without_waiting();
-    write_coalesced_emissions_prints_message_and_write_coalesced_emissions_skips_hidden_thought();
+    write_coalesced_emissions_prints_message();
     write_coalesced_emissions_skips_when_not_teeing();
-    write_coalesced_emissions_prints_raw_message();
 }
 
 #[test]
@@ -200,11 +171,9 @@ fn write_coalesced_emissions_skips_empty_line() {
 
 #[test]
 fn shown_thought_is_written() {
-    let mut io = sample_io();
-    io.show_thoughts_on_stdout = true;
     enable_stdout_capture();
     write_coalesced_emissions(
-        io,
+        sample_io(),
         vec![(
             SessionUpdateChunkKind::Thought,
             "ponder".into(),

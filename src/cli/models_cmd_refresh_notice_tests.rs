@@ -15,7 +15,7 @@ fn assert_refresh(case: RefreshCase) {
     let expect_run = !matches!(case, RefreshCase::Skip);
     let mut ran = false;
     enable_stdout_capture();
-    refresh_models_catalog(force, || ran = true);
+    refresh_models_catalog(force, |_| ran = true);
     let out = take_captured_stdout();
     assert_eq!(ran, expect_run, "{out}");
     assert_eq!(

@@ -14,7 +14,7 @@ fn malvin_home_config_bytes_need_repair(bytes: &[u8]) -> bool {
 }
 
 fn invalid_config_backup_path(config: &Path) -> PathBuf {
-    let stamp = chrono::Local::now().format("%Y%m%d_%H%M%S");
+    let stamp = crate::workspace::run_id_format::utc_name_stamp_now();
     let id = super::alloc::random_backup_id(0);
     let mut name = config.as_os_str().to_os_string();
     name.push(format!(".invalid.{stamp}_{id}"));

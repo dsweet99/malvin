@@ -65,7 +65,7 @@ pub(crate) fn emit_tool(session: &StreamLog, fields: ToolCallFields<'_>) {
 
 fn finish_tool_call(session: &StreamLog, input: &DoneLineInput<'_>, error: Option<&str>) {
     let plain = format_tool_done_line(session, input);
-    if session.io.no_tee || session.io.raw_output {
+    if !session.io.tees() {
         return;
     }
     let plain = append_tool_error(plain, input.phase, error);
@@ -183,7 +183,7 @@ fn tee_tool_line(session: &StreamLog, plain: &str) {
             who: WHO_T,
             line: plain,
             ts: &ts,
-            emit_stdout_markdown: session.io.emit_stdout_markdown,
+            emit_stdout_markdown: session.io.emit_stdout_markdown(),
             dim_payload: false,
         },
         &display,
@@ -243,13 +243,7 @@ mod tests {
         use super::super::bridge_sdk::stream_log::StreamLog;
         use std::sync::{Arc, Mutex};
         let timing = Arc::new(Mutex::new(crate::run_timing::RunTiming::default()));
-        let mut session = StreamLog::new(crate::agent_process::AgentIoOptions {
-            no_tee: true,
-            raw_output: true,
-            show_thoughts_on_stdout: false,
-            emit_stdout_markdown: false,
-            log_full_outgoing_prompts: false,
-        });
+        let mut session = StreamLog::new(crate::agent_process::AgentIoOptions::Silent);
         session.timing = Some(Arc::clone(&timing));
         super::emit_tool(
             &session,

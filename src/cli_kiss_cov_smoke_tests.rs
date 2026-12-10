@@ -88,7 +88,6 @@ fn smoke_cov_cli_cli_symbols_a() {
     let _: Option<crate::cli::Cli> = None;
     let _: Option<crate::cli::Commands> = None;
     let _: Option<crate::cli::models_cmd::ModelsArgs> = None;
-    let _: Option<crate::cli::AgentStdoutTeeFlags> = None;
     let _ = crate::cli::router_flow::prepare_router_prompt_store;
     let router_args = crate::cli::router_flow::RouterArgs {
         request: None,

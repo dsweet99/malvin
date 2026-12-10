@@ -5,7 +5,7 @@ use crate::config::model_id::ParsedModel;
 
 use super::malvin_config_file::load_malvin_config;
 
-const GIB: u64 = 1024 * 1024 * 1024;
+use crate::byte_size::GIB;
 
 pub fn load_logs_gc_config() -> LogsGcConfig {
     load_malvin_config().logs

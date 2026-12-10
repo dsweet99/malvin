@@ -208,16 +208,10 @@ fn retriable_exhausts_after_custom_max_attempts() {
     ));
 }
 
-fn slot_restore_error_stops_retrying_without_sleep() {
-    let msg = "malvin_checks restore: disk full";
+fn agent_text_mentioning_restore_is_retried_like_any_other_error() {
+    let msg = "timed out after git restore: pathspec did not match";
     let out = plan_text_retry(msg, 1, TEST_MAX_ATTEMPTS).unwrap();
-    assert!(matches!(out, AgentRetryOutcome::StopRetrying), "{out:?}");
-}
-
-fn restore_failure_stops_retrying_without_sleep() {
-    let msg = "prompt failed; workspace session restore failed (restore): disk full";
-    let out = plan_text_retry(msg, 1, TEST_MAX_ATTEMPTS).unwrap();
-    assert!(matches!(out, AgentRetryOutcome::StopRetrying), "{out:?}");
+    assert!(matches!(out, AgentRetryOutcome::Sleep(_)), "{out:?}");
 }
 
 fn retries_noun_singular_and_plural() {
@@ -246,7 +240,6 @@ fn kiss_bundled_acp_reader_tests_retry_policy() {
     retriable_second_attempt_sleeps_three_seconds();
     retriable_exhausts_after_max_agent_attempts();
     retriable_exhausts_after_custom_max_attempts();
-    slot_restore_error_stops_retrying_without_sleep();
-    restore_failure_stops_retrying_without_sleep();
+    agent_text_mentioning_restore_is_retried_like_any_other_error();
     retries_noun_singular_and_plural();
 }

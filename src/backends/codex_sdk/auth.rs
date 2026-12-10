@@ -20,13 +20,22 @@ fn has_codex_login() -> bool {
         || auth_file_has_login(&codex_auth_path())
 }
 
+pub(crate) const CODEX_HOME: &str = "CODEX_HOME";
+
+pub(crate) fn codex_home_override() -> Option<PathBuf> {
+    std::env::var_os(CODEX_HOME)
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from)
+}
+
+pub(crate) fn codex_login_candidates(home: &Path) -> Vec<PathBuf> {
+    let dir = codex_home_override().unwrap_or_else(|| home.join(".codex"));
+    vec![dir.join("auth.json")]
+}
+
 fn codex_auth_path() -> PathBuf {
-    if let Some(home) = std::env::var_os("CODEX_HOME").filter(|s| !s.is_empty()) {
-        return PathBuf::from(home).join("auth.json");
-    }
-    crate::workspace::user_home::user_home_dir()
-        .join(".codex")
-        .join("auth.json")
+    codex_login_candidates(&crate::workspace::user_home::user_home_dir())
+        .swap_remove(0)
 }
 
 fn auth_file_has_login(path: &Path) -> bool {

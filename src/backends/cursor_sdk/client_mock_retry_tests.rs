@@ -81,7 +81,6 @@ async fn start_coder_session_requires_bound_header() {
 }
 
 fn setup_open_session_with_header(client: &mut CursorSdkClient, log: &std::path::Path) {
-    client.io.log_full_outgoing_prompts = true;
     let _ = client.attach_run_timing_for_session();
     client.bind_session_header(
         "__MALVIN_DM_START__\nbound-header".into(),
@@ -117,7 +116,7 @@ async fn start_coder_session_sends_header_even_if_session_already_open() {
 fn assert_header_text_in_log(log: &std::path::Path) {
     let text = std::fs::read_to_string(log).expect("log");
     assert!(
-        text.contains("bound-header"),
+        text.lines().any(|line| line.ends_with(" header")),
         "header.md must be sent after early spawn; got {text:?}"
     );
 }

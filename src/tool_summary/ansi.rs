@@ -148,7 +148,7 @@ fn is_tool_metadata_segment(seg: &str) -> bool {
 }
 
 pub(crate) fn is_byte_size_segment(seg: &str) -> bool {
-    seg.ends_with(" B") || seg.ends_with(" KB") || seg.ends_with(" MB")
+    crate::byte_size::is_formatted_byte_size(seg)
 }
 
 pub(crate) fn ansi_style_path_tail(seg: &str) -> String {

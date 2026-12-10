@@ -26,11 +26,10 @@ fn run_two_router_a_turns() -> (usize, usize) {
         malvin::test_support::test_utils::block_on_test_async(async {
             let mut client = open_client(workspace);
             let _ = run_turns(&mut client, workspace, 1).await;
-            let second = run_turns(&mut client, workspace, 2).await;
-            assert!(
-                second.contains("BEGIN MALVIN_HEADER"),
-                "second router_a must include header.md: {second}"
-            );
+            let _ = run_turns(&mut client, workspace, 2).await;
+            let received = std::fs::read_to_string(once_dir.join("prompts")).unwrap_or_default();
+            let headers = received.matches("BEGIN MALVIN_HEADER").count();
+            assert_eq!(headers, 2, "each router_a agent must receive header.md: {received}");
             let _ = client.end_coder_session().await;
             boot_counts(once_dir)
         })
@@ -91,13 +90,7 @@ fn hold_mock_env(once_dir: &std::path::Path) -> malvin::test_support::test_utils
 
 fn open_client(workspace: &std::path::Path) -> SdkClient {
     let shared = SharedOpts::test_defaults();
-    let io = malvin::agent_process::AgentIoOptions {
-        no_tee: true,
-        raw_output: true,
-        show_thoughts_on_stdout: false,
-        emit_stdout_markdown: false,
-        log_full_outgoing_prompts: true,
-    };
+    let io = malvin::agent_process::AgentIoOptions::Silent;
     let mut client = SdkClient::new(shared.model.first().clone(), io);
     client.prompts_log_run_dir = Some(workspace.to_path_buf());
     let _ = client.attach_run_timing_for_session();

@@ -80,11 +80,6 @@ pub(crate) enum AgentRetryOutcome {
     Sleep(std::time::Duration),
 }
 
-pub(crate) fn agent_retry_should_stop(last_error: &str) -> bool {
-    last_error.contains("workspace session restore failed")
-        || crate::run_timing::acp_post_run::merge_error_mentions_restore(last_error)
-}
-
 pub(crate) fn agent_text_is_non_retryable(msg: &str) -> bool {
     agent_string_is_usage_limit(msg)
         || agent_string_is_upgrade_plan(msg)
@@ -103,7 +98,6 @@ pub(crate) fn plan_agent_retry(
 ) -> Result<AgentRetryOutcome, AgentError> {
     match err.fault {
         AgentFault::NonRetryable => return Err(err.clone()),
-        AgentFault::RestoreStop => return Ok(AgentRetryOutcome::StopRetrying),
         AgentFault::SessionNewInternal => return Ok(session_new_internal_outcome(attempt)),
         AgentFault::Ordinary
         | AgentFault::SessionDead

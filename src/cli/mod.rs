@@ -43,7 +43,6 @@ pub(crate) mod workflow_router_shared;
 
 pub use code_flow_a::format_workspace_gate_failure;
 #[cfg(test)]
-pub use malvin::backends::agent_backend::AgentStdoutTeeFlags;
 
 #[cfg(test)]
 #[path = "acp_post_run_tests.rs"]

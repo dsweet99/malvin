@@ -65,7 +65,7 @@ fn maybe_refresh_models_catalog(force: bool) {
     refresh_models_catalog(force, models_cmd_refresh::perform_models_refresh);
 }
 
-fn refresh_models_catalog(force: bool, refresh: impl FnOnce()) {
+fn refresh_models_catalog(force: bool, refresh: impl FnOnce(bool)) {
     let due = models_cmd_refresh::models_refresh_is_due(malvin::clock::unix_now_secs());
     if !force && !due {
         return;
@@ -73,7 +73,7 @@ fn refresh_models_catalog(force: bool, refresh: impl FnOnce()) {
     if !force {
         super::refresh_notice::print_refreshing();
     }
-    refresh();
+    refresh(force);
 }
 
 #[cfg(test)]

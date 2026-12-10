@@ -1,8 +1,7 @@
 use crate::agent_process::sandbox_oom::gate_iteration_oom_killed;
 use crate::artifacts::RunArtifacts;
-use crate::config::mem_limit_config::{
-    format_memory_gib, load_mem_limit_bytes, system_total_memory_bytes,
-};
+use crate::byte_size::format_bytes;
+use crate::config::mem_limit_config::{load_mem_limit_bytes, system_total_memory_bytes};
 
 #[must_use]
 pub fn format_current_state(
@@ -105,12 +104,12 @@ pub fn format_sandbox_memory_line() -> String {
     let rss = current_sandbox_rss_bytes().unwrap_or(0);
     let available = limit.saturating_sub(rss);
     let mut parts = vec![
-        format!("limit {}", format_memory_gib(limit)),
-        format!("in use {}", format_memory_gib(rss)),
-        format!("available {}", format_memory_gib(available)),
+        format!("limit {}", format_bytes(limit)),
+        format!("in use {}", format_bytes(rss)),
+        format!("available {}", format_bytes(available)),
     ];
     if let Some(host) = system_total_memory_bytes() {
-        parts.push(format!("host total {}", format_memory_gib(host)));
+        parts.push(format!("host total {}", format_bytes(host)));
     }
     format!("Sandbox memory: {}", parts.join(", "))
 }

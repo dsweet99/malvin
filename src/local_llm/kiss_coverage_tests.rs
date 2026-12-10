@@ -38,7 +38,6 @@ fn kiss_cov_local_llm() {
     let _ = stringify!(ManagerRequest);
     let _ = stringify!(ManagerResponse);
     let _ = stringify!(ensure_provider_running);
-    let _ = stringify!(try_acquire_lock);
     let _ = stringify!(KEYLESS_LOCAL_REACHABILITY_TIMEOUT);
     let _ = stringify!(scheme_and_rest);
     let _ = stringify!(default_port_for_scheme);

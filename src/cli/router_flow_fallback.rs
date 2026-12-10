@@ -73,7 +73,10 @@ async fn run_selected_model(
         input.artifacts,
         &outcome.last_backups,
     )
-    .map_err(RouterModelError::Model)
+    .map_err(|error| match error {
+        malvin::acp_post_run::PostRunError::Agent(agent) => RouterModelError::Model(agent),
+        other => RouterModelError::Workflow(other.to_string().into()),
+    })
 }
 
 #[cfg(test)]

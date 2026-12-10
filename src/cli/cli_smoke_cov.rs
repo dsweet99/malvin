@@ -47,24 +47,6 @@ fn smoke_merge_acp_with_workspace_session_restore_and_check_abort_no_result_file
     );
 }
 
-fn smoke_agent_io_options_maps_flags() {
-    use super::AgentStdoutTeeFlags;
-    use malvin::backends::agent_backend::agent_io_options;
-    let io = agent_io_options(
-        false,
-        AgentStdoutTeeFlags {
-            emit_stdout_markdown: true,
-            raw_output: true,
-            show_thoughts_on_stdout: false,
-        },
-    );
-    assert!(!io.no_tee);
-    assert!(io.raw_output);
-    assert!(!io.show_thoughts_on_stdout);
-    assert!(io.emit_stdout_markdown);
-    assert!(!io.log_full_outgoing_prompts);
-}
-
 fn init_is_not_a_subcommand_and_parses_as_bare_request() {
     use clap::Parser;
     let cli = Cli::try_parse_from(["malvin", "init"]).expect("parse");
@@ -139,7 +121,6 @@ fn kiss_bundled_cli_cli_smoke_cov() {
     smoke_prefer_primary_over_secondary();
     smoke_merge_acp_with_workspace_session_restore();
     smoke_merge_acp_with_workspace_session_restore_and_check_abort_no_result_file();
-    smoke_agent_io_options_maps_flags();
     init_is_not_a_subcommand_and_parses_as_bare_request();
     smoke_cli_parse_models_subcommand();
     smoke_try_tokio_runtime_builds_multi_thread();

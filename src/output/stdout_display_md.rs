@@ -26,10 +26,6 @@ pub fn print_stdout_line_with_markdown(who: &str, line: &str, emit_stdout_markdo
     }
 }
 
-pub fn print_stdout_text_with_markdown(who: &str, text: &str, emit_stdout_markdown: bool) {
-    print_stdout_line_with_markdown(who, text, emit_stdout_markdown);
-}
-
 pub fn flush_formatted_markdown_tables() {
     emit_ready_lines(end_stdout_markdown_message());
 }
@@ -125,7 +121,7 @@ fn print_stdout_para_markdown(who: &str, para: &str, ts: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{print_stdout_line_with_markdown, print_stdout_text_with_markdown};
+    use super::print_stdout_line_with_markdown;
     use crate::ansi_strip::strip_ansi_escapes;
     use crate::output::{
         DO_DM_TEST_LOCK, STDOUT_LOG_TEST_LOCK, WHO_M, enable_stdout_capture,
@@ -163,7 +159,6 @@ mod tests {
         }
         let (bold_display, bold_log) = capture_log(true, true, "Branch is **57 commits** ahead.");
         let (list_display, list_log) = capture_log(true, true, "- **Removed** the mini path.");
-        print_stdout_text_with_markdown(WHO_M, "plain\n", false);
         assert!(bold_log.contains("**57 commits**"), "{bold_log}");
         assert!(!bold_log.contains('\u{1b}'));
         assert!(list_log.contains("**Removed**"), "{list_log}");

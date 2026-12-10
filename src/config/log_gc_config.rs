@@ -79,35 +79,7 @@ pub(crate) fn parse_max_bytes_value(value: &toml::Value) -> Result<Option<u64>, 
     }
 }
 
-pub fn parse_byte_size(raw: &str) -> Option<u64> {
-    let raw = raw.trim();
-    if raw.is_empty() {
-        return None;
-    }
-    let (num, unit) = split_byte_size(raw)?;
-    let n: u64 = num.parse().ok()?;
-    n.checked_mul(unit)
-}
-
-pub(crate) fn split_byte_size(raw: &str) -> Option<(&str, u64)> {
-    const UNITS: [(&str, u64); 9] = [
-        ("TiB", 1024_u64.pow(4)),
-        ("GiB", 1024_u64.pow(3)),
-        ("MiB", 1024_u64.pow(2)),
-        ("KiB", 1024),
-        ("TB", 1000_u64.pow(4)),
-        ("GB", 1000_u64.pow(3)),
-        ("MB", 1000_u64.pow(2)),
-        ("KB", 1000),
-        ("B", 1),
-    ];
-    for (suffix, mult) in UNITS {
-        if let Some(prefix) = raw.strip_suffix(suffix) {
-            return Some((prefix.trim(), mult));
-        }
-    }
-    None
-}
+pub use crate::byte_size::parse_byte_size;
 
 #[cfg(test)]
 #[path = "log_gc_config_tests.rs"]

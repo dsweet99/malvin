@@ -19,10 +19,6 @@ struct OllamaShowResponse {
     capabilities: Vec<String>,
 }
 
-pub(crate) fn process_alive(pid: u32) -> bool {
-    crate::agent_process::pid_alive(pid)
-}
-
 pub(crate) fn stop_pid(pid: u32) {
     crate::agent_process::signal_pid(pid, libc::SIGTERM);
 }
@@ -174,10 +170,11 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
-    fn process_alive_counts_foreign_owned_process_as_alive() {
-        assert!(process_alive(1));
-        assert!(process_alive(std::process::id()));
-        assert!(!process_alive(u32::MAX));
+    fn pid_alive_counts_foreign_owned_process_as_alive() {
+        use crate::agent_process::pid_alive;
+        assert!(pid_alive(1));
+        assert!(pid_alive(std::process::id()));
+        assert!(!pid_alive(u32::MAX));
     }
 
     #[cfg(unix)]

@@ -28,11 +28,16 @@ fn malvin_doc_prints_overview_then_router() {
         "stderr={}",
         String::from_utf8_lossy(&output.stderr)
     );
-    let expected = format!("{MALVIN_MD}\n---\n\n{ROUTER_MD}");
+    let overview = MALVIN_MD.replace(
+        "{{ env_settings }}",
+        &malvin::env_settings::env_settings_doc(),
+    );
+    let expected = format!("{overview}\n---\n\n{ROUTER_MD}");
     assert_eq!(output.stdout.as_slice(), expected.as_bytes());
     let text = String::from_utf8_lossy(&output.stdout);
-    assert!(text.starts_with(MALVIN_MD));
+    assert!(text.starts_with(&overview));
     assert!(text.contains(ROUTER_MD));
+    assert!(text.contains("| `MALVIN_ACP_RPC_TIMEOUT_SECS` |"));
     assert!(text.contains("# malvin (default route)"));
 }
 

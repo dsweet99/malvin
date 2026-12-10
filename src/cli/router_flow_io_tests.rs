@@ -82,13 +82,12 @@ fn router_client_uses_router_style_agent_io_not_do_style() {
         shared.max_acp_retries,
         shared.acp_stdout_markdown_enabled(),
     );
-    let io = backend.io;
-    assert!(
-        !io.raw_output,
-        "bare route must use styled logging, not do-style raw_output"
+    assert_eq!(
+        backend.io,
+        malvin::agent_process::AgentIoOptions::Tee {
+            emit_stdout_markdown: true
+        }
     );
-    assert!(io.show_thoughts_on_stdout);
-    assert!(io.emit_stdout_markdown);
 }
 
 #[test]

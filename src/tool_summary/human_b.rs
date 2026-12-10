@@ -175,13 +175,7 @@ pub(crate) fn raw_byte_size(raw: &Value) -> Option<usize> {
 }
 
 pub(crate) fn humanize_bytes(n: usize) -> String {
-    if n < 1024 {
-        format!("{n} B")
-    } else if n < 1024 * 1024 {
-        format!("{} KB", n.div_ceil(1024))
-    } else {
-        format!("{} MB", n.div_ceil(1024 * 1024))
-    }
+    crate::byte_size::format_bytes(u64::try_from(n).unwrap_or(u64::MAX))
 }
 
 pub(crate) fn humanize_duration(elapsed: std::time::Duration) -> String {

@@ -1,7 +1,6 @@
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 use std::sync::mpsc;
-use std::time::Duration;
 
 use serde_json::Value;
 
@@ -17,7 +16,6 @@ pub(super) fn base_thinking_levels() -> Vec<&'static str> {
         .map(ThinkingLevel::name)
         .collect()
 }
-const RPC_TIMEOUT: Duration = Duration::from_secs(30);
 const MODELS_REQUEST: &str = r#"{"id":"malvin-models","type":"get_available_models"}"#;
 
 pub(super) fn list_rpc_models() -> Result<Vec<(String, String)>, String> {
@@ -55,7 +53,9 @@ fn request_models(child: &mut std::process::Child) -> Result<Vec<Value>, String>
     writeln!(stdin, "{MODELS_REQUEST}")
         .and_then(|()| stdin.flush())
         .map_err(|e| format!("npm pi rpc write: {e}"))?;
-    rx.recv_timeout(RPC_TIMEOUT)
+    rx.recv_timeout(crate::backends::model_list_timeout::model_list_timeout(
+        crate::config::model_id::ModelBackend::Pi,
+    ))
         .unwrap_or_else(|_| Err("npm pi rpc get_available_models timed out".into()))
 }
 

@@ -24,8 +24,8 @@ impl ActiveCoderSession<'_> {
             !self.client.coder.is_idle(),
             "ActiveCoderSession must not wrap an idle coder slot"
         );
-        emit_prompt_stdout(self.client, prompt, who, &opts);
-        append_prompt_files(self.client, prompt, log_path, who)?;
+        emit_prompt_stdout(self.client, who, &opts);
+        append_prompt_files(self.client, log_path, who)?;
         execute_prompt_with_retries(self.client, prompt, &opts).await
     }
 }

@@ -13,8 +13,6 @@ pub use acp_spawn_lock_peer::{
 };
 use acp_spawn_lock_probe::{IN_PROCESS_ACP_LOCK_SLOTS, LockProbe, probe_existing_acp_spawn_lock};
 
-const ACQUIRE_MAX_ATTEMPTS: usize = 4;
-
 static ACTIVE_ACP_LOCK_SLOT: Mutex<Option<String>> = Mutex::new(None);
 
 pub fn set_active_acp_lock_slot(slot: String) {
@@ -64,29 +62,21 @@ pub fn acquire_acp_spawn_lock_for_slot(work_dir: &Path, slot: &str) -> Result<()
     std::fs::create_dir_all(&chamber).map_err(|e| e.to_string())?;
     ensure_acp_spawn_chamber_gitignore(&chamber)?;
 
-    for _ in 0..ACQUIRE_MAX_ATTEMPTS {
+    crate::pid_lock::with_dir_guard(&path, || {
         match probe_existing_acp_spawn_lock(&path, slot, self_pid) {
             LockProbe::Held => return Ok(()),
             LockProbe::Busy(err) => return Err(err),
-            LockProbe::InProgress => {
-                std::thread::sleep(std::time::Duration::from_millis(1));
-                continue;
-            }
-            LockProbe::Stale => {
-                let _ = std::fs::remove_file(&path);
-            }
+            LockProbe::Stale => crate::pid_lock::remove_lock_path(&path),
             LockProbe::Missing => {}
         }
-
         if try_create_lock_file(&path, slot, self_pid)?.is_some() {
             return Ok(());
         }
-    }
-
-    Err(format!(
-        "ACP spawn lock busy at {}; another malvin session cannot spawn another agent on this lock slot while it is active in this workspace",
-        path.display()
-    ))
+        Err(format!(
+            "ACP spawn lock busy at {}; another malvin session cannot spawn another agent on this lock slot while it is active in this workspace",
+            path.display()
+        ))
+    })
 }
 
 pub fn release_acp_spawn_lock(work_dir: &Path, slot: &str) {
@@ -94,12 +84,7 @@ pub fn release_acp_spawn_lock(work_dir: &Path, slot: &str) {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .remove(slot);
-    let path = acp_spawn_lock_path(work_dir, slot);
-    if let Ok(contents) = std::fs::read_to_string(&path)
-        && contents.trim() == std::process::id().to_string()
-    {
-        let _ = std::fs::remove_file(&path);
-    }
+    crate::pid_lock::release_if_held_by(&acp_spawn_lock_path(work_dir, slot), std::process::id());
 }
 
 #[cfg(unix)]
@@ -222,6 +207,26 @@ mod tests {
             assert_eq!(
                 successes, 1,
                 "exactly one concurrent acquire must succeed: {r0:?} {r1:?}"
+            );
+            release_acp_spawn_lock(work, slot);
+        });
+    }
+
+    #[test]
+    fn concurrent_acquire_from_a_stale_lock_admits_one() {
+        crate::test_support::test_utils::with_isolated_home(|work| {
+            let slot = "stale_race";
+            let path = acp_spawn_lock_path(work, slot);
+            std::fs::create_dir_all(path.parent().expect("chamber")).expect("mkdir");
+            std::fs::write(&path, "999999999\n").expect("stale lock");
+            let barrier = Arc::new(Barrier::new(2));
+            let t0 = spawn_concurrent_acquire(Arc::clone(&barrier), work.to_path_buf(), slot);
+            let t1 = spawn_concurrent_acquire(barrier, work.to_path_buf(), slot);
+            let (r0, r1) = (t0.join().expect("t0"), t1.join().expect("t1"));
+            assert_eq!(
+                usize::from(r0.is_ok()) + usize::from(r1.is_ok()),
+                1,
+                "{r0:?} {r1:?}"
             );
             release_acp_spawn_lock(work, slot);
         });

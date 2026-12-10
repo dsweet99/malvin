@@ -4,6 +4,7 @@ pub mod bridge_sdk;
 pub mod claude_sdk;
 pub mod codex_sdk;
 pub mod cursor_sdk;
+pub mod model_list_timeout;
 pub mod pi_backend;
 
 #[path = "agent_backend/acp_attempt_loop.rs"]

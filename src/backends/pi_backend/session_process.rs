@@ -152,13 +152,9 @@ mod tests {
             cwd: std::path::Path::new("."),
             model: &model,
             thinking: model.thinking_level(),
-            io: crate::agent_process::AgentIoOptions {
-                no_tee: false,
-                raw_output: false,
-                show_thoughts_on_stdout: false,
-                emit_stdout_markdown: false,
-                log_full_outgoing_prompts: false,
-            },
+            io: crate::agent_process::AgentIoOptions::Tee {
+            emit_stdout_markdown: false,
+        },
             run_dir: None,
             gate_iteration: crate::gate_loop_session::GateIterationCell::default(),
             trace_path: None,

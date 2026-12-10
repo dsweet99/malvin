@@ -7,13 +7,7 @@ use crate::prompts::PromptStore;
 
 #[must_use]
 pub fn io_opts() -> AgentIoOptions {
-    AgentIoOptions {
-        no_tee: true,
-        raw_output: true,
-        show_thoughts_on_stdout: false,
-        emit_stdout_markdown: false,
-        log_full_outgoing_prompts: false,
-    }
+    AgentIoOptions::Silent
 }
 
 #[must_use]
@@ -45,8 +39,8 @@ mod tests {
     fn io_opts_disables_tee_and_markdown_and_no_session_client_and_empty_backups_smoke() {
         {
             let o = io_opts();
-            assert!(o.no_tee);
-            assert!(!o.emit_stdout_markdown);
+            assert!(!o.tees());
+            assert!(!o.emit_stdout_markdown());
         }
         {
             let _ = no_session_client();

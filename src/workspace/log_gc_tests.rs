@@ -4,7 +4,7 @@ use super::log_gc_prune::{
 use super::*;
 use crate::config::log_gc_config::{
     LogsGcConfig, load_logs_gc_config, parse_byte_size, parse_logs_gc_config,
-    parse_max_bytes_value, split_byte_size,
+    parse_max_bytes_value,
 };
 use crate::test_support::test_utils::TestLogsBucket;
 
@@ -95,7 +95,6 @@ fn log_gc_helpers_cover_policy_edges() {
         parse_max_bytes_value(&toml::Value::String(String::new())).expect("empty"),
         None
     );
-    assert!(split_byte_size("1GiB").is_some());
     crate::test_support::test_utils::with_isolated_home(|work| {
         let protect = work.join("__no_active_run__");
         prune_logs_after_run_created(work, &protect);

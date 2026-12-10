@@ -69,13 +69,7 @@ mod unix_tests {
     }
 
     const fn mock_io() -> crate::agent_process::AgentIoOptions {
-        crate::agent_process::AgentIoOptions {
-            no_tee: true,
-            raw_output: true,
-            show_thoughts_on_stdout: false,
-            emit_stdout_markdown: false,
-            log_full_outgoing_prompts: false,
-        }
+        crate::agent_process::AgentIoOptions::Silent
     }
 
     fn mock_client() -> crate::backends::agent_backend::SdkClient {

@@ -47,9 +47,6 @@ fn retry_stop_fault(msg: &str) -> Option<crate::agent_process::AgentFault> {
     if crate::agent_process::agent_text_is_non_retryable(msg) {
         return Some(AgentFault::NonRetryable);
     }
-    if crate::agent_process::agent_retry_should_stop(msg) {
-        return Some(AgentFault::RestoreStop);
-    }
     if crate::agent_process::agent_string_is_session_new_internal_error(msg) {
         return Some(AgentFault::SessionNewInternal);
     }

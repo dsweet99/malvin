@@ -7,13 +7,9 @@ use crate::agent_process::AgentIoOptions;
 use crate::backends::cursor_sdk::protocol::BridgeEvent;
 
 pub(crate) fn teeing_log() -> StreamLog {
-    StreamLog::new(AgentIoOptions {
-        no_tee: false,
-        raw_output: false,
-        show_thoughts_on_stdout: false,
-        emit_stdout_markdown: false,
-        log_full_outgoing_prompts: false,
-    })
+    StreamLog::new(AgentIoOptions::Tee {
+            emit_stdout_markdown: false,
+        })
 }
 
 pub(crate) fn tool_start() -> BridgeEvent {

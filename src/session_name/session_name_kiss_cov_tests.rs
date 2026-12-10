@@ -1,4 +1,4 @@
-use super::{NameFileState, SessionNameGuard};
+use super::SessionNameGuard;
 
 #[test]
 fn kiss_witness_session_name_types_and_fns() {
@@ -11,9 +11,6 @@ fn kiss_witness_session_name_types_and_fns() {
     let _ = super::generate_auto_name;
     let _ = super::release_name;
     let _ = super::assert_no_peer_name_lock;
-    let state = NameFileState::Absent;
-    let _ = std::hint::black_box(state);
-    let _ = std::mem::discriminant(&NameFileState::Cleared);
     let _auto = super::acquire_session_name(None).ok();
     let _ = std::mem::size_of::<SessionNameGuard>();
 }

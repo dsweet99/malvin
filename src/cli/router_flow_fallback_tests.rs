@@ -170,16 +170,18 @@ fn other_failures_and_single_model_do_not_fallback() {
             "invalid\npoor\n"
         );
     });
-    assert!(!should_fallback(
-        "ABORT: operator stopped; Insufficient funds"
-    ));
-    assert!(!should_fallback(
-        "Insufficient funds; gitignore restore: failed"
-    ));
-    assert!(!should_fallback(
-        "Insufficient funds; workspace session restore failed"
-    ));
-    assert!(!should_fallback("ABORT: You've hit your usage limit"));
+    let aborted = malvin::acp_post_run::PostRunError::Aborted {
+        reason: "operator stopped".into(),
+        detail: Some(Box::new(malvin::acp_post_run::PostRunError::Agent(
+            "Insufficient funds".into(),
+        ))),
+    };
+    assert_eq!(aborted.fallback_candidate(), None);
+    let restore = malvin::acp_post_run::PostRunError::RestoreFailed {
+        agent: Some("Insufficient funds".into()),
+        restore: "gitignore restore: failed".into(),
+    };
+    assert_eq!(restore.fallback_candidate(), None);
     assert!(!should_fallback("rate limit exceeded"));
     assert!(should_fallback("Usage limit exceeded"));
     assert!(should_fallback("Your usage limit has been reached"));

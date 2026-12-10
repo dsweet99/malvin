@@ -18,22 +18,18 @@ fn is_acp_spawn_lock_file(path: &Path) -> bool {
     path.extension().and_then(|e| e.to_str()) == Some("lock")
 }
 
-fn holder_pid_is_stale(contents: &str) -> bool {
-    let Some(holder_pid) = crate::session_name::parse_holder_pid(&contents) else {
-        return true;
-    };
-    !crate::agent_process::pid_alive(holder_pid)
-}
-
 fn remove_if_stale_acp_lock(path: &Path) -> Result<bool, String> {
-    let Ok(contents) = std::fs::read_to_string(path) else {
-        return Ok(false);
-    };
-    if !holder_pid_is_stale(&contents) {
-        return Ok(false);
-    }
-    std::fs::remove_file(path).map_err(|e| e.to_string())?;
-    Ok(true)
+    crate::pid_lock::with_dir_guard(path, || {
+        if crate::pid_lock::read_lock_state(path) == crate::pid_lock::LockState::Missing {
+            return Ok(false);
+        }
+        let left = crate::pid_lock::reclaim_if_stale(
+            path,
+            std::process::id(),
+            crate::agent_process::pid_alive,
+        );
+        Ok(left == crate::pid_lock::LockState::Missing)
+    })
 }
 
 pub fn sweep_stale_acp_spawn_locks(work_dir: &Path) -> Result<usize, String> {

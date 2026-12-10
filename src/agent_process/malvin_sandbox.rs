@@ -4,6 +4,9 @@ use std::sync::{Mutex, OnceLock};
 
 pub use crate::agent_process::acp_spawn_lock::assert_no_peer_acp_spawn_lock;
 use crate::agent_process::acp_spawn_lock::{acquire_acp_spawn_lock, release_acp_spawn_lock};
+use crate::agent_process::active_agent_heartbeat::{
+    register_active_agent_process_group, unregister_active_agent_process_group,
+};
 
 pub use crate::agent_process::parent_death_signal::{
     install_parent_death_signal, install_tokio_parent_death_signal,
@@ -76,6 +79,14 @@ pub fn note_active_sandbox_session(
         release_acp_spawn_lock(work_dir, &acp_lock_slot);
         return Err(error);
     }
+    let prior = ACTIVE_SANDBOX_SESSION
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .take();
+    if let Some(prior) = prior {
+        unregister_active_agent_process_group(prior.pgid);
+    }
+    register_active_agent_process_group(pgid, baseline.clone());
     *ACTIVE_SANDBOX_SESSION
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(ActiveSandboxSession {
@@ -96,6 +107,7 @@ pub fn clear_active_sandbox_session() {
         crate::agent_process::agent_cgroup::release_active_agent_cgroup,
     );
     if let Some(session) = session {
+        unregister_active_agent_process_group(session.pgid);
         release_acp_spawn_lock(&session.work_dir, &session.acp_lock_slot);
     }
     #[cfg(unix)]
@@ -110,11 +122,9 @@ pub fn teardown_active_sandbox_for_interrupt() {
     let Some(session) = session else {
         return;
     };
+    unregister_active_agent_process_group(session.pgid);
     #[cfg(unix)]
     {
-        crate::agent_process::active_agent_heartbeat::unregister_active_agent_process_group(
-            session.pgid,
-        );
         crate::agent_process::terminate_agent_process_group_for_interrupt(
             session.pgid,
             &session.baseline,
