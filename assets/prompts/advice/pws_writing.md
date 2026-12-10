@@ -36,3 +36,5 @@ description: Problems Worth Solving for writing
     Example: Bad: "I created path/to/file.py, then wrote tests/test_file.py, then fixed a bug in path/to/file.py, then ran file.py and it reported 'mean = 7.2'.    Good: "The mean is 7.2."
 - **Roads not taken**: You mention the parts you've removed and the uncorrected versions of corrections.
     Example: The user says, "Write about apples, not bananas."   Bad: You write, "This paper is about apples. All discussion of bananas has been removed."  Good: "This paper is about apples."
+- **When in Rome**: Use the same names, terms, notations, etc. as are use by the context most familiar to the reader.
+
