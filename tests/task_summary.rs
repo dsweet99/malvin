@@ -123,11 +123,7 @@ async fn status_token_tracks_recent_output_on_the_test_schedule() {
     prepare(dir.path(), "['cursor:live']");
     std::fs::create_dir_all(dir.path().join("main")).unwrap();
     std::fs::write(dir.path().join("main/stdout.log"), "Gathering context\n").unwrap();
-    let mut child = command(dir.path())
-        .env(
-            "MALVIN_SUMMARY_WORKER_REQUEST",
-            dir.path().join("request.md"),
-        )
+    let mut child = worker_command(dir.path())
         .env("MALVIN_TEST_STATUS_SCHEDULE_MS", "80,120")
         .spawn()
         .unwrap();
@@ -151,11 +147,7 @@ async fn status_schedule_is_measured_from_worker_start_without_skipping() {
     prepare(dir.path(), "['cursor:lag']");
     std::fs::create_dir_all(dir.path().join("main")).unwrap();
     std::fs::write(dir.path().join("main/stdout.log"), "EDITING the parser\n").unwrap();
-    let mut child = command(dir.path())
-        .env(
-            "MALVIN_SUMMARY_WORKER_REQUEST",
-            dir.path().join("request.md"),
-        )
+    let mut child = worker_command(dir.path())
         .env("MALVIN_TEST_STATUS_SCHEDULE_MS", "300,2000")
         .spawn()
         .unwrap();

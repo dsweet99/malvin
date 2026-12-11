@@ -98,7 +98,11 @@ fn rust_lifetimes_are_not_strings_but_char_literals_are() {
         ("struct S<'de> { s: &'static str } // ok", "", "// ok"),
         ("'outer: loop { break 'outer; } // ok", "", "// ok"),
         ("let c = 'x'; // ok", "'x'", "// ok"),
-        (r"let t = ['\n', '\'', '\u{1F600}', 'é'];", r"'\n'|'\''|'\u{1F600}'|'é'", ""),
+        (
+            r"let t = ['\n', '\'', '\u{1F600}', 'é'];",
+            r"'\n'|'\''|'\u{1F600}'|'é'",
+            "",
+        ),
         ("let s = \"it's\"; // ok", "\"it's\"", "// ok"),
     ];
     for (line, strings, comment) in cases {

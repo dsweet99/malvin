@@ -4,7 +4,6 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
-
 use super::codex_sdk_codex_bin::resolve_codex_bin;
 use super::codex_sdk_model_list::{ModelListPage, parse_model_list_page};
 

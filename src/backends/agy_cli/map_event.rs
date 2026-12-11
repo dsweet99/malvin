@@ -184,14 +184,17 @@ fn tool_error_text(error: &Value) -> String {
 }
 
 pub(crate) fn tool_summary(name: Option<&str>, params: Option<&Value>) -> String {
-    let label = name.map(str::trim).filter(|n| !n.is_empty()).unwrap_or("tool");
+    let label = name
+        .map(str::trim)
+        .filter(|n| !n.is_empty())
+        .unwrap_or("tool");
     let params = params.and_then(Value::as_object);
     let arg = SUMMARY_ARG_KEYS
         .iter()
         .find_map(|key| {
-            let value = params?.iter().find_map(|(wire, value)| {
-                wire.eq_ignore_ascii_case(key).then_some(value)
-            })?;
+            let value = params?
+                .iter()
+                .find_map(|(wire, value)| wire.eq_ignore_ascii_case(key).then_some(value))?;
             summary_arg_text(value)
         })
         .or_else(|| params.and_then(fallback_summary_arg));

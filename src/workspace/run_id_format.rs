@@ -1,4 +1,3 @@
-
 use chrono::{DateTime, NaiveDateTime, Utc};
 
 pub(crate) const RUN_ID_STAMP_FORMAT: &str = "%Y%m%d_%H%M%S";

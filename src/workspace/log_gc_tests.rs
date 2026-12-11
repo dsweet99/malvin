@@ -3,8 +3,7 @@ use super::log_gc_prune::{
 };
 use super::*;
 use crate::config::log_gc_config::{
-    LogsGcConfig, load_logs_gc_config, parse_byte_size, parse_logs_gc_config,
-    parse_max_bytes_value,
+    LogsGcConfig, load_logs_gc_config, parse_byte_size, parse_logs_gc_config, parse_max_bytes_value,
 };
 use crate::test_support::test_utils::TestLogsBucket;
 

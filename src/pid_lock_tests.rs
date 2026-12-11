@@ -24,11 +24,18 @@ fn stale_reclaim_admits_exactly_one_of_many_concurrent_contenders() {
                 })
             })
             .collect();
-        let results: Vec<Acquire> = handles.into_iter().map(|h| h.join().expect("join")).collect();
+        let results: Vec<Acquire> = handles
+            .into_iter()
+            .map(|h| h.join().expect("join"))
+            .collect();
         let winners = results.iter().filter(|r| **r == Acquire::Acquired).count();
         assert_eq!(winners, 1, "{results:?}");
         let holder = read_lock_state(&lock).holder().expect("holder");
-        assert!(results.iter().all(|r| *r == Acquire::Acquired || *r == Acquire::HeldBy(holder)));
+        assert!(
+            results
+                .iter()
+                .all(|r| *r == Acquire::Acquired || *r == Acquire::HeldBy(holder))
+        );
     }
 }
 
@@ -38,13 +45,25 @@ fn invalid_and_dead_locks_are_reclaimed_live_ones_are_not() {
     let lock = tmp.path().join("y.lock");
     for stale in ["", "garbage", &format!("{DEAD}")] {
         std::fs::write(&lock, stale).expect("write");
-        assert_eq!(try_acquire_as(&lock, 7, alive_unless_dead), Ok(Acquire::Acquired));
+        assert_eq!(
+            try_acquire_as(&lock, 7, alive_unless_dead),
+            Ok(Acquire::Acquired)
+        );
         std::fs::remove_file(&lock).expect("rm");
     }
     std::fs::create_dir_all(&lock).expect("dir in the way");
-    assert_eq!(try_acquire_as(&lock, 7, alive_unless_dead), Ok(Acquire::Acquired));
-    assert_eq!(try_acquire_as(&lock, 8, alive_unless_dead), Ok(Acquire::HeldBy(7)));
-    assert_eq!(try_acquire_as(&lock, 7, alive_unless_dead), Ok(Acquire::HeldBy(7)));
+    assert_eq!(
+        try_acquire_as(&lock, 7, alive_unless_dead),
+        Ok(Acquire::Acquired)
+    );
+    assert_eq!(
+        try_acquire_as(&lock, 8, alive_unless_dead),
+        Ok(Acquire::HeldBy(7))
+    );
+    assert_eq!(
+        try_acquire_as(&lock, 7, alive_unless_dead),
+        Ok(Acquire::HeldBy(7))
+    );
 }
 
 #[test]

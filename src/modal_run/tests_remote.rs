@@ -187,7 +187,10 @@ fn custom_credential_dirs_are_copied_and_forwarded_to_the_sandbox() {
         crate::agent_process::with_env("PI_CODING_AGENT_DIR", Some(&pi_var), || {
             crate::agent_process::with_env("OPENAI_API_KEY", None, || {
                 let codex = setup_for("codex:x").unwrap();
-                assert_eq!(codex.login_files(home.path()), vec![codex_dir.join("auth.json")]);
+                assert_eq!(
+                    codex.login_files(home.path()),
+                    vec![codex_dir.join("auth.json")]
+                );
                 assert_eq!(codex.sandbox_env()["CODEX_HOME"], codex_var);
                 let model = crate::config::model_id::parse_model_id("codex:x").unwrap();
                 assert!(codex.credential_preflight(&model, home.path()).is_ok());

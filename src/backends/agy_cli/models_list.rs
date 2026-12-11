@@ -1,8 +1,6 @@
 use std::process::Command;
 
-use crate::config::agy_model_caps::{
-    parse_agy_model_caps, write_agy_model_caps,
-};
+use crate::config::agy_model_caps::{parse_agy_model_caps, write_agy_model_caps};
 
 const ERROR_CHARS: usize = 240;
 

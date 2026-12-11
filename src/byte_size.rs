@@ -1,4 +1,3 @@
-
 pub(crate) const KIB: u64 = 1024;
 pub(crate) const MIB: u64 = KIB * 1024;
 pub(crate) const GIB: u64 = MIB * 1024;
@@ -69,7 +68,15 @@ mod tests {
         assert_eq!(parse_byte_size("2GB"), Some(2_000_000_000));
         assert_eq!(parse_byte_size(" 500 MB "), Some(500_000_000));
         assert_eq!(parse_byte_size("7B"), Some(7));
-        for bad in ["", "GiB", "1.5GiB", "4gib", "4294967296", "-1GB", "99999999999TiB"] {
+        for bad in [
+            "",
+            "GiB",
+            "1.5GiB",
+            "4gib",
+            "4294967296",
+            "-1GB",
+            "99999999999TiB",
+        ] {
             assert_eq!(parse_byte_size(bad), None, "{bad}");
         }
     }

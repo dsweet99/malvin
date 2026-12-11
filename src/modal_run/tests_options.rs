@@ -65,7 +65,13 @@ fn suboptions_reject_unknown_duplicate_and_malformed_items() {
         assert!(parse_memory(bad).is_err(), "{bad}");
         assert!(parse_modal_spec(&format!("mem={bad}")).is_err(), "{bad}");
     }
-    for (ok, n) in [("8", 8), ("16G", 16), ("32GiB", 32), (" 4g ", 4), ("2048MiB", 2)] {
+    for (ok, n) in [
+        ("8", 8),
+        ("16G", 16),
+        ("32GiB", 32),
+        (" 4g ", 4),
+        ("2048MiB", 2),
+    ] {
         assert_eq!(parse_memory(ok), Ok(n));
     }
     assert!(
@@ -108,7 +114,9 @@ fn value_parsers_accept_documented_forms_only() {
     for (raw, gb) in [("8", 8), ("16G", 16), (" 64GiB ", 64)] {
         assert_eq!(parse_memory(raw), Ok(gb), "{raw}");
     }
-    for bad in ["0", "", "G", "1.5G", "8MB", "-8", "8TB", "16GB", "16gb", "16gib", "+8"] {
+    for bad in [
+        "0", "", "G", "1.5G", "8MB", "-8", "8TB", "16GB", "16gb", "16gib", "+8",
+    ] {
         assert!(parse_memory(bad).is_err(), "{bad}");
     }
     assert_eq!(parse_timeout("30"), Ok(1800));

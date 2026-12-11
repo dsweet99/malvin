@@ -26,11 +26,7 @@ pub(super) async fn force_fresh_agent_for_retry(client: &mut SdkClient) {
     client.header_lifecycle.require_redelivery();
 }
 
-pub(super) fn emit_prompt_stdout(
-    client: &SdkClient,
-    who: &str,
-    opts: &CoderPromptOptions<'_>,
-) {
+pub(super) fn emit_prompt_stdout(client: &SdkClient, who: &str, opts: &CoderPromptOptions<'_>) {
     if !client.io.tees() {
         return;
     }

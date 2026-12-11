@@ -34,8 +34,7 @@ pub(crate) fn codex_login_candidates(home: &Path) -> Vec<PathBuf> {
 }
 
 fn codex_auth_path() -> PathBuf {
-    codex_login_candidates(&crate::workspace::user_home::user_home_dir())
-        .swap_remove(0)
+    codex_login_candidates(&crate::workspace::user_home::user_home_dir()).swap_remove(0)
 }
 
 fn auth_file_has_login(path: &Path) -> bool {
