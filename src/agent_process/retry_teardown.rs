@@ -22,11 +22,6 @@ pub(crate) fn agent_string_is_cursor_agent_busy(msg: &str) -> bool {
 }
 
 const CHILD_OR_BRIDGE_DEAD_NEEDLES: &[&str] = &[
-    "acp child process appears hung",
-    "acp child process is not running",
-    "acp child process is zombie",
-    "acp stdout closed",
-    "bridge drain timed out",
     "currently streaming",
     "iterable is closed",
     "connection stalled",
@@ -51,9 +46,6 @@ fn retry_stop_fault(msg: &str) -> Option<crate::agent_process::AgentFault> {
     use crate::agent_process::AgentFault;
     if crate::agent_process::agent_text_is_non_retryable(msg) {
         return Some(AgentFault::NonRetryable);
-    }
-    if crate::agent_process::agent_retry_should_stop(msg) {
-        return Some(AgentFault::RestoreStop);
     }
     if crate::agent_process::agent_string_is_session_new_internal_error(msg) {
         return Some(AgentFault::SessionNewInternal);
@@ -90,5 +82,5 @@ pub(crate) fn classify_agent_fault(msg: &str) -> crate::agent_process::AgentFaul
 #[cfg(test)]
 #[must_use]
 pub(crate) fn agent_error_requires_coder_session_teardown(msg: &str) -> bool {
-    crate::agent_process::AgentError(msg.to_string()).requires_coder_session_teardown()
+    crate::agent_process::AgentError::classified(msg.to_string()).requires_coder_session_teardown()
 }

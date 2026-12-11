@@ -38,7 +38,7 @@ fn snapshot_after_ensure_heals_invalid_on_disk_config() {
         let _ = SessionDotfileBackups::snapshot_after_ensuring_home_config(work).unwrap();
         let healed = std::fs::read_to_string(&cfg).unwrap();
         assert!(
-            healed.contains("mem_limit_gb"),
+            healed.contains("[agent]"),
             "empty home config must be healed before snapshot, got: {healed:?}"
         );
     });

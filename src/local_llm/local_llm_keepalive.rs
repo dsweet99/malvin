@@ -1,7 +1,8 @@
+use crate::sync_recover::MutexExt;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread::{self, JoinHandle};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use super::local_llm_client::{hold_request, release_request, touch_via_manager};
 use super::local_llm_paths::idle_duration;
@@ -41,22 +42,14 @@ fn keepalive_period() -> Duration {
 }
 
 fn already_running() -> bool {
-    slot()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .is_some()
+    slot().lock_recover().is_some()
 }
 
 fn sleep_until_stop_or(stop: &AtomicBool, budget: Duration) -> bool {
-    let deadline = Instant::now() + budget;
-    while Instant::now() < deadline {
-        if stop.load(Ordering::SeqCst) {
-            return true;
-        }
-        let remaining = deadline.saturating_duration_since(Instant::now());
-        thread::sleep(remaining.min(SLEEP_SLICE));
-    }
-    stop.load(Ordering::SeqCst)
+    crate::poll_until::poll_until(budget, SLEEP_SLICE, || {
+        stop.load(Ordering::SeqCst).then_some(())
+    })
+    .is_ok()
 }
 
 fn spawn_worker(stop: Arc<AtomicBool>, period: Duration) -> Option<JoinHandle<()>> {
@@ -71,9 +64,7 @@ fn spawn_worker(stop: Arc<AtomicBool>, period: Duration) -> Option<JoinHandle<()
 }
 
 fn install_or_abort(stop: Arc<AtomicBool>, join: Option<JoinHandle<()>>) {
-    let mut guard = slot()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut guard = slot().lock_recover();
     if guard.is_some() {
         stop.store(true, Ordering::SeqCst);
         if let Some(j) = join {
@@ -94,11 +85,7 @@ pub(crate) fn start_keepalive() {
 }
 
 pub(crate) fn stop_keepalive() {
-    let Some(mut ka) = slot()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .take()
-    else {
+    let Some(mut ka) = slot().lock_recover().take() else {
         return;
     };
     ka.stop.store(true, Ordering::SeqCst);
@@ -119,13 +106,12 @@ mod tests {
 
     #[test]
     fn stop_keepalive_returns_quickly() {
-        let _guard = crate::local_llm::local_llm_test_lock::local_llm_test_env_lock()
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _guard =
+            crate::local_llm::local_llm_test_lock::local_llm_test_env_lock().lock_recover();
         with_env("MALVIN_TIME_SINCE_LAST_CALL_SECONDS", Some("60"), || {
             start_keepalive();
             thread::sleep(Duration::from_millis(20));
-            let t0 = Instant::now();
+            let t0 = std::time::Instant::now();
             stop_keepalive();
             assert!(
                 t0.elapsed() < Duration::from_millis(500),

@@ -11,7 +11,10 @@ fn command_failure(exit_code: Option<i32>) -> RepoGateFailure {
 
 #[test]
 fn a_command_failure_displays_its_command_and_exit_without_output() {
-    assert_eq!(command_failure(Some(1)).to_string(), "`make lint` failed (exit 1)");
+    assert_eq!(
+        command_failure(Some(1)).to_string(),
+        "`make lint` failed (exit 1)"
+    );
     assert_eq!(
         command_failure(None).to_string(),
         "`make lint` failed (exit signal)"

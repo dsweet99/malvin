@@ -54,6 +54,7 @@ pub(crate) fn write_display_line(out: &mut impl std::io::Write, display: &str) {
 #[cfg(test)]
 mod tests {
     use super::{enable_stdout_capture, print_stdout_display_line, take_captured_stdout};
+    use crate::sync_recover::MutexExt;
 
     #[test]
     fn capture_routes_display_without_real_stdout() {
@@ -64,9 +65,7 @@ mod tests {
 
     #[test]
     fn silent_mode_discards_display_and_dm_lines() {
-        let _dm = crate::output::DO_DM_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _dm = crate::output::DO_DM_TEST_LOCK.lock_recover();
         let _silent = crate::output::enter_stdout_mode(crate::output::StdoutMode::Silent);
         enable_stdout_capture();
         print_stdout_display_line("malvin.| hidden");

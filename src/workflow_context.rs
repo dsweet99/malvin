@@ -1,4 +1,3 @@
-use crate::artifacts::AgentDirs;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -22,86 +21,35 @@ fn insert_quality_gates_log_paths(
     base: &Path,
 ) {
     let path = format_prompt_path(&artifacts.quality_gates_log_path(), base);
-    context.insert("quality_gates_log".to_string(), path.clone());
-    context.insert("quality_gates_path".to_string(), path);
+    context.insert("quality_gates_log".to_string(), path);
 }
 
-fn insert_review_artifact_paths(
+fn insert_workspace_paths(
     context: &mut HashMap<String, String>,
     artifacts: &RunArtifacts,
     base: &Path,
 ) {
-    insert_formatted(
-        context,
-        "review_path",
-        &artifacts.artifact_review_md(),
-        base,
-    );
-    insert_formatted(
-        context,
-        "review_prep_path",
-        &artifacts.review_prep_md(),
-        base,
-    );
-    insert_formatted(
-        context,
-        "result_path",
-        &artifacts.artifact_result_md(),
-        base,
-    );
-    insert_formatted(
-        context,
-        "review_requirements_path",
-        &crate::artifacts::review_requirements_json(artifacts),
-        base,
-    );
-}
-
-fn insert_run_meta_and_workspace_paths(
-    context: &mut HashMap<String, String>,
-    artifacts: &RunArtifacts,
-    base: &Path,
-) {
-    let run_meta_dir = artifacts
-        .run_dir
-        .join("_run")
-        .canonicalize()
-        .unwrap_or_else(|_| artifacts.run_dir.join("_run"));
-    insert_formatted(context, "run_meta_dir", &run_meta_dir, base);
     insert_formatted(context, "exp_log", &artifacts.exp_log_path(), base);
-    insert_formatted(
-        context,
-        "advice_path",
-        &crate::malvin_advice_path(base),
-        base,
-    );
-    insert_formatted(context, "malvin_output_path", &artifacts.run_dir, base);
     insert_formatted(context, "workspace_dir", &artifacts.run_dir, base);
-    let dirs = AgentDirs(artifacts);
-    insert_formatted(context, "main_trace_path", &dirs.main(), base);
-    insert_formatted(context, "lite_trace_path", &dirs.lite(), base);
     insert_formatted(context, "logs_dir", &crate::malvin_logs_root(base), base);
 }
 
 fn insert_artifact_paths(context: &mut HashMap<String, String>, artifacts: &RunArtifacts) {
     let base = &artifacts.work_dir;
-    insert_formatted(context, "plan_path", &artifacts.plan_path, base);
     insert_formatted(context, "user_request_path", &artifacts.plan_path, base);
-    insert_run_meta_and_workspace_paths(context, artifacts, base);
-    insert_review_artifact_paths(context, artifacts, base);
+    insert_workspace_paths(context, artifacts, base);
     insert_quality_gates_log_paths(context, artifacts, base);
 }
 
-fn insert_current_state(context: &mut HashMap<String, String>, artifacts: &RunArtifacts) {
+fn insert_current_state(
+    context: &mut HashMap<String, String>,
+    artifacts: &RunArtifacts,
+    iteration: Option<usize>,
+) {
     context.insert(
         "current_state".to_string(),
-        crate::current_state::format_current_state(None, Some(artifacts)),
+        crate::current_state::format_current_state(iteration, Some(artifacts)),
     );
-}
-
-#[must_use]
-pub fn format_malvin_command(model: &str) -> String {
-    format!("malvin --model={model}")
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -157,7 +105,6 @@ fn insert_header_inserts(
     artifacts: &RunArtifacts,
     model: &str,
 ) {
-    context.insert("malvin_command".to_string(), format_malvin_command(model));
     context.insert("pi_extra".to_string(), format_pi_extra(model));
     context.insert(
         "malvin_advice".to_string(),
@@ -177,9 +124,18 @@ fn insert_header_inserts(
 
 #[must_use]
 pub fn workflow_context_paths_only(artifacts: &RunArtifacts, model: &str) -> WorkflowRenderContext {
+    workflow_context_for_iteration(artifacts, model, None)
+}
+
+#[must_use]
+pub(crate) fn workflow_context_for_iteration(
+    artifacts: &RunArtifacts,
+    model: &str,
+    iteration: Option<usize>,
+) -> WorkflowRenderContext {
     let mut context = HashMap::new();
     insert_artifact_paths(&mut context, artifacts);
-    insert_current_state(&mut context, artifacts);
+    insert_current_state(&mut context, artifacts, iteration);
     insert_header_inserts(&mut context, artifacts, model);
     WorkflowRenderContext::new(context)
 }

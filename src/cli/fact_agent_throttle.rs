@@ -21,14 +21,14 @@ pub(crate) fn try_claim(path: &Path, now_secs: u64) -> bool {
     if let Some(parent) = path.parent() {
         let _ = std::fs::create_dir_all(parent);
     }
-    let Ok(_lock) = super::atomic_file::lock_beside(path, std::time::Duration::ZERO) else {
+    let Ok(_lock) = crate::atomic_file::lock_beside(path, std::time::Duration::ZERO) else {
         return false;
     };
     if !is_due(path, now_secs) {
         return false;
     }
     let body = serde_json::json!({ "last_run_secs": now_secs }).to_string();
-    super::atomic_file::replace_atomically(path, &body).is_ok()
+    crate::atomic_file::replace_atomically(path, &body).is_ok()
 }
 
 #[cfg(test)]

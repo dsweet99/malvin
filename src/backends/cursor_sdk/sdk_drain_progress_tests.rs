@@ -1,14 +1,14 @@
 use crate::agent_process::CoderPromptOptions;
 
 use super::sdk_bug_helpers::{
-    bug_clear_env, bug_client, bug_prepare, bug_set_drain_idle_timeout_ms, bug_set_progress_env,
+    bug_client, bug_prepare, bug_set_drain_idle_timeout_ms, bug_set_progress_env,
     bug_set_tool_turn_env,
 };
 
 #[tokio::test]
 async fn progress_events_keep_drain_alive_past_idle_budget() {
     let _guard = crate::test_support::test_utils::test_env_lock();
-    let tmp = bug_prepare();
+    let (tmp, _env) = bug_prepare();
     bug_set_progress_env(40, 6);
     let mut client = bug_client(tmp.path(), 1);
     client.begin_coder_session(tmp.path()).await.expect("begin");
@@ -24,13 +24,12 @@ async fn progress_events_keep_drain_alive_past_idle_budget() {
     let trace = std::fs::read_to_string(tmp.path().join("trace.jsonl")).unwrap_or_default();
     assert!(trace.contains("\"event\":\"progress\""), "{trace}");
     client.end_coder_session().await.expect("end");
-    bug_clear_env();
 }
 
 #[tokio::test]
 async fn heartbeat_only_turn_runs_past_two_idle_windows() {
     let _guard = crate::test_support::test_utils::test_env_lock();
-    let tmp = bug_prepare();
+    let (tmp, _env) = bug_prepare();
     bug_set_progress_env(60, 8);
     bug_set_drain_idle_timeout_ms(150);
     let mut client = bug_client(tmp.path(), 1);
@@ -48,12 +47,14 @@ async fn heartbeat_only_turn_runs_past_two_idle_windows() {
         Some("progressed")
     );
     client.end_coder_session().await.expect("end");
-    bug_clear_env();
 }
 
 #[tokio::test(start_paused = true)]
 async fn continuous_events_have_no_cumulative_turn_deadline() {
     let _guard = crate::test_support::test_utils::test_env_lock();
+    let _env = crate::test_support::test_utils::SavedEnvVars::capture(&[
+        "MALVIN_SDK_DRAIN_IDLE_TIMEOUT_MS",
+    ]);
     bug_set_drain_idle_timeout_ms(60_000);
     let mut turn = crate::backends::bridge_sdk::DrainIdleTurn::new();
     let labels = crate::backends::bridge_sdk::DrainIdleLabels {
@@ -85,13 +86,12 @@ async fn continuous_events_have_no_cumulative_turn_deadline() {
             assert_eq!(kind.as_deref(), Some(format!("heartbeat-{i}").as_str()));
         }
     }
-    bug_clear_env();
 }
 
 #[tokio::test]
 async fn long_tool_turn_runs_past_two_idle_windows() {
     let _guard = crate::test_support::test_utils::test_env_lock();
-    let tmp = bug_prepare();
+    let (tmp, _env) = bug_prepare();
     bug_set_tool_turn_env(60, 8);
     bug_set_drain_idle_timeout_ms(150);
     let mut client = bug_client(tmp.path(), 1);
@@ -103,7 +103,6 @@ async fn long_tool_turn_runs_past_two_idle_windows() {
     );
     assert_long_tool_turn_done(&client, tmp.path());
     client.end_coder_session().await.expect("end");
-    bug_clear_env();
 }
 
 async fn run_long_tool_prompt(
@@ -159,13 +158,4 @@ async fn run_progress_prompt(
         )
         .await
         .expect("progress pulses must keep drain alive");
-}
-
-#[test]
-fn kiss_cov_sdk_drain_progress_cases() {
-    let _ = stringify!(progress_events_keep_drain_alive_past_idle_budget);
-    let _ = stringify!(heartbeat_only_turn_runs_past_two_idle_windows);
-    let _ = stringify!(continuous_events_have_no_cumulative_turn_deadline);
-    let _ = stringify!(long_tool_turn_runs_past_two_idle_windows);
-    let _ = stringify!(bug_set_tool_turn_env);
 }

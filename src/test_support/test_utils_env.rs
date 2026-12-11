@@ -1,4 +1,4 @@
-use std::ffi::OsString;
+pub use super::saved_env_vars::SavedEnvVars;
 use std::path::{Path, PathBuf};
 
 use crate::MALVIN_TEST_ALLOW_HOME_CONFIG_MUTATION;
@@ -41,6 +41,7 @@ pub fn enable_test_fast_teardown() {
     #[allow(unsafe_code)]
     unsafe {
         std::env::set_var(crate::agent_process::MALVIN_TEST_NO_REAL_AGENT_ENV, "1");
+        std::env::set_var("MALVIN_NO_CGROUP", "1");
     }
 }
 
@@ -48,6 +49,7 @@ pub fn clear_test_no_real_agent_env() {
     #[allow(unsafe_code)]
     unsafe {
         std::env::remove_var(crate::agent_process::MALVIN_TEST_NO_REAL_AGENT_ENV);
+        std::env::remove_var("MALVIN_NO_CGROUP");
     }
 }
 
@@ -70,34 +72,5 @@ pub fn set_test_home_env(home: &Path) {
     unsafe {
         std::env::set_var("HOME", home);
         allow_home_malvin_config_mutation_for_test();
-    }
-}
-
-pub struct SavedEnvVars {
-    entries: Vec<(String, Option<OsString>)>,
-}
-
-impl SavedEnvVars {
-    #[must_use]
-    pub fn capture(names: &[&str]) -> Self {
-        let entries = names
-            .iter()
-            .map(|name| ((*name).to_string(), std::env::var_os(name)))
-            .collect();
-        Self { entries }
-    }
-}
-
-impl Drop for SavedEnvVars {
-    fn drop(&mut self) {
-        #[allow(unsafe_code)]
-        unsafe {
-            for (name, value) in self.entries.drain(..) {
-                match value {
-                    Some(v) => std::env::set_var(&name, v),
-                    None => std::env::remove_var(&name),
-                }
-            }
-        }
     }
 }

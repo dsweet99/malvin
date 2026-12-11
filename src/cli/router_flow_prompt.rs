@@ -114,16 +114,6 @@ mod kiss_cov_gate_refs {
     use super::*;
     #[test]
     fn kiss_cov_unit_names() {
-        let _ = build_router_header_prompt;
-        let _ = build_router_a_prompt;
-        let _ = build_router_a_2_prompt;
-        let _ = build_router_b_prompt;
-        let _ = build_router_c_prompt;
-        let _ = build_router_initial_prompt;
         let _: Option<RouterInitialPrompt> = None;
-        let _ = router_b_prompt_label;
-        let _ = router_a_prompt_label;
-        let _ = build_router_summarize_prompt;
-        let _ = render_router_code_extra;
     }
 }

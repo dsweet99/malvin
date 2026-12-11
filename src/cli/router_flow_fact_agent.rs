@@ -32,6 +32,7 @@ pub(crate) fn build_fact_agent_prompt(
     prompt_name: &str,
 ) -> Result<String, String> {
     let header = build_router_header_prompt(RouterHeaderPromptInput {
+        iteration: None,
         store,
         artifacts,
         model,

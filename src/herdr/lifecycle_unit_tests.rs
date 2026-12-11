@@ -1,6 +1,6 @@
 use super::{
-    activate, clear_session, live_io_allowed, notify_reclaim, notify_run_end, notify_run_start,
-    notify_working, reset_session_for_test, session_active_for_test,
+    activate, clear_session, live_io_allowed, notify_run_start, reset_session_for_test,
+    session_active_for_test,
 };
 use crate::herdr::env::HerdrEnv;
 use std::path::PathBuf;
@@ -11,9 +11,6 @@ fn notify_run_start_noops_without_env_triad() {
     notify_run_start(std::path::Path::new("/tmp/fake-run-dir"));
     assert!(!session_active_for_test());
     let _ = live_io_allowed();
-    let _ = notify_working;
-    let _ = notify_reclaim;
-    let _ = notify_run_end;
 }
 
 #[test]

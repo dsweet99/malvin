@@ -19,6 +19,7 @@ pub struct BridgeSpawnArgs<'a> {
     pub thinking: Option<crate::config::thinking_level::ThinkingLevel>,
     pub io: AgentIoOptions,
     pub run_dir: Option<PathBuf>,
+    pub gate_iteration: crate::gate_loop_session::GateIterationCell,
     pub trace_path: Option<PathBuf>,
     pub timing: Option<Arc<Mutex<crate::run_timing::RunTiming>>>,
 }

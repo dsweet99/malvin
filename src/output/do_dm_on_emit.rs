@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -21,9 +22,7 @@ fn store_command(command: Option<String>) {
 }
 
 fn config_lock() -> std::sync::MutexGuard<'static, ()> {
-    CONFIG_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+    CONFIG_LOCK.lock_recover()
 }
 
 pub(crate) fn notify_completed_direct_messages(text: &str) {
@@ -42,7 +41,11 @@ pub(crate) fn notify_completed_direct_messages(text: &str) {
         if message.body.is_empty() && attachment.is_none() {
             continue;
         }
-        deliver(&template, &message.body, attachment.as_deref().unwrap_or(""));
+        deliver(
+            &template,
+            &message.body,
+            attachment.as_deref().unwrap_or(""),
+        );
     }
 }
 
@@ -99,9 +102,7 @@ fn command_for_emit() -> Option<String> {
 }
 
 fn lock_command() -> std::sync::MutexGuard<'static, Option<String>> {
-    COMMAND
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+    COMMAND.lock_recover()
 }
 
 #[cfg_attr(not(test), allow(clippy::missing_const_for_fn))]

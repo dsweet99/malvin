@@ -1,20 +1,16 @@
+use crate::sync_recover::MutexExt;
 use std::path::PathBuf;
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 
 static STDOUT_LOG_PATH: Mutex<Option<PathBuf>> = Mutex::new(None);
 
 pub fn set_stdout_log_path(path: Option<PathBuf>) {
-    *STDOUT_LOG_PATH
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner) = path;
+    *STDOUT_LOG_PATH.lock_recover() = path;
 }
 
 #[must_use]
 pub fn clone_stdout_log_path() -> Option<PathBuf> {
-    STDOUT_LOG_PATH
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .clone()
+    STDOUT_LOG_PATH.lock_recover().clone()
 }
 
 #[cfg(test)]
@@ -27,7 +23,5 @@ mod kiss_coverage {
         assert_eq!(super::clone_stdout_log_path(), Some(path));
         super::set_stdout_log_path(None);
         assert!(super::clone_stdout_log_path().is_none());
-        let _ = super::set_stdout_log_path;
-        let _ = super::clone_stdout_log_path;
     }
 }

@@ -1,4 +1,5 @@
-use std::sync::{Condvar, Mutex, MutexGuard, PoisonError};
+use crate::sync_recover::MutexExt;
+use std::sync::{Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use crate::agent_process::{
@@ -21,17 +22,17 @@ pub(crate) struct Shared {
 }
 
 pub(crate) fn mark_line_open(io: AgentIoOptions, open: bool) {
-    if !io.no_tee {
+    if io.tees() {
         crate::output::set_agent_text_line_open(open);
     }
 }
 
 pub(crate) fn lock_slot(shared: &Shared) -> MutexGuard<'_, CoalesceSlot> {
-    shared.slot.lock().unwrap_or_else(PoisonError::into_inner)
+    shared.slot.lock_recover()
 }
 
 pub(crate) fn write_coalesced_emissions(io: AgentIoOptions, emissions: Vec<TraceChunkEmission>) {
-    if io.no_tee {
+    if !io.tees() {
         return;
     }
     for (kind, line, ..) in emissions {
@@ -40,19 +41,10 @@ pub(crate) fn write_coalesced_emissions(io: AgentIoOptions, emissions: Vec<Trace
 }
 
 fn write_one(io: AgentIoOptions, kind: SessionUpdateChunkKind, line: &str) {
-    if skip_line(io, kind, line) {
+    if line.is_empty() {
         return;
     }
-    let who = who_for(kind);
-    if io.raw_output && kind == SessionUpdateChunkKind::Message {
-        crate::output::print_stdout_text_with_markdown(who, line, io.emit_stdout_markdown);
-        return;
-    }
-    crate::output::print_stdout_line_with_markdown(who, line, io.emit_stdout_markdown);
-}
-
-fn skip_line(io: AgentIoOptions, kind: SessionUpdateChunkKind, line: &str) -> bool {
-    line.is_empty() || (kind == SessionUpdateChunkKind::Thought && !io.show_thoughts_on_stdout)
+    crate::output::print_stdout_line_with_markdown(who_for(kind), line, io.emit_stdout_markdown());
 }
 
 const fn who_for(kind: SessionUpdateChunkKind) -> &'static str {

@@ -1,8 +1,7 @@
 use crate::agent_process::sandbox_oom::gate_iteration_oom_killed;
 use crate::artifacts::RunArtifacts;
-use crate::config::mem_limit_config::{
-    format_memory_gib, load_mem_limit_bytes, system_total_memory_bytes,
-};
+use crate::byte_size::format_bytes;
+use crate::config::mem_limit_config::{load_mem_limit_bytes, system_total_memory_bytes};
 
 #[must_use]
 pub fn format_current_state(
@@ -39,7 +38,6 @@ pub fn assemble_user_identity(login: &str, uid: Option<u32>, full_name: Option<&
     }
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
 mod passwd_gecos {
     #![allow(unsafe_code)]
 
@@ -61,17 +59,10 @@ mod passwd_gecos {
     }
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn passwd_gecos_full_name(uid: u32) -> Option<String> {
     passwd_gecos::full_name(uid)
 }
 
-#[cfg(not(any(target_os = "linux", target_os = "macos")))]
-fn passwd_gecos_full_name(_uid: u32) -> Option<String> {
-    None
-}
-
-#[cfg(unix)]
 fn effective_user_id() -> Option<u32> {
     std::process::Command::new("id")
         .arg("-u")
@@ -80,11 +71,6 @@ fn effective_user_id() -> Option<u32> {
         .filter(|o| o.status.success())
         .and_then(|o| String::from_utf8(o.stdout).ok())
         .and_then(|s| s.trim().parse().ok())
-}
-
-#[cfg(not(unix))]
-fn effective_user_id() -> Option<u32> {
-    None
 }
 
 #[must_use]
@@ -114,34 +100,38 @@ pub fn format_elapsed_line(elapsed: Option<std::time::Duration>) -> String {
 
 #[must_use]
 pub fn format_sandbox_memory_line() -> String {
-    let limit = load_mem_limit_bytes();
-    let rss = current_sandbox_rss_bytes().unwrap_or(0);
-    let available = limit.saturating_sub(rss);
-    let mut parts = vec![
-        format!("limit {}", format_memory_gib(limit)),
-        format!("in use {}", format_memory_gib(rss)),
-        format!("available {}", format_memory_gib(available)),
-    ];
-    if let Some(host) = system_total_memory_bytes() {
-        parts.push(format!("host total {}", format_memory_gib(host)));
+    render_sandbox_memory_line(
+        load_mem_limit_bytes(),
+        current_sandbox_rss_bytes(),
+        system_total_memory_bytes(),
+    )
+}
+
+fn render_sandbox_memory_line(limit: u64, rss: Option<u64>, host: Option<u64>) -> String {
+    let mut parts = vec![format!("limit {}", format_bytes(limit))];
+    match rss {
+        Some(rss) => {
+            parts.push(format!("in use {}", format_bytes(rss)));
+            parts.push(format!(
+                "available {}",
+                format_bytes(limit.saturating_sub(rss))
+            ));
+        }
+        None => parts.push("in use not measured (agent not started)".to_string()),
+    }
+    if let Some(host) = host {
+        parts.push(format!("host total {}", format_bytes(host)));
     }
     format!("Sandbox memory: {}", parts.join(", "))
 }
 
 fn current_sandbox_rss_bytes() -> Option<u64> {
-    #[cfg(unix)]
-    {
-        let stack =
-            crate::agent_process::active_agent_heartbeat::active_agent_process_group_for_stats()?;
-        crate::agent_process::malvin_sandbox::malvin_session_rss_bytes(
-            Some(stack.pgid),
-            &stack.spawn_baseline,
-        )
-    }
-    #[cfg(not(unix))]
-    {
-        None
-    }
+    let stack =
+        crate::agent_process::active_agent_heartbeat::active_agent_process_group_for_stats()?;
+    crate::agent_process::malvin_sandbox::malvin_session_rss_bytes(
+        Some(stack.pgid),
+        &stack.spawn_baseline,
+    )
 }
 
 #[must_use]
@@ -200,29 +190,10 @@ fn append_oom_reason(reasons: &mut Vec<String>, artifacts: &RunArtifacts, prev: 
     }
 }
 
-fn append_gates_reason(reasons: &mut Vec<String>, artifacts: &RunArtifacts, _prev: usize) {
-    if previous_quality_gates_failed(artifacts) {
+fn append_gates_reason(reasons: &mut Vec<String>, artifacts: &RunArtifacts, prev: usize) {
+    if crate::artifacts::gate_result(artifacts, prev) == Some(false) {
         reasons.push("quality gates did not pass after previous router session".to_string());
     }
-}
-
-fn previous_quality_gates_failed(artifacts: &RunArtifacts) -> bool {
-    review_marks_checks_failed(artifacts) || quality_gates_log_has_nonzero_exit(artifacts)
-}
-
-fn review_marks_checks_failed(artifacts: &RunArtifacts) -> bool {
-    std::fs::read_to_string(artifacts.artifact_review_md())
-        .is_ok_and(|text| text.contains("Checks do not pass"))
-}
-
-fn quality_gates_log_has_nonzero_exit(artifacts: &RunArtifacts) -> bool {
-    let Ok(log) = std::fs::read_to_string(artifacts.quality_gates_log_path()) else {
-        return false;
-    };
-    log.lines().any(|line| {
-        line.strip_prefix("exit code: ")
-            .is_some_and(|code| code.trim() != "0")
-    })
 }
 
 #[cfg(test)]

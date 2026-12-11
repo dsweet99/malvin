@@ -1,20 +1,13 @@
+use crate::sync_recover::MutexExt;
 fn smoke_active_agent_heartbeat_stats() {
     let _registry_guard =
         crate::agent_process::active_agent_heartbeat::lock_active_agent_registry_for_test();
-    let _ = stringify!(ActiveAgentSandbox);
-    let _ = stringify!(ActiveAgentStatsSource);
-    let _ = crate::agent_process::active_agent_heartbeat::register_active_agent_process_group;
-    let _ = crate::agent_process::active_agent_heartbeat::unregister_active_agent_process_group;
-    let _ = crate::agent_process::malvin_sandbox::init_malvin_spawn_baseline;
-    let _ = crate::agent_process::malvin_sandbox::malvin_session_rss_bytes;
     crate::agent_process::active_agent_heartbeat::clear_active_agent_process_groups_for_test();
     assert!(crate::active_agent_heartbeat_stats().is_none());
 }
 
 fn smoke_emit_without_log_path_skips_disk_append() {
-    let _guard = crate::output::STDOUT_LOG_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _guard = crate::output::STDOUT_LOG_TEST_LOCK.lock_recover();
     let tmp = tempfile::tempdir().expect("tempdir");
     let path = tmp.path().join("stdout.log");
     crate::output::set_stdout_log_path(None);
@@ -131,46 +124,10 @@ fn kiss_cov_cross_file_symbols_a() {
     let _: Option<crate::agent_process::sandbox_oom::SandboxOomKillFacts> = None;
     let _: Option<crate::terminal_palette::TerminalTheme> = None;
     let _: Option<crate::terminal_palette::Palette> = None;
-    let _: Option<crate::run_timing::acp_post_run::RunTimingSessionEnd> = None;
-    let _: Option<crate::run_timing::acp_post_run::RunTimingAfterBackend> = None;
+    let _: Option<crate::run_timing::agent_post_run::RunTimingSessionEnd> = None;
+    let _: Option<crate::run_timing::agent_post_run::RunTimingAfterBackend> = None;
     let _: Option<crate::session_dotfile_backup::DotfileBackupPayload> = None;
     let _: Option<crate::session_dotfile_backup::SessionDotfileBackups> = None;
-    let _ = stringify!(ActiveAgentSandbox);
-    let _ = stringify!(ActiveAgentStatsSource);
-    let _ = stringify!(AcpTeeDirection);
-    let _ = stringify!(AcpTeeLineFmt);
-    let _ = stringify!(TaggedDisplayStyle);
-    let _ = stringify!(StdoutRenderPrelude);
-    let _ = stringify!(prompt_source_desc);
-}
-
-fn kiss_cov_cross_file_symbols_b() {
-    let _ = stringify!(SampledTaskPidInfo);
-    let _ = stringify!(BashExecResult);
-    let _ = stringify!(MiniLoopConfig);
-    let _ = stringify!(run_coder_prompt_with_retries);
-    let _ = stringify!(MiniTraceSink);
-}
-
-fn kiss_cov_acp_session_unit_tests() {
-    let _ = stringify!(MemWatchHandles);
-    let _ = stringify!(AffiliationCtx);
-    let _ = stringify!(TeeStdoutEmit);
-    let _ = stringify!(cancel_rejected_as_unsupported);
-    let _ = stringify!(best_effort_session_cancel);
-    let _ = stringify!(wait_killed_child);
-    let _ = stringify!(run_coder_prompt_with_retries);
-    let _ = stringify!(run_one_coder_prompt_attempt);
-}
-
-fn kiss_cov_cli_helper_symbols() {
-    let _ = stringify!(CodeWorkflowLoopMut);
-    let _ = stringify!(RouterArgs);
-    let _ = stringify!(RunStartupEmitOpts);
-}
-
-fn kiss_cov_coverage_kiss_gate_refs() {
-    let _ = stringify!(kiss_cov_reader_tests_helpers_symbols);
 }
 
 fn kiss_cov_ops_spawn() {
@@ -191,9 +148,5 @@ fn kiss_bundled_malvin_kiss_coverage() {
     smoke_mem_limit_and_process_group_rss();
     smoke_output_helpers_for_kiss();
     kiss_cov_cross_file_symbols_a();
-    kiss_cov_cross_file_symbols_b();
-    kiss_cov_acp_session_unit_tests();
-    kiss_cov_cli_helper_symbols();
-    kiss_cov_coverage_kiss_gate_refs();
     kiss_cov_ops_spawn();
 }

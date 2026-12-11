@@ -14,7 +14,7 @@ pub fn emit_command_line(run_dir: &Path, echo_stdout: bool) -> Result<(), String
         print_stdout_line(MALVIN_WHO, &line);
         let _ = std::io::stdout().flush();
     }
-    let log_path = run_dir.join("command.log");
+    let log_path = run_dir.join(malvin::artifacts::COMMAND_LOG);
     std::fs::write(&log_path, format!("{}\n", format_line(MALVIN_WHO, &line)))
         .map_err(|e| format!("command.log: {e}"))?;
     Ok(())
@@ -43,7 +43,7 @@ fn append_command_log_line(run_dir: &Path, echo_stdout: bool, line: &str) -> Res
     if echo_stdout {
         print_stdout_line(MALVIN_WHO, line);
     }
-    let log_path = run_dir.join("command.log");
+    let log_path = run_dir.join(malvin::artifacts::COMMAND_LOG);
     let formatted = format!("{}\n", format_line(MALVIN_WHO, line));
     let mut file = std::fs::OpenOptions::new()
         .create(true)

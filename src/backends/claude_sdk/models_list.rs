@@ -1,11 +1,11 @@
 use std::process::Command;
-use std::time::Duration;
 
-use crate::config::claude_model_caps::{ClaudeModelCaps, parse_claude_model_caps};
+use crate::config::claude_model_caps::{
+    ClaudeModelCaps, cached_claude_model_caps, parse_claude_model_caps, write_claude_model_caps,
+};
 use crate::config::thinking_level::{ThinkingLevel, joined_level_names};
 
 const LIST_SCRIPT: &str = "list_models.js";
-const LIST_TIMEOUT: Duration = Duration::from_mins(1);
 
 fn default_effort() -> String {
     joined_level_names(&ThinkingLevel::CLAUDE_EFFORT)
@@ -27,7 +27,9 @@ pub fn refresh_claude_models() -> Result<(), String> {
     cmd.arg(script);
     let output = crate::command_output_timeout::command_output_with_timeout(
         cmd,
-        LIST_TIMEOUT,
+        crate::backends::model_list_timeout::model_list_timeout(
+            crate::config::model_id::ModelBackend::Claude,
+        ),
         "claude model list",
     )?;
     if !output.status.success() {
@@ -37,26 +39,16 @@ pub fn refresh_claude_models() -> Result<(), String> {
             err.trim().chars().take(240).collect::<String>()
         ));
     }
-    let body = String::from_utf8_lossy(&output.stdout).into_owned();
-    if parse_models(&body).is_empty() {
+    let caps = parse_claude_model_caps(&String::from_utf8_lossy(&output.stdout));
+    if display_rows(&caps).is_empty() {
         return Err("claude model list returned no models".into());
     }
-    write_cache(&body)
-}
-
-fn write_cache(body: &str) -> Result<(), String> {
-    let path = claude_models_cache_path();
-    if let Some(parent) = path.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
-    std::fs::write(&path, body).map_err(|e| format!("write {}: {e}", path.display()))
+    write_claude_model_caps(&caps)
 }
 
 #[must_use]
 pub fn list_claude_display_models() -> Vec<(String, String)> {
-    let cached = std::fs::read_to_string(claude_models_cache_path())
-        .map(|body| parse_models(&body))
-        .unwrap_or_default();
+    let cached = display_rows(&cached_claude_model_caps());
     if cached.is_empty() {
         builtin_models()
     } else {
@@ -82,9 +74,8 @@ pub fn builtin_models() -> Vec<(String, String)> {
     ]
 }
 
-fn parse_models(body: &str) -> Vec<(String, String)> {
-    parse_claude_model_caps(body)
-        .iter()
+fn display_rows(caps: &[ClaudeModelCaps]) -> Vec<(String, String)> {
+    caps.iter()
         .filter(|model| !model.is_sdk_default_alias())
         .map(model_row)
         .collect()
@@ -93,8 +84,9 @@ fn parse_models(body: &str) -> Vec<(String, String)> {
 fn model_row(model: &ClaudeModelCaps) -> (String, String) {
     let name = model.display.as_deref().unwrap_or(&model.id);
     let mut detail = format!("Claude {name}");
-    if !model.effort.is_empty() {
-        detail = format!("{detail} effort={}", joined_level_names(&model.effort));
+    let levels = model.effort.levels();
+    if !levels.is_empty() {
+        detail = format!("{detail} effort={}", joined_level_names(levels));
     }
     if model.fast {
         detail.push_str(" fast=true|false");
@@ -105,6 +97,12 @@ fn model_row(model: &ClaudeModelCaps) -> (String, String) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    use crate::config::model_caps::LevelSupport;
+
+    fn parse_models(body: &str) -> Vec<(String, String)> {
+        display_rows(&parse_claude_model_caps(body))
+    }
 
     #[test]
     fn parses_sdk_models_and_skips_default() {
@@ -128,13 +126,29 @@ mod tests {
     fn cache_round_trip_and_fallback() {
         crate::test_support::test_utils::with_isolated_home(|_| {
             assert_eq!(list_claude_display_models(), builtin_models());
-            write_cache(r#"[{"value":"fable","displayName":"Fable"}]"#).expect("write");
+            let caps = parse_claude_model_caps(r#"[{"value":"fable","displayName":"Fable"}]"#);
+            write_claude_model_caps(&caps).expect("write");
+            assert_eq!(cached_claude_model_caps(), caps);
             assert_eq!(
                 list_claude_display_models(),
                 vec![("fable".to_string(), "Claude Fable".to_string())]
             );
-            write_cache("[]").expect("write");
+            write_claude_model_caps(&[]).expect("write");
             assert_eq!(list_claude_display_models(), builtin_models());
+        });
+    }
+
+    #[test]
+    fn a_cache_of_raw_sdk_rows_from_older_malvin_still_reads() {
+        crate::test_support::test_utils::with_isolated_home(|_| {
+            crate::atomic_file::replace_atomically(
+                &claude_models_cache_path(),
+                r#"[{"value":"fable","displayName":"Fable","supportsEffort":false}]"#,
+            )
+            .expect("write");
+            let caps = cached_claude_model_caps();
+            assert_eq!(caps.len(), 1);
+            assert_eq!(caps[0].effort, LevelSupport::Unsupported);
         });
     }
 }

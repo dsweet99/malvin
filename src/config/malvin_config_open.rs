@@ -43,19 +43,10 @@ fn file_is_empty(path: &Path) -> Result<bool, String> {
 }
 
 pub fn load_agent_config_strict() -> Result<AgentConfig, String> {
-    let path = malvin_home_config_path();
-    let Ok(text) = std::fs::read_to_string(&path) else {
-        return Ok(AgentConfig::default());
-    };
-    let Ok(template) = parse_template_value() else {
-        return parse_agent_config_text(&text);
-    };
-    let Ok(mut on_disk) = text.parse::<toml::Value>() else {
-        return Err(format!("invalid TOML in {}", path.display()));
-    };
-    let _ = merge_missing_keys(&mut on_disk, &template);
-    let merged = toml::to_string(&on_disk).map_err(|e| e.to_string())?;
-    parse_agent_config_text(&merged)
+    let merged =
+        crate::config::malvin_config_io::merged_config_value_on_disk(&malvin_home_config_path())?;
+    let model_aliases = parse_model_aliases(&merged)?;
+    parse_agent_config(&merged, &model_aliases)
 }
 
 pub fn load_agent_config_lenient() -> Result<AgentConfig, String> {

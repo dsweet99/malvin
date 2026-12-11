@@ -2,25 +2,7 @@
 
 use std::collections::HashMap;
 
-struct EnvHomeGuard {
-    home: Option<std::ffi::OsString>,
-    userprofile: Option<std::ffi::OsString>,
-}
-
-impl Drop for EnvHomeGuard {
-    fn drop(&mut self) {
-        unsafe {
-            match self.home.take() {
-                Some(v) => std::env::set_var("HOME", v),
-                None => std::env::remove_var("HOME"),
-            }
-            match self.userprofile.take() {
-                Some(v) => std::env::set_var("USERPROFILE", v),
-                None => std::env::remove_var("USERPROFILE"),
-            }
-        }
-    }
-}
+use crate::test_support::test_utils::SavedEnvVars;
 
 #[test]
 fn default_store_uses_embedded_prompts_when_home_unset() {
@@ -42,13 +24,8 @@ fn default_store_with_unset_home() -> String {
 
 fn default_embedded_placeholder_context() -> HashMap<String, String> {
     let entries = [
-        ("plan_path", "/p"),
-        ("result_path", "/r"),
-        ("malvin_output_path", "/logs/run"),
         ("workspace_dir", "/logs/run"),
-        ("malvin_command", "malvin --model=cursor:auto"),
         ("quality_gates", ""),
-        ("advice_path", "./.malvin/advice.md"),
         ("agents_insert", ""),
         ("pi_extra", ""),
         ("malvin_advice", "TAG: Description"),
@@ -95,11 +72,8 @@ fn default_prompt_store_with_unset_home() -> (super::PromptStore, HashMap<String
     (store, context)
 }
 
-fn with_unset_home_profile(profile: std::path::PathBuf) -> EnvHomeGuard {
-    let guard = EnvHomeGuard {
-        home: std::env::var_os("HOME"),
-        userprofile: std::env::var_os("USERPROFILE"),
-    };
+fn with_unset_home_profile(profile: std::path::PathBuf) -> SavedEnvVars {
+    let guard = SavedEnvVars::capture(&["HOME", "USERPROFILE"]);
     unsafe {
         std::env::remove_var("HOME");
         std::env::set_var("USERPROFILE", profile);
@@ -108,7 +82,9 @@ fn with_unset_home_profile(profile: std::path::PathBuf) -> EnvHomeGuard {
 }
 
 fn render_default_header(store: &super::PromptStore, context: &HashMap<String, String>) -> String {
-    store.render("header.md", context).expect("render")
+    store
+        .render_prompt_only("header.md", context)
+        .expect("render")
 }
 
 #[test]
@@ -121,13 +97,4 @@ fn embedded_router_done_prompts_name_the_done_marker() {
         let s = super::default_file(name).expect("router prompt must be embedded");
         assert!(s.contains(crate::output::MALVIN_DONE), "{name}");
     }
-}
-
-#[test]
-fn smoke_cov_embedded_defaults_units() {
-    let _: Option<EnvHomeGuard> = None;
-    let _ = default_prompt_store_with_unset_home;
-    let _ = with_unset_home_profile;
-    let _ = render_default_header;
-    let _ = default_embedded_placeholder_context;
 }

@@ -27,7 +27,6 @@ fn resolve_path_against_base_resolves_absolute_missing_file_under_base() {
 }
 
 fn resolve_nonexistent_path_cases() {
-    let _ = resolve_nonexistent_path;
     assert_eq!(resolve_nonexistent_path(Path::new("")), PathBuf::from(""));
 
     let tmp = tempfile::tempdir().expect("tempdir");
@@ -60,7 +59,7 @@ fn format_prompt_path_fallback_uses_resolved_path_display() {
     let _ = std::fs::remove_dir_all(&outside);
 }
 
-fn insert_quality_gates_log_paths_sets_alias() {
+fn insert_quality_gates_log_paths_sets_log_path() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let plan = tmp.path().join("plan.md");
     std::fs::write(&plan, "p").expect("write");
@@ -68,10 +67,6 @@ fn insert_quality_gates_log_paths_sets_alias() {
         crate::artifacts::create_run_artifacts(&plan, Some(tmp.path())).expect("artifacts");
     let mut ctx = HashMap::new();
     super::insert_quality_gates_log_paths(&mut ctx, &artifacts, tmp.path());
-    assert_eq!(
-        ctx.get("quality_gates_path").map(String::as_str),
-        ctx.get("quality_gates_log").map(String::as_str),
-    );
     assert!(
         ctx.get("quality_gates_log")
             .expect("log")
@@ -104,20 +99,10 @@ fn insert_artifact_paths_populates_expected_keys() {
         crate::artifacts::create_run_artifacts(&plan, Some(tmp.path())).expect("artifacts");
     let mut ctx = HashMap::new();
     insert_artifact_paths(&mut ctx, &artifacts);
-    assert!(ctx.contains_key("result_path"));
-    assert!(ctx.contains_key("review_prep_path"));
-    assert!(ctx.contains_key("advice_path"));
     assert!(ctx.contains_key("logs_dir"));
     assert!(ctx.contains_key("workspace_dir"));
     assert!(ctx.contains_key("user_request_path"));
-    assert_eq!(
-        ctx.get("user_request_path").map(String::as_str),
-        ctx.get("plan_path").map(String::as_str),
-    );
-    assert_eq!(
-        ctx.get("workspace_dir").map(String::as_str),
-        ctx.get("malvin_output_path").map(String::as_str),
-    );
+    assert!(ctx.contains_key("exp_log"));
 }
 
 fn workflow_context_paths_only_includes_current_state() {
@@ -146,7 +131,7 @@ fn kiss_bundled_workflow_context_tests() {
     resolve_path_against_base_resolves_absolute_missing_file_under_base();
     resolve_nonexistent_path_cases();
     format_prompt_path_fallback_uses_resolved_path_display();
-    insert_quality_gates_log_paths_sets_alias();
+    insert_quality_gates_log_paths_sets_log_path();
     insert_artifact_paths_sets_logs_dir_to_home_bucket();
     insert_artifact_paths_populates_expected_keys();
     workflow_context_paths_only_includes_current_state();

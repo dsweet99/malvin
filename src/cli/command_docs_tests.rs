@@ -1,4 +1,6 @@
-use super::{MALVIN_OVERVIEW_DOC, ROUTER_DOC, command_doc_markdown, print_doc_to_writer};
+use super::{
+    MALVIN_OVERVIEW_DOC, ROUTER_DOC, command_doc_markdown, print_doc_to_writer, render_doc,
+};
 use crate::cli::Cli;
 use crate::cli::models_cmd::ModelsArgs;
 use crate::cli::{AdminArgs, AdminCommand, Commands};
@@ -20,11 +22,13 @@ fn subcommand_doc_embeds_have_malvin_heading() {
 
 fn print_doc_none_writes_overview_then_router() {
     let out = capture_doc(None).expect("capture");
-    let expected = format!("{MALVIN_OVERVIEW_DOC}\n---\n\n{ROUTER_DOC}");
+    let expected = render_doc(&format!("{MALVIN_OVERVIEW_DOC}\n---\n\n{ROUTER_DOC}"));
     assert_eq!(out.as_slice(), expected.as_bytes());
     let text = String::from_utf8(out).expect("utf8");
-    assert!(text.starts_with(MALVIN_OVERVIEW_DOC));
-    assert!(text.contains(ROUTER_DOC));
+    assert!(text.starts_with("# malvin "));
+    assert!(text.contains(&render_doc(ROUTER_DOC)));
+    assert!(!text.contains("{{ env_settings }}"));
+    assert!(text.contains("| `MALVIN_AGY` |"));
     assert!(text.contains("# malvin (default route)"));
 }
 
@@ -95,6 +99,8 @@ fn malvin_doc_embeds_name_section() {
     );
 }
 
+/// Every `admin` subcommand, and every subcommand below it, accepts `--doc` before or after
+/// it without its required arguments, and selects the admin documentation.
 #[test]
 fn merged_subcommand_doc_embeds_have_malvin_heading() {
     subcommand_doc_embeds_have_malvin_heading();
@@ -107,8 +113,6 @@ fn merged_subcommand_doc_embeds_have_malvin_heading() {
     malvin_doc_embeds_name_section();
 }
 
-/// Every `admin` subcommand, and every subcommand below it, accepts `--doc` before or after
-/// it without its required arguments, and selects the admin documentation.
 #[test]
 fn doc_parses_for_every_admin_subcommand_without_required_arguments() {
     use clap::CommandFactory;

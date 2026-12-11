@@ -1,6 +1,7 @@
-use super::acp_tee::{AcpTeeDirection, print_stdout_acp_tee_line};
+use super::agent_tee::{AgentTeeDirection, print_stdout_agent_tee_line};
 use super::stdout_log_pair::tagged_display_line_with_timestamp_ansi;
 use super::*;
+use crate::sync_recover::MutexExt;
 
 fn formats_expected_mini_header() {
     let delim = format_who_tag_delim(WHO_M);
@@ -108,8 +109,8 @@ fn exported_constants_match_public_contract() {
     assert_eq!(MALVIN_WHO, WHO_O);
     assert_eq!(super::WARNING_WHO, "w");
     assert_eq!(super::ERROR_WHO, "e");
-    assert_eq!(format_acp_directional_tag_prefix('>', "router"), WHO_U);
-    assert_eq!(format_acp_directional_tag_prefix('<', "router"), WHO_M);
+    assert_eq!(format_agent_directional_tag_prefix('>', "router"), WHO_U);
+    assert_eq!(format_agent_directional_tag_prefix('<', "router"), WHO_M);
 }
 
 fn ansi_who_tag_uses_palette_for_warning_error_and_default() {
@@ -126,8 +127,8 @@ fn ansi_who_tag_uses_palette_for_warning_error_and_default() {
 }
 
 fn smoke_print_and_format_paths_cover_helpers() {
-    assert_eq!(format_acp_directional_tag_prefix('>', "x"), WHO_U);
-    assert_eq!(format_acp_directional_tag_prefix('<', "x"), WHO_M);
+    assert_eq!(format_agent_directional_tag_prefix('>', "x"), WHO_U);
+    assert_eq!(format_agent_directional_tag_prefix('<', "x"), WHO_M);
     assert!(!crate::time_format::timestamp_now_string().is_empty());
     let (max_payload, _) = super::terminal_wrap::stdout_line_wrap_meta(WHO_O, "line");
     let wrapped = super::terminal_wrap::wrap_words_bounded(max_payload, "hello world");
@@ -135,7 +136,7 @@ fn smoke_print_and_format_paths_cover_helpers() {
     let _ = format_line("who", "body");
     init_stdout_style_for_test(false);
     print_stdout_line(WHO_U, "one");
-    print_stdout_acp_tee_line(AcpTeeDirection::FromAgent, WHO_M, "two");
+    print_stdout_agent_tee_line(AgentTeeDirection::FromAgent, WHO_M, "two");
     print_stderr_line("e", "err");
     print_stdout_text(WHO_T, "a\nb");
     print_outgoing_prompt_log("bug_fix", "bug_fix.md");
@@ -159,9 +160,7 @@ fn stdout_log_timestamps_disk_but_not_live_display() {
 }
 
 fn append_stdout_log_line_writes_when_path_set() {
-    let _guard = super::STDOUT_LOG_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _guard = super::STDOUT_LOG_TEST_LOCK.lock_recover();
     let tmp = tempfile::tempdir().expect("tempdir");
     let path = tmp.path().join("append.log");
     set_stdout_log_path(Some(path.clone()));

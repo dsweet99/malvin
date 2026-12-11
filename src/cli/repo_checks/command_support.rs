@@ -1,4 +1,6 @@
 #![allow(clippy::missing_const_for_fn)]
+#[cfg(test)]
+use crate::sync_recover::MutexExt;
 
 #[cfg(test)]
 use std::path::PathBuf;
@@ -38,10 +40,9 @@ fn fake_command_dir_for_path_env() -> Option<PathBuf> {
 #[cfg(test)]
 pub fn apply_fake_path_if_present(command: &mut Command) {
     if let Some(fake_dir) = fake_command_dir_for_path_env() {
-        let separator = if cfg!(windows) { ';' } else { ':' };
         let path = std::env::var("PATH").unwrap_or_default();
         let mut path_with_fake = fake_dir.display().to_string();
-        path_with_fake.push(separator);
+        path_with_fake.push(':');
         path_with_fake.push_str(&path);
         command.env("PATH", path_with_fake);
     }
@@ -99,11 +100,7 @@ impl Drop for FakeCommandDirGuard {
 pub fn set_fake_command_dir(path: &std::path::Path) -> FakeCommandDirGuard {
     let is_outermost = TEST_FAKE_COMMAND_DIR.with(|dir| dir.borrow().is_none());
     let process_lock = if is_outermost {
-        Some(
-            FAKE_COMMAND_DIR_MUTEX
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner),
-        )
+        Some(FAKE_COMMAND_DIR_MUTEX.lock_recover())
     } else {
         None
     };

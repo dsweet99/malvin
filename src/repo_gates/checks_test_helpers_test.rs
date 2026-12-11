@@ -7,5 +7,4 @@ fn kiss_cov_checks_test_helpers_execute() {
     git_init(w);
     write_git_root_checks(w, "kiss\n");
     write_legacy_cwd_checks(w, "legacy\n");
-    let _ = stringify!(write_legacy_cwd_checks);
 }

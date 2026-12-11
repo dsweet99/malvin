@@ -23,7 +23,10 @@ pub(super) fn parse_model_list_page(value: &serde_json::Value) -> Result<ModelLi
     let rows = model_rows(result)?;
     Ok(ModelListPage {
         models: rows.iter().filter_map(parse_model_row).collect(),
-        caps: rows.iter().filter_map(CodexModelCaps::from_catalog_row).collect(),
+        caps: rows
+            .iter()
+            .filter_map(CodexModelCaps::from_catalog_row)
+            .collect(),
         next_cursor: parse_next_cursor(result),
     })
 }

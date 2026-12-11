@@ -1,5 +1,5 @@
-pub(crate) mod acp_tee;
-mod acp_tee_markdown;
+pub(crate) mod agent_tee;
+mod agent_tee_markdown;
 mod code_fence;
 pub use code_fence::CodeFence;
 mod code_hl;
@@ -53,39 +53,35 @@ pub(crate) use do_dm_emit::emit_wrapped_do_dm_line;
 pub use do_dm_filter::set_do_dm_stdout_mode;
 pub use do_dm_filter::{enter_dm_only_stdout_mode, feed_do_dm_stdout_text};
 mod stdout_mode;
-#[cfg(test)]
-pub(crate) use stdout_mode::DO_DM_TEST_LOCK;
-pub use stdout_mode::{
-    OutputKind, StdoutMode, StdoutModeGuard, do_dm_stdout_mode, enter_stdout_mode,
-    heartbeat_stdout_suppressed, print_as_footnotes, set_stdout_mode, stdout_mode,
-    stdout_shows,
-};
-pub(crate) use do_dm_on_emit::{deliver_relayed_direct_message, notify_completed_direct_messages};
 pub use do_dm_on_emit::set_dm_on_emit_command;
 #[cfg(test)]
 pub(crate) use do_dm_on_emit::with_dm_on_emit;
+pub(crate) use do_dm_on_emit::{deliver_relayed_direct_message, notify_completed_direct_messages};
 pub use sentinel::{DM_END, DM_START, MALVIN_DONE, is_sentinel_line};
 pub use stdout_display::{
     print_stdout_italic_text, print_stdout_line, print_stdout_raw_line,
     print_stdout_raw_line_with_ts, print_stdout_text,
 };
-pub use stdout_display_md::{
-    flush_formatted_markdown_tables, print_stdout_line_with_markdown,
-    print_stdout_text_with_markdown,
+pub use stdout_display_md::{flush_formatted_markdown_tables, print_stdout_line_with_markdown};
+#[cfg(test)]
+pub(crate) use stdout_mode::DO_DM_TEST_LOCK;
+pub use stdout_mode::{
+    OutputKind, StdoutMode, StdoutModeGuard, do_dm_stdout_mode, enter_stdout_mode,
+    heartbeat_stdout_suppressed, print_as_footnotes, set_stdout_mode, stdout_mode, stdout_shows,
 };
 
-pub use acp_tee::{
-    AcpTeeDirection, AcpTeeLineFmt, AcpTeeStdoutEvent, TermimadStdoutGate, acp_tee_display_line,
-    acp_tee_log_line, format_line_acp_ansi_payload, print_stdout_acp_tee_line,
-    print_stdout_acp_tee_line_with_timestamp, print_stdout_acp_tee_line_with_timestamp_dim_plain,
-    print_stdout_acp_tool_summary_tee, termimad_inline_payload_for_stdout,
-    termimad_text_lines_for_stdout,
+pub use agent_tee::{
+    AgentTeeDirection, AgentTeeLineFmt, AgentTeeStdoutEvent, TermimadStdoutGate,
+    agent_tee_display_line, agent_tee_log_line, format_line_agent_ansi_payload,
+    print_stdout_agent_tee_line, print_stdout_agent_tee_line_with_timestamp,
+    print_stdout_agent_tee_line_with_timestamp_dim_plain, print_stdout_agent_tool_summary_tee,
+    termimad_inline_payload_for_stdout, termimad_text_lines_for_stdout,
 };
 
 #[cfg(test)]
-mod acp_tee_termimad_tests;
+mod agent_tee_termimad_tests;
 #[cfg(test)]
-mod acp_tee_tests;
+mod agent_tee_tests;
 #[cfg(test)]
 mod format_tests;
 #[cfg(test)]
@@ -107,7 +103,7 @@ pub(crate) use stdout_terminal::{enable_stdout_capture, take_captured_stdout};
 
 pub use who_tag::{
     LOG_TAG_INNER_WIDTH, WHO_A, WHO_B, WHO_H, WHO_M, WHO_O, WHO_P, WHO_R, WHO_T, WHO_U,
-    format_acp_directional_tag_prefix, format_log_tag_inner, format_who_tag_delim,
+    format_agent_directional_tag_prefix, format_log_tag_inner, format_who_tag_delim,
     format_who_tag_prefix, is_command_prelude_line,
 };
 
@@ -135,9 +131,7 @@ pub use stderr_log::{print_log_error, print_log_warning, print_stderr_line};
 pub use line_format::{format_line, format_line_with_timestamp};
 #[cfg(test)]
 pub(crate) use prompt_log::init_stdout_style_for_test;
-pub use prompt_log::{
-    append_outgoing_prompt_log_lines, init_stdout_style, print_outgoing_prompt_log,
-};
+pub use prompt_log::{init_stdout_style, print_outgoing_prompt_log};
 pub use style::{ERROR_WHO, MALVIN_WHO, WARNING_WHO};
 #[cfg(test)]
 pub(crate) use style::{STDOUT_LOG_TEST_LOCK, push_captured_stderr_line};

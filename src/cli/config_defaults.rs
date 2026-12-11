@@ -68,8 +68,8 @@ pub(crate) fn apply_shared_config_defaults(
     if !global_flag_from_command_line(matches, "model") {
         shared.model = agent.model.clone();
     }
-    if !global_flag_from_command_line(matches, "max_acp_retries") {
-        shared.max_acp_retries = agent.max_acp_retries;
+    if !global_flag_from_command_line(matches, "max_backend_retries") {
+        shared.max_backend_retries = agent.max_backend_retries;
     }
 }
 

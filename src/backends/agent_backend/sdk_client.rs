@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -65,7 +66,8 @@ pub struct SdkClient {
     pub io: AgentIoOptions,
     pub prompts_log_run_dir: Option<PathBuf>,
     pub trace_path: Option<PathBuf>,
-    pub max_acp_retries: super::agent_backend::backend_error_tracker::AcpRetryCount,
+    pub gate_iteration: crate::gate_loop_session::GateIterationCell,
+    pub max_backend_retries: super::agent_backend::backend_error_tracker::BackendRetryCount,
     pub(crate) coder: BegunCoderSession,
     pub(crate) last_agent_id: Option<String>,
     pub(crate) timing: Option<Arc<Mutex<crate::run_timing::RunTiming>>>,
@@ -76,29 +78,30 @@ pub struct SdkClient {
 
 impl SdkClient {
     #[must_use]
-    pub const fn new(model: ParsedModel, io: AgentIoOptions) -> Self {
+    pub fn new(model: ParsedModel, io: AgentIoOptions) -> Self {
         Self::with_max_retries(
             model,
             io,
-            crate::workspace::support_paths::DEFAULT_MAX_ACP_RETRIES,
+            crate::workspace::support_paths::DEFAULT_MAX_BACKEND_RETRIES,
         )
     }
 
     #[must_use]
-    pub const fn with_max_retries(
+    pub fn with_max_retries(
         model: ParsedModel,
         io: AgentIoOptions,
-        max_acp_retries: u32,
+        max_backend_retries: std::num::NonZeroU32,
     ) -> Self {
-        let retries = super::agent_backend::backend_error_tracker::AcpRetryCount::at_least_one(
-            max_acp_retries,
+        let retries = super::agent_backend::backend_error_tracker::BackendRetryCount::new(
+            max_backend_retries,
         );
         Self {
             model,
             io,
             prompts_log_run_dir: None,
             trace_path: None,
-            max_acp_retries: retries,
+            gate_iteration: crate::gate_loop_session::GateIterationCell::default(),
+            max_backend_retries: retries,
             coder: BegunCoderSession::Idle,
             last_agent_id: None,
             timing: None,
@@ -150,11 +153,7 @@ impl SdkClient {
     #[must_use]
     pub fn last_coder_prompt_agent_response(&self) -> Option<String> {
         let session = live_session(self)?;
-        let text = session
-            .last_response
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone();
+        let text = session.last_response.lock_recover().clone();
         if text.is_empty() || text == "\0" {
             None
         } else {
@@ -168,7 +167,7 @@ impl SdkClient {
 
     pub fn record_backend_error(&mut self, error: &str) -> bool {
         self.backend_error_tracker
-            .set_max_consecutive(self.max_acp_retries.as_consecutive_limit());
+            .set_max_consecutive(self.max_backend_retries.as_consecutive_limit());
         self.backend_error_tracker.record_error(error)
     }
 
@@ -194,10 +193,7 @@ pub fn set_implement_display_name(client: &SdkClient, label: &'static str) {
     let Some(timing) = client.timing.as_ref() else {
         return;
     };
-    timing
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .set_implement_display_name(label);
+    timing.lock_recover().set_implement_display_name(label);
 }
 
 #[must_use]

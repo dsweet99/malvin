@@ -2,26 +2,30 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 
-use super::thinking_level::{ThinkingLevel, joined_level_names};
+use super::model_caps::{
+    ID_KEY, LEVELS_KEY, LevelCheck, LevelSupport, caps_cache_path, level_names, read_caps_cache,
+    write_caps_cache,
+};
+use super::thinking_level::ThinkingLevel;
 
 const CACHE_FILE: &str = "codex_models.json";
 
 #[must_use]
 pub(crate) fn codex_models_cache_path() -> PathBuf {
-    crate::workspace::workspace_paths::malvin_user_home_root().join(CACHE_FILE)
+    caps_cache_path(CACHE_FILE)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct CodexModelCaps {
     pub(crate) id: String,
-    pub(crate) thinking: Vec<ThinkingLevel>,
+    pub(crate) thinking: LevelSupport,
 }
 
 impl CodexModelCaps {
     #[must_use]
     pub(crate) fn from_catalog_row(row: &Value) -> Option<Self> {
         let id = row.get("id")?.as_str()?.to_owned();
-        let thinking = row
+        let listed = row
             .get("supportedReasoningEfforts")
             .and_then(Value::as_array)
             .map(|efforts| {
@@ -30,40 +34,36 @@ impl CodexModelCaps {
                     .filter_map(|e| e.get("reasoningEffort").and_then(Value::as_str))
                     .filter_map(ThinkingLevel::parse)
                     .collect()
-            })
-            .unwrap_or_default();
-        Some(Self { id, thinking })
+            });
+        Some(Self {
+            id,
+            thinking: LevelSupport::from_listed(listed),
+        })
     }
 
     fn from_cache_item(item: &Value) -> Option<Self> {
-        let id = item.get("id")?.as_str()?.to_owned();
-        let thinking = item
-            .get("thinking")?
-            .as_array()?
-            .iter()
-            .filter_map(Value::as_str)
-            .filter_map(ThinkingLevel::parse)
-            .collect();
+        let id = item.get(ID_KEY)?.as_str()?.to_owned();
+        let thinking = LevelSupport::from_cache_row(item).or_else(|| {
+            let legacy = level_names(item.get("thinking")?)?;
+            Some(LevelSupport::from_listed(
+                Some(legacy).filter(|l| !l.is_empty()),
+            ))
+        })?;
         Some(Self { id, thinking })
     }
 
     fn to_cache_item(&self) -> Value {
-        let names: Vec<&str> = self.thinking.iter().map(|level| level.name()).collect();
-        serde_json::json!({ "id": self.id, "thinking": names })
+        serde_json::json!({ ID_KEY: self.id, LEVELS_KEY: self.thinking.to_cache_value() })
     }
 
     pub(crate) fn check_thinking(&self, level: ThinkingLevel) -> Result<(), String> {
-        let wire = level.codex_wire();
-        if self.thinking.is_empty() || self.thinking.contains(&wire) {
-            return Ok(());
+        LevelCheck {
+            backend: "codex",
+            param: "thinking",
+            model: &self.id,
+            cache: &codex_models_cache_path(),
         }
-        Err(format!(
-            "thinking for codex model `{}` must be one of {} (got `{}`, per {})",
-            self.id,
-            joined_level_names(&self.thinking),
-            level.name(),
-            codex_models_cache_path().display()
-        ))
+        .check(&self.thinking, level, level.codex_wire())
     }
 }
 
@@ -87,24 +87,13 @@ pub(crate) fn find_codex_model<'a>(
 }
 
 pub(crate) fn write_codex_model_caps(caps: &[CodexModelCaps]) -> Result<(), String> {
-    let path = codex_models_cache_path();
-    if let Some(parent) = path.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
-    let items: Vec<Value> = caps.iter().map(CodexModelCaps::to_cache_item).collect();
-    let body = serde_json::to_string_pretty(&items).map_err(|e| e.to_string())?;
-    std::fs::write(&path, body).map_err(|e| format!("write {}: {e}", path.display()))
+    let rows: Vec<Value> = caps.iter().map(CodexModelCaps::to_cache_item).collect();
+    write_caps_cache(CACHE_FILE, &rows)
 }
 
 #[must_use]
 pub(crate) fn cached_codex_model_caps() -> Vec<CodexModelCaps> {
-    let Ok(body) = std::fs::read_to_string(codex_models_cache_path()) else {
-        return Vec::new();
-    };
-    let Ok(Value::Array(items)) = serde_json::from_str::<Value>(&body) else {
-        return Vec::new();
-    };
-    items.iter().filter_map(CodexModelCaps::from_cache_item).collect()
+    read_caps_cache(CACHE_FILE, CodexModelCaps::from_cache_item)
 }
 
 #[cfg(test)]

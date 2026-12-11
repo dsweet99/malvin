@@ -4,7 +4,7 @@ pub(crate) enum SessionUpdateChunkKind {
     Thought,
 }
 
-pub(crate) const ACP_VERBOSE_COALESCE_MAX: usize = 125;
+pub(crate) const AGENT_VERBOSE_COALESCE_MAX: usize = 125;
 
 pub(crate) fn coalesce_append_chunk(
     buf: &mut String,
@@ -45,8 +45,8 @@ pub(crate) fn coalesce_flush_cap(
     buf_chars: &mut usize,
     emissions: &mut Vec<String>,
 ) {
-    while *buf_chars >= ACP_VERBOSE_COALESCE_MAX {
-        let hard_end = coalesce_char_boundary_at(buf, ACP_VERBOSE_COALESCE_MAX);
+    while *buf_chars >= AGENT_VERBOSE_COALESCE_MAX {
+        let hard_end = coalesce_char_boundary_at(buf, AGENT_VERBOSE_COALESCE_MAX);
         let (emit_end, drain_end, drained_chars) = coalesce_word_split_points(buf, hard_end);
         let emitted = buf[..emit_end].to_string();
         buf.drain(..drain_end);
@@ -79,7 +79,7 @@ fn coalesce_word_split_points(buf: &str, hard_end: usize) -> (usize, usize, usiz
             return (emit_end, drain_end, drained_chars);
         }
     }
-    (hard_end, hard_end, ACP_VERBOSE_COALESCE_MAX)
+    (hard_end, hard_end, AGENT_VERBOSE_COALESCE_MAX)
 }
 
 pub(crate) fn coalesce_flush_nonempty(
@@ -95,7 +95,7 @@ pub(crate) fn coalesce_flush_nonempty(
 
 #[cfg(test)]
 mod coalesce_tests {
-    use super::{ACP_VERBOSE_COALESCE_MAX, coalesce_flush_cap};
+    use super::{AGENT_VERBOSE_COALESCE_MAX, coalesce_flush_cap};
 
     #[test]
     fn coalesce_flush_cap_preserves_tab_boundary_content() {
@@ -105,7 +105,7 @@ mod coalesce_tests {
         let mut emissions = Vec::new();
         coalesce_flush_cap(&mut buf, &mut buf_chars, &mut emissions);
         assert_eq!(emissions.len(), 1);
-        assert_eq!(emissions[0].chars().count(), ACP_VERBOSE_COALESCE_MAX);
+        assert_eq!(emissions[0].chars().count(), AGENT_VERBOSE_COALESCE_MAX);
         let rebuilt = format!("{}{}", emissions.concat(), buf);
         assert_eq!(rebuilt, original);
         assert!(rebuilt.contains('\t'));

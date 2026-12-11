@@ -1,6 +1,4 @@
-use super::child_stderr::{
-    backend_stderr_warning_payload, emit_backend_stderr_warning, start_warning_forward,
-};
+use super::child_stderr::{backend_stderr_warning_payload, emit_backend_stderr_warning};
 #[test]
 fn empty_and_whitespace_only_lines_are_not_logged_and_payload_strips_trailing_newlines() {
     {
@@ -40,14 +38,4 @@ fn emit_respects_drop_filter() {
         lines.iter().all(|l| !l.contains("drop-me")),
         "dropped lines must not be logged, got {lines:?}"
     );
-}
-
-#[test]
-fn kiss_cov_child_stderr_names() {
-    let _ = start_warning_forward;
-    let _ = stringify!(start_warning_forward_filtered);
-    let _ = stringify!(take_stdio_forward_stderr);
-    let _ = stringify!(forward_stderr_as_warnings);
-    let _ = stringify!(backend_stderr_warning_payload);
-    let _ = stringify!(emit_backend_stderr_warning);
 }

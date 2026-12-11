@@ -42,14 +42,8 @@ impl PricingCacheFile {
     }
 
     fn save(&self, by_id: HashMap<String, PricedEntry>) {
-        let path = self.path();
-        let temp = path.with_extension(format!("tmp-{}", std::process::id()));
         if let Ok(json) = serde_json::to_string(&CacheBody { by_id }) {
-            if fs::write(&temp, json).is_ok() {
-                let _ = fs::rename(temp, path);
-            } else {
-                let _ = fs::remove_file(temp);
-            }
+            let _ = crate::atomic_file::replace_atomically(&self.path(), &json);
         }
     }
 

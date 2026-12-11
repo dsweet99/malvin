@@ -142,14 +142,3 @@ async fn events_inside_idle_window_have_no_cumulative_cap() {
         assert_eq!(got, i);
     }
 }
-
-#[test]
-fn kiss_cov_drain_idle_policy_names() {
-    let _ = stringify!(set_policy_idle_ms);
-    let _ = stringify!(injected_dead_health_fails_at_first_slice);
-    let _ = stringify!(injected_hung_health_waits_full_idle);
-    let _ = stringify!(missing_pgid_gets_no_health_extend);
-    let _ = stringify!(repeated_busy_health_waits_past_many_idle_windows);
-    let _ = stringify!(await_next_with_idle_in_turn);
-    let _ = stringify!(events_inside_idle_window_have_no_cumulative_cap);
-}

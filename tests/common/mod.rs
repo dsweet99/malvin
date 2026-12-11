@@ -16,12 +16,14 @@ mod live_agent;
 pub mod observability_parity;
 mod process;
 mod sandbox_test_helpers;
+#[path = "../../src/test_support/saved_env_vars.rs"]
+pub mod saved_env_vars;
 mod workspace;
 
 pub use cli_parity_harness_run::*;
 #[cfg(unix)]
 pub use contract::{
-    fresh_workdir, prepend_fake_agent_models_to_path, sleep_child, write_peer_acp_lock,
+    fresh_workdir, prepend_fake_agent_models_to_path, sleep_child, write_peer_agent_lock,
 };
 
 pub use gate_bin_cache::{

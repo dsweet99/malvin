@@ -25,6 +25,8 @@ pub(crate) const PAYLOAD: &[(&str, &[u8])] = &[
     payload_file!("dist/message_map.js"),
     payload_file!("dist/parent_death.js"),
     payload_file!("dist/protocol.js"),
+    payload_file!("dist/secret_redact.js"),
+    payload_file!("dist/session_scope.js"),
     payload_file!("dist/tool_summary.js"),
     payload_file!("dist/usage.js"),
 ];
@@ -51,7 +53,10 @@ pub fn install_into(dest: &Path) -> Result<PathBuf, String> {
 }
 
 pub fn install_failed_message(reason: &str) -> String {
-    format!(
-        "Claude Agent SDK bridge is not installed and could not be installed: {reason}\nclaude: models need Node.js >= 22.13 with npm. Install them and retry (or set MALVIN_CLAUDE_SDK_BRIDGE)."
+    crate::agent_process::backend_not_installed_message(
+        "claude",
+        &format!(
+            "the Claude Agent SDK bridge is missing and could not be installed: {reason}\nclaude: models need Node.js >= 22.13 with npm. Install them and retry (or set MALVIN_CLAUDE_SDK_BRIDGE)."
+        ),
     )
 }

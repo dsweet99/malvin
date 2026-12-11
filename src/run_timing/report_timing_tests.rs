@@ -3,7 +3,7 @@ use std::time::Duration;
 use serde_json::Value;
 
 use super::report_timing_line::format_timing_stdout_line_from_json;
-use super::{duration_ms_u64, to_json_value, write_json_and_print_summary, write_json_only};
+use super::{duration_ms_u64, to_json_value};
 
 fn timing_line_implement_echoes_json_ms_via_same_formatter() {
     use crate::run_timing::{RunTiming, TimingPhase};
@@ -24,11 +24,6 @@ fn timing_line_implement_echoes_json_ms_via_same_formatter() {
 
 fn timing_line_from_json_matches_to_json_value_snapshot() {
     use crate::run_timing::{RunTiming, TimingPhase};
-
-    let _ = write_json_only;
-    let _ = write_json_and_print_summary;
-    let _ = duration_ms_u64;
-    let _ = format_timing_stdout_line_from_json;
     let mut r = RunTiming::default();
     r.mark_wall_start(std::time::Instant::now());
     r.mark_wall_end(std::time::Instant::now());
@@ -114,7 +109,7 @@ fn run_timing_json_includes_cost_block_with_reported_usage() {
     use crate::run_timing::{RunTiming, TimingPhase};
 
     let mut r = RunTiming::default();
-    r.record_acp_usage_if_present(&serde_json::json!({"costUsd": {"total": 0.01}}));
+    r.record_agent_usage_if_present(&serde_json::json!({"costUsd": {"total": 0.01}}));
     r.add_llm_phase(TimingPhase::Implement, Duration::from_millis(1));
     let json = to_json_value(&r);
     assert!(json.get("cost").is_some());
@@ -133,7 +128,7 @@ fn cost_fields_on_combined_stdout_line_not_timing_line() {
     use crate::run_timing::RunTiming;
 
     let mut r = RunTiming::default();
-    r.record_acp_usage_if_present(&serde_json::json!({"costUsd": {"total": 0.0842}}));
+    r.record_agent_usage_if_present(&serde_json::json!({"costUsd": {"total": 0.0842}}));
     let json = to_json_value(&r);
     let timing_line = format_timing_stdout_line_from_json(&json);
     assert!(!timing_line.contains("cost_tot"));

@@ -4,7 +4,7 @@ use super::log_gc_prune::{
 use super::*;
 use crate::config::log_gc_config::{
     LogsGcConfig, load_logs_gc_config, parse_byte_size, parse_logs_gc_config,
-    parse_max_bytes_value, split_byte_size,
+    parse_max_bytes_value,
 };
 use crate::test_support::test_utils::TestLogsBucket;
 
@@ -48,6 +48,10 @@ fn is_run_log_dir_name_matches_malvin_run_dirs() {
     assert!(!is_run_log_dir_name("hand_notes"));
     assert!(!is_run_log_dir_name("20260103_000000"));
     assert!(!is_run_log_dir_name("20260103_000000_ccc"));
+    let fresh = crate::workspace::run_id::build_identifier();
+    assert!(is_run_log_dir_name(&fresh), "{fresh}");
+    let age = chrono::Utc::now() - run_dir_timestamp(&fresh).expect("stamp");
+    assert!(age.num_seconds().abs() < 5, "{fresh} parsed as {age:?} old");
 }
 
 fn load_logs_gc_config_uses_defaults_when_missing() {
@@ -91,7 +95,6 @@ fn log_gc_helpers_cover_policy_edges() {
         parse_max_bytes_value(&toml::Value::String(String::new())).expect("empty"),
         None
     );
-    assert!(split_byte_size("1GiB").is_some());
     crate::test_support::test_utils::with_isolated_home(|work| {
         let protect = work.join("__no_active_run__");
         prune_logs_after_run_created(work, &protect);
@@ -99,8 +102,10 @@ fn log_gc_helpers_cover_policy_edges() {
 }
 
 fn parse_logs_gc_config_warns_on_invalid_max_bytes() {
-    let err = parse_logs_gc_config("[logs]\nmax_bytes = \"bad\"\n").unwrap_err();
-    assert!(err.contains("max_bytes"));
+    let cfg = parse_logs_gc_config("[logs]\nmax_count = 0\nmax_bytes = \"bad\"\n")
+        .expect("a bad max_bytes falls back for that key only");
+    assert_eq!(cfg.max_bytes, LogsGcConfig::default().max_bytes);
+    assert_eq!(cfg.max_count, None);
 }
 
 fn writable_logs_root_or_skip(name: &str) -> Option<TestLogsBucket> {
@@ -254,4 +259,17 @@ fn kiss_bundled_log_gc_tests() {
     prune_removes_run_dir_when_over_age_limit();
     prune_removes_oldest_when_over_byte_cap();
     prune_aborts_when_delete_fails_and_limits_still_exceeded();
+}
+
+#[test]
+fn huge_max_age_days_keeps_runs_instead_of_panicking() {
+    let old = PathBuf::from(RUN_OLD_AGE);
+    for max_age_days in [100_000_000, 1_000_000_000_000_000, u64::MAX] {
+        let over = std::panic::catch_unwind(|| over_age_limit(Some(&old), Some(max_age_days)));
+        assert_eq!(
+            over.ok(),
+            Some(false),
+            "max_age_days = {max_age_days} must keep the run, not panic"
+        );
+    }
 }

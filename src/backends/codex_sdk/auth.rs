@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::agent_process::AuthError;
+use crate::local_llm::provider_metadata::OPENAI_API_KEY;
 
 use super::codex_sdk::discover::resolve_codex_bin;
 
@@ -9,23 +10,32 @@ pub fn ensure_codex_authenticated() -> Result<(), AuthError> {
     if has_codex_login() {
         return Ok(());
     }
-    Err(AuthError(
-        "Codex backend is not authenticated. Run `codex login` or set OPENAI_API_KEY. Expected login state in $CODEX_HOME/auth.json (default ~/.codex/auth.json).".into(),
-    ))
+    Err(AuthError(format!(
+        "Codex backend is not authenticated. Run `codex login` or set {OPENAI_API_KEY}. Expected login state in $CODEX_HOME/auth.json (default ~/.codex/auth.json).",
+    )))
 }
 
 fn has_codex_login() -> bool {
-    crate::agent_process::env_key_nonempty("OPENAI_API_KEY")
+    crate::agent_process::env_key_nonempty(OPENAI_API_KEY)
         || auth_file_has_login(&codex_auth_path())
 }
 
+pub(crate) const CODEX_HOME: &str = "CODEX_HOME";
+
+pub(crate) fn codex_home_override() -> Option<PathBuf> {
+    std::env::var_os(CODEX_HOME)
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from)
+}
+
+pub(crate) fn codex_login_candidates(home: &Path) -> Vec<PathBuf> {
+    let dir = codex_home_override().unwrap_or_else(|| home.join(".codex"));
+    vec![dir.join("auth.json")]
+}
+
 fn codex_auth_path() -> PathBuf {
-    if let Some(home) = std::env::var_os("CODEX_HOME").filter(|s| !s.is_empty()) {
-        return PathBuf::from(home).join("auth.json");
-    }
-    crate::workspace::user_home::user_home_dir()
-        .join(".codex")
-        .join("auth.json")
+    codex_login_candidates(&crate::workspace::user_home::user_home_dir())
+        .swap_remove(0)
 }
 
 fn auth_file_has_login(path: &Path) -> bool {

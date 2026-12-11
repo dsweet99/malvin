@@ -1,28 +1,24 @@
-#![cfg_attr(test, allow(unsafe_code))]
+use crate::agent_process::{AuthError, credential_value};
 
-use crate::agent_process::{AuthError, has_api_key};
+pub(crate) const CURSOR_KEYS: &[&str] =
+    &["CURSOR_API_KEY", "CURSOR_AGENT_API_KEY", "AGENT_API_KEY"];
 
 #[must_use]
 pub fn effective_sdk_api_key() -> Option<String> {
-    for key in ["CURSOR_API_KEY", "CURSOR_AGENT_API_KEY", "AGENT_API_KEY"] {
-        if let Ok(v) = std::env::var(key) {
-            let t = v.trim().trim_start_matches('\u{feff}');
-            if !t.is_empty() {
-                return Some(t.to_string());
-            }
-        }
-    }
-    None
+    CURSOR_KEYS.iter().find_map(|key| {
+        let value = std::env::var(key).ok()?;
+        credential_value(&value).map(str::to_owned)
+    })
 }
 
 pub fn ensure_sdk_authenticated() -> Result<(), AuthError> {
-    if has_api_key() || effective_sdk_api_key().is_some() {
+    if effective_sdk_api_key().is_some() {
         return Ok(());
     }
-    Err(AuthError(
-        "Cursor SDK backend is not authenticated. Set CURSOR_API_KEY (or CURSOR_AGENT_API_KEY / AGENT_API_KEY). `agent login` alone is not enough."
-            .to_string(),
-    ))
+    Err(AuthError(format!(
+        "Cursor SDK backend is not authenticated. Set {}. `agent login` alone is not enough.",
+        CURSOR_KEYS.join(" or ")
+    )))
 }
 
 #[cfg(test)]
@@ -32,12 +28,8 @@ mod tests {
     #[test]
     fn ensure_sdk_authenticated_ok_with_key() {
         let _guard = crate::test_support::test_utils::test_env_lock();
-        unsafe {
-            std::env::set_var("CURSOR_API_KEY", "test-key");
-        }
-        assert!(ensure_sdk_authenticated().is_ok());
-        unsafe {
-            std::env::remove_var("CURSOR_API_KEY");
-        }
+        crate::agent_process::with_env("CURSOR_API_KEY", Some("test-key"), || {
+            assert!(ensure_sdk_authenticated().is_ok());
+        });
     }
 }

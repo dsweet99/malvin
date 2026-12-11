@@ -15,6 +15,7 @@ pub fn command_output_with_timeout(
     timeout: std::time::Duration,
 ) -> std::io::Result<std::process::Output> {
     cmd.env("MALVIN_TEST_NO_REAL_AGENT", "1");
+    cmd.env("MALVIN_NO_CGROUP", "1");
     cmd.env("MALLOC_ARENA_MAX", "2");
     cmd.env_remove("HERDR_ENV");
     cmd.env_remove("HERDR_SOCKET_PATH");

@@ -87,6 +87,7 @@ where
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     crate::herdr::strip_herdr_env(&mut command);
+    crate::model_blacklist::pass_to_worker(&mut command);
     Ok(command)
 }
 

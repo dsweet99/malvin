@@ -2,7 +2,7 @@ use crate::agent_process::{
     AgentRetryOutcome, SESSION_NEW_INTERNAL_MAX_SPAWN_ATTEMPTS,
     agent_string_is_session_new_internal_error, plan_text_retry,
 };
-use crate::workspace::support_paths::DEFAULT_MAX_ACP_RETRIES;
+use crate::workspace::support_paths::DEFAULT_MAX_BACKEND_RETRIES;
 use std::time::Duration;
 
 const TENACIOUS_TEST_MAX_ATTEMPTS: u32 = 9999;
@@ -28,12 +28,22 @@ fn session_new_internal_error_is_detected() {
 
 #[test]
 fn session_new_internal_error_retries_with_bounded_backoff() {
-    let out = plan_text_retry(SESSION_NEW_INTERNAL_MSG, 1, DEFAULT_MAX_ACP_RETRIES).unwrap();
+    let out = plan_text_retry(
+        SESSION_NEW_INTERNAL_MSG,
+        1,
+        DEFAULT_MAX_BACKEND_RETRIES.get(),
+    )
+    .unwrap();
     match out {
         AgentRetryOutcome::Sleep(d) => assert_eq!(d, Duration::from_secs(1)),
         AgentRetryOutcome::StopRetrying => panic!("first spawn Internal should retry: {out:?}"),
     }
-    let out = plan_text_retry(SESSION_NEW_INTERNAL_MSG, 2, DEFAULT_MAX_ACP_RETRIES).unwrap();
+    let out = plan_text_retry(
+        SESSION_NEW_INTERNAL_MSG,
+        2,
+        DEFAULT_MAX_BACKEND_RETRIES.get(),
+    )
+    .unwrap();
     match out {
         AgentRetryOutcome::Sleep(d) => assert_eq!(d, Duration::from_secs(3)),
         AgentRetryOutcome::StopRetrying => panic!("second spawn Internal should retry: {out:?}"),
@@ -45,7 +55,7 @@ fn session_new_internal_error_stops_retrying() {
     let out = plan_text_retry(
         SESSION_NEW_INTERNAL_MSG,
         SESSION_NEW_INTERNAL_MAX_SPAWN_ATTEMPTS,
-        DEFAULT_MAX_ACP_RETRIES,
+        DEFAULT_MAX_BACKEND_RETRIES.get(),
     )
     .unwrap();
     assert!(matches!(out, AgentRetryOutcome::StopRetrying), "{out:?}");

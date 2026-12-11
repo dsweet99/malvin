@@ -14,22 +14,13 @@ pub fn herdr_test_env_lock() -> &'static Mutex<()> {
     LOCK.get_or_init(|| Mutex::new(()))
 }
 
-fn restore_env(key: &str, old: Option<std::ffi::OsString>) {
-    unsafe {
-        match old {
-            Some(v) => std::env::set_var(key, v),
-            None => std::env::remove_var(key),
-        }
-    }
-}
-
-pub fn install_test_herdr_env(sock: &Path) -> [Option<std::ffi::OsString>; 4] {
-    let old = [
-        std::env::var_os("MALVIN_TEST_HERDR_IO"),
-        std::env::var_os("HERDR_ENV"),
-        std::env::var_os("HERDR_SOCKET_PATH"),
-        std::env::var_os("HERDR_PANE_ID"),
-    ];
+pub fn install_test_herdr_env(sock: &Path) -> crate::test_support::test_utils::SavedEnvVars {
+    let old = crate::test_support::test_utils::SavedEnvVars::capture(&[
+        "MALVIN_TEST_HERDR_IO",
+        "HERDR_ENV",
+        "HERDR_SOCKET_PATH",
+        "HERDR_PANE_ID",
+    ]);
     unsafe {
         std::env::set_var("HERDR_SOCKET_PATH", sock);
         std::env::set_var("HERDR_PANE_ID", "test-pane");
@@ -37,13 +28,6 @@ pub fn install_test_herdr_env(sock: &Path) -> [Option<std::ffi::OsString>; 4] {
         std::env::set_var("MALVIN_TEST_HERDR_IO", "1");
     }
     old
-}
-
-pub fn restore_test_herdr_env(old: [Option<std::ffi::OsString>; 4]) {
-    restore_env("MALVIN_TEST_HERDR_IO", old[0].clone());
-    restore_env("HERDR_ENV", old[1].clone());
-    restore_env("HERDR_SOCKET_PATH", old[2].clone());
-    restore_env("HERDR_PANE_ID", old[3].clone());
 }
 
 pub fn spawn_request_collector(listener: UnixListener) -> Receiver<Value> {
@@ -162,7 +146,7 @@ pub fn with_herdr_fixture(f: impl FnOnce(&Path, &Receiver<Value>)) {
     let run_dir = dir.path().join("20260802_test_run");
     std::fs::create_dir_all(&run_dir).expect("mkdir");
     f(&run_dir, &rx);
-    restore_test_herdr_env(old);
+    drop(old);
 }
 
 pub fn assert_bind_shape(reqs: &[Value]) {

@@ -69,7 +69,7 @@ fn router_client_uses_router_style_agent_io_not_do_style() {
             .into(),
         no_auto_costs: false,
         no_emit: false,
-        max_acp_retries: malvin::config::DEFAULT_MAX_ACP_RETRIES,
+        max_backend_retries: malvin::config::DEFAULT_MAX_BACKEND_RETRIES,
         doc: false,
         advice: None,
         facts: None,
@@ -79,16 +79,15 @@ fn router_client_uses_router_style_agent_io_not_do_style() {
     };
     let backend = build_agent_backend(
         shared.model.first().clone(),
-        shared.max_acp_retries,
-        shared.acp_stdout_markdown_enabled(),
+        shared.max_backend_retries,
+        shared.agent_stdout_markdown_enabled(),
     );
-    let io = backend.io;
-    assert!(
-        !io.raw_output,
-        "bare route must use styled logging, not do-style raw_output"
+    assert_eq!(
+        backend.io,
+        malvin::agent_process::AgentIoOptions::Tee {
+            emit_stdout_markdown: true
+        }
     );
-    assert!(io.show_thoughts_on_stdout);
-    assert!(io.emit_stdout_markdown);
 }
 
 #[test]
@@ -97,7 +96,10 @@ fn cli_accepts_clustered_short_gates_and_quiet() {
 
     let cli = Cli::try_parse_from(["malvin", "-gq", "route this task"]).expect("parse -gq");
     assert!(cli.router.gates, "expected -g in -gq cluster");
-    assert!(cli.router.verbosity() == crate::cli::shared_opts::Verbosity::DmOnly, "expected -q in -gq cluster");
+    assert!(
+        cli.router.verbosity() == crate::cli::shared_opts::Verbosity::DmOnly,
+        "expected -q in -gq cluster"
+    );
 
     let cli = Cli::try_parse_from(["malvin", "-qg", "route this task"]).expect("parse -qg");
     assert!(cli.router.gates);

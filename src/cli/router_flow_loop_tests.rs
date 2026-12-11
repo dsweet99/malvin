@@ -41,9 +41,6 @@ fn restore_router_iteration_restores_deleted_vision() {
 
 #[test]
 fn kiss_witness_restore_router_iteration_dotfiles() {
-    let _ = restore_router_iteration_dotfiles;
-    let _ = stringify!(RouterAgentLoopInput);
-    let _ = stringify!(RouterAgentLoopOutcome);
     let empty = SessionDotfileBackups {
         malvin_checks: MalvinChecksBackup::Missing,
         gitignore: GitignoreBackup::Missing,
@@ -73,6 +70,7 @@ fn decide_loop_case(
         agent_loop: case.agent_loop,
         max_loops: case.max_loops,
     })
+    .decision
 }
 
 fn router_loop_artifacts(
@@ -140,6 +138,7 @@ fn gates_failure_continues_until_the_last_loop_after_done_or_router_b() {
                 matches!(mid, super::RouterLoopDecision::Continue),
                 "a failed gate with loops left must rerun ({completion:?})"
             );
+            assert_eq!(crate::artifacts::gate_result(&artifacts, 1), Some(false));
             let last = decide_loop_case(
                 &artifacts,
                 &backups,
@@ -183,6 +182,7 @@ fn gates_pass_exits_after_done_or_router_b() {
                 matches!(decision, super::RouterLoopDecision::Exit),
                 "a passing gate must not start another iteration ({completion:?})"
             );
+            assert_eq!(crate::artifacts::gate_result(&artifacts, 1), Some(true));
         }
     });
 }
@@ -242,20 +242,20 @@ fn open_request_restarts_until_the_last_loop_and_skips_gates() {
 #[test]
 fn exit_gates_failed_outranks_finalize_error() {
     use super::RouterLoopDecision;
-    use super::router_flow_loop_decide::prefer_exit_gates_over_acp;
+    use super::router_flow_loop_decide::prefer_exit_gates_over_agent;
     let gates = RouterLoopDecision::ExitGatesFailed(crate::cli::repo_checks::GateRunError::Setup(
         "gate detail".to_string(),
     ));
-    let acp_err = Err("finalize failed".to_string());
-    let decided = prefer_exit_gates_over_acp(&acp_err, gates);
+    let agent_err = Err("finalize failed".to_string());
+    let decided = prefer_exit_gates_over_agent(&agent_err, gates);
     assert!(matches!(
         decided,
         RouterLoopDecision::ExitGatesFailed(detail) if detail.to_string() == "gate detail"
     ));
-    let continued = prefer_exit_gates_over_acp(&acp_err, RouterLoopDecision::Continue);
+    let continued = prefer_exit_gates_over_agent(&agent_err, RouterLoopDecision::Continue);
     assert!(matches!(continued, RouterLoopDecision::Exit));
-    let proceed = prefer_exit_gates_over_acp(&Ok(()), RouterLoopDecision::Continue);
+    let proceed = prefer_exit_gates_over_agent(&Ok(()), RouterLoopDecision::Continue);
     assert!(matches!(proceed, RouterLoopDecision::Continue));
-    let stop = prefer_exit_gates_over_acp(&Ok(()), RouterLoopDecision::Exit);
+    let stop = prefer_exit_gates_over_agent(&Ok(()), RouterLoopDecision::Exit);
     assert!(matches!(stop, RouterLoopDecision::Exit));
 }

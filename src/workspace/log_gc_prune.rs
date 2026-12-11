@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Duration, Utc};
 
+use super::log_gc_artifacts::{ARTIFACT_MIN_AGE_DAYS, trim_build_artifacts};
 use super::log_gc_fs::{dir_size, remove_tree_or_report, run_dir_timestamp};
 use crate::config::log_gc_config::LogsGcConfig;
 
@@ -37,6 +38,12 @@ pub(crate) fn prune_run_dirs(
     if !count_or_age && !over_byte_cap(total_bytes, config.max_bytes) {
         return tally;
     }
+    tally.freed = trim_oldest_build_artifacts(
+        run_dirs,
+        &mut sizes,
+        &mut total_bytes,
+        (config.max_bytes, protect),
+    );
     while needs_prune(run_dirs, total_bytes, config) {
         match remove_oldest_run(run_dirs, &mut sizes, &mut total_bytes, protect) {
             RemoveStep::Removed(size) => {
@@ -51,6 +58,30 @@ pub(crate) fn prune_run_dirs(
         }
     }
     tally
+}
+
+fn trim_oldest_build_artifacts(
+    run_dirs: &[PathBuf],
+    sizes: &mut [u64],
+    total_bytes: &mut u64,
+    (max_bytes, protect): (Option<u64>, Option<&Path>),
+) -> u64 {
+    let now = Utc::now();
+    let mut freed = 0u64;
+    for idx in (0..run_dirs.len()).rev() {
+        if !over_byte_cap(*total_bytes, max_bytes) {
+            break;
+        }
+        let run = run_dirs[idx].as_path();
+        if protect == Some(run) || !run_is_old_enough_to_trim(run, now) {
+            continue;
+        }
+        let trimmed = trim_build_artifacts(run);
+        sizes[idx] = sizes[idx].saturating_sub(trimmed);
+        *total_bytes = total_bytes.saturating_sub(trimmed);
+        freed = freed.saturating_add(trimmed);
+    }
+    freed
 }
 
 pub(crate) fn needs_prune(run_dirs: &[PathBuf], total_bytes: u64, config: &LogsGcConfig) -> bool {
@@ -87,12 +118,24 @@ pub(crate) fn over_age_limit(oldest: Option<&PathBuf>, max_age_days: Option<u64>
     let Some(path) = oldest else {
         return false;
     };
-    let Some(name) = path.file_name().and_then(|n| n.to_str()) else {
+    let Some(cutoff) = age_cutoff(max_age_days) else {
         return false;
     };
-    let ts = run_dir_timestamp(name).or_else(|| mtime_as_utc(path));
-    let cutoff = Utc::now() - Duration::days(i64::try_from(max_age_days).unwrap_or(i64::MAX));
-    ts.is_some_and(|t| t < cutoff)
+    run_started(path).is_some_and(|t| t < cutoff)
+}
+
+fn run_started(path: &Path) -> Option<DateTime<Utc>> {
+    let name = path.file_name().and_then(|n| n.to_str())?;
+    run_dir_timestamp(name).or_else(|| mtime_as_utc(path))
+}
+
+pub(crate) fn run_is_old_enough_to_trim(path: &Path, now: DateTime<Utc>) -> bool {
+    run_started(path).is_some_and(|t| now - t >= Duration::days(ARTIFACT_MIN_AGE_DAYS))
+}
+
+fn age_cutoff(max_age_days: u64) -> Option<DateTime<Utc>> {
+    let days = Duration::try_days(i64::try_from(max_age_days).ok()?)?;
+    Utc::now().checked_sub_signed(days)
 }
 
 pub(crate) fn mtime_as_utc(path: &Path) -> Option<DateTime<Utc>> {

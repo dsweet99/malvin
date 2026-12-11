@@ -4,20 +4,16 @@ use std::time::Duration;
 
 use malvin::agent_or_cursor_agent_bin;
 use malvin::ansi_strip::strip_ansi_escapes;
-use malvin::command_output_timeout::{command_output_with_timeout, timeout_ms_from_env};
-use malvin::config::model_id::CURSOR_PREFIX;
+use malvin::backends::model_list_timeout::model_list_timeout;
+use malvin::command_output_timeout::command_output_with_timeout;
+use malvin::config::model_id::{CURSOR_PREFIX, ModelBackend};
 
 use super::models_cmd::models_cmd_parse::{models_display_lines_filtered, trim_trailing_tip_lines};
 use super::models_cmd_listing::ModelListing;
 
-pub const DEFAULT_CURSOR_LIST_MODELS_TIMEOUT_MS: u64 = 30_000;
-
 #[must_use]
 pub fn cursor_list_models_timeout() -> Duration {
-    timeout_ms_from_env(
-        "MALVIN_CURSOR_LIST_MODELS_TIMEOUT_MS",
-        DEFAULT_CURSOR_LIST_MODELS_TIMEOUT_MS,
-    )
+    model_list_timeout(ModelBackend::Cursor)
 }
 
 pub(super) fn cursor_model_listing() -> Result<ModelListing, String> {

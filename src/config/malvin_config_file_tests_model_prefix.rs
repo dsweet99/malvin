@@ -82,7 +82,7 @@ fn parse_agent_config_reads_values_with_prefixed_default_shape() {
     let text = r#"
 [agent]
 model = "cursor:gpt-5"
-max_acp_retries = 5
+max_backend_retries = 5
 "#;
     let agent = parse_agent(text).expect("parse");
     assert_eq!(
@@ -92,7 +92,7 @@ max_acp_retries = 5
                 .expect("model")
                 .into(),
             model_lite: None,
-            max_acp_retries: 5,
+            max_backend_retries: std::num::NonZeroU32::new(5).unwrap(),
         }
     );
 }

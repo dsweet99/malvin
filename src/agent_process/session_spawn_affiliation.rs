@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::collections::{HashMap, HashSet};
 use std::sync::{LazyLock, Mutex};
 
@@ -8,15 +9,9 @@ static FIRST_SEEN_PPID: LazyLock<Mutex<HashMap<u32, u32>>> =
 static AFFILIATED_PIDS: LazyLock<Mutex<HashSet<u32>>> =
     LazyLock::new(|| Mutex::new(HashSet::new()));
 
-fn lock_or_recover<T>(mutex: &LazyLock<Mutex<T>>) -> std::sync::MutexGuard<'_, T> {
-    mutex
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-}
-
 pub(crate) fn clear_session_spawn_affiliation() {
-    lock_or_recover(&FIRST_SEEN_PPID).clear();
-    lock_or_recover(&AFFILIATED_PIDS).clear();
+    FIRST_SEEN_PPID.lock_recover().clear();
+    AFFILIATED_PIDS.lock_recover().clear();
 }
 
 #[cfg(test)]
@@ -26,7 +21,7 @@ pub(crate) fn clear_session_spawn_affiliation_for_test() {
 
 pub(crate) fn refresh_session_spawn_affiliation(agent_pgid: Option<u32>, baseline: &HashSet<u32>) {
     let rows = list_proc_rows().unwrap_or_default();
-    let mut first_seen = lock_or_recover(&FIRST_SEEN_PPID);
+    let mut first_seen = FIRST_SEEN_PPID.lock_recover();
     for row in &rows {
         if baseline.contains(&row.pid) {
             continue;
@@ -45,7 +40,7 @@ pub(crate) fn refresh_session_spawn_affiliation(agent_pgid: Option<u32>, baselin
     let first_seen_snapshot = first_seen.clone();
     drop(first_seen);
 
-    let mut affiliated = lock_or_recover(&AFFILIATED_PIDS);
+    let mut affiliated = AFFILIATED_PIDS.lock_recover();
     for (&pid, &ppid_at_first) in &first_seen_snapshot {
         if affiliated.contains(&pid) {
             continue;
@@ -80,20 +75,20 @@ struct AffiliationCtx<'a> {
 
 #[cfg(any(test, debug_assertions))]
 pub(crate) fn note_session_affiliated_pid(pid: u32) {
-    lock_or_recover(&AFFILIATED_PIDS).insert(pid);
+    AFFILIATED_PIDS.lock_recover().insert(pid);
 }
 
 pub(crate) fn is_session_affiliated_pid(pid: u32) -> bool {
-    lock_or_recover(&AFFILIATED_PIDS).contains(&pid)
+    AFFILIATED_PIDS.lock_recover().contains(&pid)
 }
 
 pub(crate) fn has_noted_session_affiliated_pids() -> bool {
-    !lock_or_recover(&AFFILIATED_PIDS).is_empty()
+    !AFFILIATED_PIDS.lock_recover().is_empty()
 }
 
-pub(crate) fn session_affiliated_or_agent_acp(pid: u32) -> bool {
+pub(crate) fn session_affiliated_or_agent(pid: u32) -> bool {
     is_session_affiliated_pid(pid)
-        || crate::agent_process::unix_process_group_ps::looks_like_malvin_agent_acp(pid)
+        || crate::agent_process::unix_process_group_ps::looks_like_malvin_agent(pid)
 }
 
 #[cfg(test)]

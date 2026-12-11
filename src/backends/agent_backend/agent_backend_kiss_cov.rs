@@ -20,8 +20,11 @@ fn agent_backend_tracks_consecutive_errors_via_ops() {
 
 #[test]
 fn ensure_run_timing_for_session_installs_when_missing() {
-    let mut backend =
-        crate::backends::cursor_sdk::cursor_sdk_client_from_raw("cursor:auto", test_io(), 1);
+    let mut backend = crate::backends::cursor_sdk::cursor_sdk_client_from_raw(
+        "cursor:auto",
+        test_io(),
+        std::num::NonZeroU32::new(1).unwrap(),
+    );
     assert!(backend.timing.is_none());
     let timing = crate::backends::agent_backend::ensure_run_timing_for_session(&mut backend);
     let again = crate::backends::agent_backend::ensure_run_timing_for_session(&mut backend);
@@ -48,37 +51,10 @@ fn kiss_witness_unified_sdk_client_and_backend() {
     backend.prompts_log_run_dir = Some(std::path::PathBuf::from("/tmp"));
     assert!(backend.prompts_log_run_dir.is_some());
     assert_eq!(
-        backend.max_acp_retries.get(),
-        crate::workspace::support_paths::DEFAULT_MAX_ACP_RETRIES
+        backend.max_backend_retries.get(),
+        crate::workspace::support_paths::DEFAULT_MAX_BACKEND_RETRIES.get()
     );
     assert!(!backend.has_open_coder_session());
-    let _ = stringify!(ModelBackend);
-    let _ = stringify!(backend);
-    let _ = stringify!(BegunCoderSession);
-    let _ = stringify!(Idle);
-    let _ = stringify!(ActiveCoderSession);
-    let _ = stringify!(active_coder_session);
     assert!(backend.coder.is_idle());
     assert!(backend.active_coder_session().is_err());
-    let _ = stringify!(cursor_resume_id);
-    let _ = stringify!(spawn_with_retries);
-    let _ = stringify!(record_spawn_success);
-    let _ = stringify!(spawn_service_wire);
-    let _ = stringify!(BackendLifecycle);
-    let _ = stringify!(supports_thinking_wire);
-    let _ = stringify!(tracks_resume_agent_id);
-    let _ = stringify!(CoderSessionEnsure);
-    let _ = stringify!(start_coder_session);
-    let _ = stringify!(bind_session_header);
-    let _ = stringify!(SessionHeaderLifecycle);
-    let _ = stringify!(deliver_session_header_if_needed);
-    let _ = stringify!(emit_agent_started_log);
-    let _ = stringify!(force_fresh_agent_for_retry);
-    let _ = stringify!(force_fresh_coder_agent);
-    let _ = stringify!(prompts_log_run_dir);
-    let _ = stringify!(BackendErrorTracker);
-    let _ = stringify!(MAX_CONSECUTIVE_SAME_BACKEND_ERRORS);
-    let _ = stringify!(format_backend_consecutive_error_message);
-    let _ = stringify!(ensure_run_timing_for_session);
-    let _ = stringify!(set_implement_display_name);
 }

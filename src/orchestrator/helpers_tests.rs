@@ -114,15 +114,20 @@ fn insert_artifact_paths_populates_context() {
         work_dir: tmp.path().to_path_buf(),
     };
     let ctx = workflow_context_paths_only(&artifacts, crate::config::DEFAULT_CLI_MODEL);
-    assert!(ctx.contains_key("plan_path"));
-    assert!(ctx.contains_key("run_meta_dir"));
-    assert!(ctx.contains_key("review_path"));
-    assert!(ctx.contains_key("result_path"));
+    let read_by_code_not_prompts = ["quality_gates_log"];
+    let shipped: String = crate::prompts::DEFAULT_PROMPTS
+        .iter()
+        .filter_map(|name| crate::prompts::default_file(name))
+        .collect();
+    for key in ctx.as_map().keys() {
+        assert!(
+            read_by_code_not_prompts.contains(&key.as_str())
+                || shipped.contains(&format!("{{{{ {key} }}}}")),
+            "context key `{key}` is not used by any shipped prompt"
+        );
+    }
+    assert!(ctx.contains_key("user_request_path"));
     assert!(ctx.contains_key("quality_gates_log"));
-    assert_eq!(
-        ctx.get("malvin_command").map(String::as_str),
-        Some(crate::format_malvin_command(crate::config::DEFAULT_CLI_MODEL).as_str()),
-    );
 }
 
 #[test]

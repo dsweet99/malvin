@@ -20,7 +20,7 @@ pub(super) fn spawn_codex_session(
         process.baseline_pids.clone(),
         args.cwd,
     )
-    .map_err(AgentError)?;
+    .map_err(AgentError::classified)?;
     Ok(build_codex_session(args, process, service))
 }
 
@@ -79,11 +79,11 @@ pub(super) fn spawn_codex_process(
     args: &BridgeSpawnArgs<'_>,
     ticket: &mut SandboxSpawnTicket,
 ) -> Result<CodexProcess, AgentError> {
-    let bin = resolve_codex_bin().map_err(AgentError)?;
+    let bin = resolve_codex_bin().map_err(AgentError::classified)?;
     let mut cmd = configured_codex_command(bin, args.cwd, ticket);
     let mut child = cmd
         .spawn()
-        .map_err(|e| AgentError(format!("spawn codex app-server: {e}")))?;
+        .map_err(|e| AgentError::ordinary(format!("spawn codex app-server: {e}")))?;
     let (stdin, stdout) =
         crate::backends::bridge_sdk::take_stdio_forward_stderr(&mut child, "codex")?;
     Ok(crate::backends::bridge_sdk::SpawnedStdio::new(
@@ -101,7 +101,6 @@ mod tests {
     fn kiss_cov_codex_process_type_and_configured_codex_command_uses_default_sandbox() {
         {
             let _: Option<CodexProcess> = None;
-            let _ = crate::backends::bridge_sdk::take_stdio_forward_stderr;
         }
         {
             let cmd = configured_codex_command(

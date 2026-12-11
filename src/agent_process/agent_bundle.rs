@@ -1,4 +1,3 @@
-
 pub(crate) async fn agent_backoff_sleep(d: std::time::Duration) {
     if cfg!(test) || crate::agent_process::test_no_real_agent_enabled() {
         return;
@@ -16,7 +15,6 @@ pub enum AgentFault {
     BackendRetryLimit,
     OutputCap,
     NonRetryable,
-    RestoreStop,
     SessionNewInternal,
     Http2Transport,
 }
@@ -46,46 +44,59 @@ impl AgentError {
     }
 
     #[must_use]
-    pub fn requires_coder_session_teardown(&self) -> bool {
+    pub fn classified(message: impl Into<String>) -> Self {
+        let message = message.into();
+        let fault = crate::agent_process::classify_agent_fault(&message);
+        Self { message, fault }
+    }
+
+    #[must_use]
+    pub const fn requires_coder_session_teardown(&self) -> bool {
         match self.fault {
-            AgentFault::SessionDead | AgentFault::CursorBusy | AgentFault::StaleAuth => true,
-            AgentFault::Http2Transport => !crate::agent_process::test_no_real_agent_enabled(),
+            AgentFault::SessionDead
+            | AgentFault::CursorBusy
+            | AgentFault::StaleAuth
+            | AgentFault::Http2Transport => true,
             AgentFault::Ordinary
             | AgentFault::BackendRetryLimit
             | AgentFault::OutputCap
             | AgentFault::NonRetryable
-            | AgentFault::RestoreStop
             | AgentFault::SessionNewInternal => false,
         }
     }
-}
-
-#[allow(non_snake_case)]
-#[must_use]
-pub fn AgentError(message: String) -> AgentError {
-    let fault = crate::agent_process::classify_agent_fault(&message);
-    AgentError { message, fault }
 }
 
 #[derive(Debug, Clone, thiserror::Error)]
 #[error("{0}")]
 pub struct AuthError(pub String);
 
-#[derive(Debug, Clone, Copy)]
-#[allow(clippy::struct_excessive_bools)]
-pub struct AgentIoOptions {
-    pub no_tee: bool,
-    pub raw_output: bool,
-    pub show_thoughts_on_stdout: bool,
-    pub emit_stdout_markdown: bool,
-    pub log_full_outgoing_prompts: bool,
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AgentIoOptions {
+    Silent,
+    Tee { emit_stdout_markdown: bool },
+}
+
+impl AgentIoOptions {
+    #[must_use]
+    pub const fn tees(self) -> bool {
+        matches!(self, Self::Tee { .. })
+    }
+
+    #[must_use]
+    pub const fn emit_stdout_markdown(self) -> bool {
+        matches!(
+            self,
+            Self::Tee {
+                emit_stdout_markdown: true
+            }
+        )
+    }
 }
 
 #[cfg(test)]
 #[test]
 fn agent_error_display_roundtrip() {
-    let _ = AgentError;
-    let err = AgentError("e".into());
+    let err = AgentError::classified("e");
     assert_eq!(err.to_string(), "e");
     assert_eq!(format!("{err}"), "e");
     assert_eq!(err.fault, AgentFault::Ordinary);
@@ -98,7 +109,6 @@ fn agent_error_display_roundtrip() {
 #[cfg(test)]
 #[test]
 fn auth_error_display_roundtrip() {
-    let _ = AuthError;
     let err = AuthError("a".into());
     assert_eq!(err.to_string(), "a");
     assert_eq!(format!("{err}"), "a");
@@ -107,13 +117,15 @@ fn auth_error_display_roundtrip() {
 
 #[cfg(test)]
 #[test]
-fn agent_io_options_default_fields() {
-    let io = AgentIoOptions {
-        no_tee: false,
-        raw_output: false,
-        show_thoughts_on_stdout: false,
+fn agent_io_options_modes() {
+    assert!(!AgentIoOptions::Silent.tees());
+    assert!(!AgentIoOptions::Silent.emit_stdout_markdown());
+    let plain = AgentIoOptions::Tee {
         emit_stdout_markdown: false,
-        log_full_outgoing_prompts: false,
     };
-    assert!(!io.no_tee);
+    assert!(plain.tees() && !plain.emit_stdout_markdown());
+    let styled = AgentIoOptions::Tee {
+        emit_stdout_markdown: true,
+    };
+    assert!(styled.tees() && styled.emit_stdout_markdown());
 }

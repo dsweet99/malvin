@@ -2,14 +2,10 @@ use std::ffi::OsStr;
 
 use super::parent_death_signal::install_parent_death_signal;
 
-#[cfg(unix)]
 pub fn isolate_child_process_group(cmd: &mut std::process::Command) {
     use std::os::unix::process::CommandExt;
     cmd.process_group(0);
 }
-
-#[cfg(not(unix))]
-pub fn isolate_child_process_group(_: &mut std::process::Command) {}
 
 fn apply_sandbox_resource_limits(cmd: &mut std::process::Command) {
     cmd.env("MALLOC_ARENA_MAX", "2");

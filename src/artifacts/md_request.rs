@@ -3,14 +3,7 @@ use std::path::{Path, PathBuf};
 use super::work_dir_for_path;
 
 fn md_path_has_invalid_characters(s: &str) -> bool {
-    if s.contains('\0') {
-        return true;
-    }
-    #[cfg(windows)]
-    if s.contains(['<', '>', ':', '"', '|', '?', '*']) {
-        return true;
-    }
-    false
+    s.contains('\0')
 }
 
 #[must_use]

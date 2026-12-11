@@ -1,5 +1,3 @@
-use std::sync::Mutex;
-
 use super::{
     LineWrapStyle, char_display_cell, columns_from_env, columns_from_tty, line_wrap_for_prefix_len,
     line_wrap_meta_tagged_plain, line_wrap_meta_tagged_stdout, stderr_allows_log_word_wrap,
@@ -7,7 +5,6 @@ use super::{
     wrap_words_bounded, wrap_words_single_line_no_newlines,
 };
 
-static COLUMNS_TEST_LOCK: Mutex<()> = Mutex::new(());
 #[test]
 fn wrap_fits_short_line_single_segment_and_wrap_does_not_merge_words_across_line_breaks() {
     {
@@ -75,10 +72,8 @@ fn wrap_splits_wide_emoji_by_display_width() {
 #[allow(unsafe_code)]
 #[test]
 fn terminal_columns_env_override() {
-    let _guard = COLUMNS_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let prev = std::env::var("COLUMNS").ok();
+    let _env_lock = crate::test_support::test_utils::test_env_lock();
+    let _saved_prev = crate::test_support::test_utils::SavedEnvVars::capture(&["COLUMNS"]);
     unsafe {
         std::env::set_var("COLUMNS", "100");
     }
@@ -86,21 +81,13 @@ fn terminal_columns_env_override() {
     assert_eq!(terminal_columns(), 100);
     assert!(stdout_allows_log_word_wrap());
     assert!(stderr_allows_log_word_wrap());
-    unsafe {
-        match prev {
-            Some(v) => std::env::set_var("COLUMNS", v),
-            None => std::env::remove_var("COLUMNS"),
-        }
-    }
 }
 
 #[test]
 #[allow(unsafe_code)]
 fn long_line_wraps_when_valid_columns_env_set() {
-    let _guard = COLUMNS_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let prev = std::env::var("COLUMNS").ok();
+    let _env_lock = crate::test_support::test_utils::test_env_lock();
+    let _saved_prev = crate::test_support::test_utils::SavedEnvVars::capture(&["COLUMNS"]);
     let long = "x".repeat(400);
     unsafe {
         std::env::set_var("COLUMNS", "40");
@@ -110,12 +97,6 @@ fn long_line_wraps_when_valid_columns_env_set() {
         stdout_allows_log_word_wrap() && wrap,
         "COLUMNS set should allow wrapping a long line even when stdout is not a TTY"
     );
-    unsafe {
-        match prev {
-            Some(v) => std::env::set_var("COLUMNS", v),
-            None => std::env::remove_var("COLUMNS"),
-        }
-    }
 }
 
 #[test]
@@ -139,4 +120,45 @@ fn line_wrap_meta_exercises_remaining_helpers() {
     let (smax, _) = stderr_line_wrap_meta("t", "w", "line");
     assert!(smax > 0);
     let _ = columns_from_tty();
+}
+
+fn terminal_end_column(start: usize, text: &str) -> usize {
+    text.chars().fold(start, |col, ch| {
+        if ch == '\t' {
+            (col / 8 + 1) * 8
+        } else {
+            col + unicode_width::UnicodeWidthChar::width(ch).unwrap_or(0)
+        }
+    })
+}
+
+#[test]
+#[allow(unsafe_code)]
+fn lines_with_tabs_never_run_past_the_terminal_edge() {
+    let _env_lock = crate::test_support::test_utils::test_env_lock();
+    let _saved_prev = crate::test_support::test_utils::SavedEnvVars::capture(&["COLUMNS"]);
+    unsafe {
+        std::env::set_var("COLUMNS", "80");
+    }
+    let short_with_many_tabs = format!("{}end", "x\t".repeat(10));
+    let long_with_indent_tabs = format!("\t\t\t{}", "word ".repeat(20));
+    for prefix in [0usize, 13, 30] {
+        for line in [short_with_many_tabs.as_str(), long_with_indent_tabs.as_str()] {
+            let (max, wrap) = line_wrap_for_prefix_len(prefix, line, true);
+            let segments = if wrap {
+                wrap_words_bounded(max, line)
+            } else {
+                vec![line.to_string()]
+            };
+            for seg in &segments {
+                let end = terminal_end_column(prefix, seg);
+                assert!(
+                    end <= 80,
+                    "prefix {prefix}: segment {seg:?} ends at column {end}, past 80 ({segments:?})"
+                );
+            }
+            let visible = |s: &str| s.split_whitespace().collect::<String>();
+            assert_eq!(visible(&segments.concat()), visible(line), "text was lost");
+        }
+    }
 }

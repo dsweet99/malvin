@@ -131,10 +131,7 @@ fn clamp_all_provider_models(
 fn write_models_json(path: &Path, root: &Value) -> Result<(), String> {
     let body =
         serde_json::to_string_pretty(root).map_err(|e| format!("serialize models.json: {e}"))?;
-    let temp = path.with_extension(format!("tmp-{}", std::process::id()));
-    fs::write(&temp, body).map_err(|e| format!("write {}: {e}", temp.display()))?;
-    fs::rename(&temp, path).map_err(|e| format!("rename {}: {e}", path.display()))?;
-    Ok(())
+    crate::atomic_file::replace_atomically(path, &body)
 }
 
 struct CapModelSpec<'a> {

@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::time::{Duration, Instant};
 
 use super::{notify_completed_direct_messages, with_dm_on_emit};
@@ -11,9 +12,7 @@ fn fenced(body: &str) -> String {
 }
 
 fn run_logged(template: &str, timeout: Duration) -> (Duration, String, String) {
-    let _log = STDOUT_LOG_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _log = STDOUT_LOG_TEST_LOCK.lock_recover();
     let dir = tempfile::tempdir().expect("temp");
     let log = dir.path().join("stdout.log");
     set_stdout_log_path(Some(log.clone()));
@@ -25,13 +24,20 @@ fn run_logged(template: &str, timeout: Duration) -> (Duration, String, String) {
     let elapsed = started.elapsed();
     set_stdout_log_path(None);
     let warned = take_captured_stderr_lines().join("\n");
-    (elapsed, warned, std::fs::read_to_string(&log).unwrap_or_default())
+    (
+        elapsed,
+        warned,
+        std::fs::read_to_string(&log).unwrap_or_default(),
+    )
 }
 
 #[test]
 fn a_backgrounded_job_holding_the_pipes_does_not_stall_the_hook() {
     let (elapsed, warned, logged) = run_logged("echo started; sleep 4 &", Duration::from_secs(3));
-    assert!(elapsed < Duration::from_secs(2), "hook stalled for {elapsed:?}");
+    assert!(
+        elapsed < Duration::from_secs(2),
+        "hook stalled for {elapsed:?}"
+    );
     assert!(!warned.contains("timed out"), "{warned}");
     assert!(logged.contains("dm-hook|started"), "{logged}");
 }
@@ -39,7 +45,10 @@ fn a_backgrounded_job_holding_the_pipes_does_not_stall_the_hook() {
 #[test]
 fn a_backgrounded_job_cannot_extend_the_timeout() {
     let (elapsed, warned, _) = run_logged("sleep 4 & sleep 4", Duration::from_millis(300));
-    assert!(elapsed < Duration::from_secs(2), "timeout overran: {elapsed:?}");
+    assert!(
+        elapsed < Duration::from_secs(2),
+        "timeout overran: {elapsed:?}"
+    );
     assert!(warned.contains("timed out after 300ms"), "{warned}");
 }
 

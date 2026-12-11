@@ -4,9 +4,8 @@ use std::sync::mpsc;
 use std::thread;
 use std::time::Duration;
 
-use crate::command_output_timeout::timeout_ms_from_env;
 
-use super::codex_sdk_codex_bin::{DEFAULT_CODEX_LIST_MODELS_TIMEOUT_MS, resolve_codex_bin};
+use super::codex_sdk_codex_bin::resolve_codex_bin;
 use super::codex_sdk_model_list::{ModelListPage, parse_model_list_page};
 
 pub(crate) fn model_list_params(cursor: Option<&str>) -> serde_json::Value {
@@ -64,9 +63,8 @@ pub(crate) fn reap_catalog_child(child: &mut Child) {
 
 #[must_use]
 pub fn codex_list_models_timeout() -> Duration {
-    timeout_ms_from_env(
-        "MALVIN_CODEX_LIST_MODELS_TIMEOUT_MS",
-        DEFAULT_CODEX_LIST_MODELS_TIMEOUT_MS,
+    crate::backends::model_list_timeout::model_list_timeout(
+        crate::config::model_id::ModelBackend::Codex,
     )
 }
 
@@ -164,7 +162,10 @@ mod tests {
         assert_eq!(all.models[0].0, "a");
         assert_eq!(all.models[1].0, "b");
         assert_eq!(all.caps.len(), 2);
-        assert_eq!(all.caps[1].thinking, [crate::config::thinking_level::ThinkingLevel::Low]);
+        assert_eq!(
+            all.caps[1].thinking.levels(),
+            [crate::config::thinking_level::ThinkingLevel::Low]
+        );
         assert!(String::from_utf8_lossy(&stdin).contains("includeHidden"));
     }
 

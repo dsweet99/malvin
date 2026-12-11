@@ -13,7 +13,7 @@ use malvin::agent_process::hostile_orphan_test_util::{
 };
 #[cfg(target_os = "linux")]
 use malvin::agent_process::hostile_orphan_test_util::{
-    read_orphan_pid, spawn_hostile_agent_acp_orphan, wait_for_init_reparent,
+    read_orphan_pid, spawn_hostile_agent_orphan, wait_for_init_reparent,
 };
 #[cfg(unix)]
 use malvin::agent_process::malvin_sandbox::{
@@ -51,6 +51,7 @@ async fn watch_process_group_memory_enforces_after_reader_dead() {
         limit_bytes: 1,
         spawn_pid_baseline: baseline,
         run_dir: None,
+        gate_iteration: malvin::gate_loop_session::GateIterationCell::default(),
     })
     .await;
     assert!(
@@ -77,6 +78,7 @@ async fn malvin_oom_watcher_kills_agent_sleep_at_low_limit() {
         limit_bytes: 1,
         spawn_pid_baseline: baseline,
         run_dir: None,
+        gate_iteration: malvin::gate_loop_session::GateIterationCell::default(),
     })
     .await;
     assert!(
@@ -124,12 +126,12 @@ fn malvin_sandbox_monitor_includes_malvin_spawned_sibling() {
 
 #[cfg(target_os = "linux")]
 #[tokio::test]
-async fn baseline_amnestied_agent_acp_orphan_killed_on_teardown() {
+async fn baseline_amnestied_agent_orphan_killed_on_teardown() {
     enable_test_fast_teardown();
     clear_active_sandbox_session();
     let tmp = tempfile::tempdir().expect("tempdir");
     let orphan_pid_file = tmp.path().join("orphan.pid");
-    let (mut agent, agent_pgid) = spawn_hostile_agent_acp_orphan(tmp.path(), &orphan_pid_file);
+    let (mut agent, agent_pgid) = spawn_hostile_agent_orphan(tmp.path(), &orphan_pid_file);
     let orphan_pid = read_orphan_pid(&orphan_pid_file, Some(agent_pgid)).await;
     wait_for_init_reparent(orphan_pid).await;
     let mut baseline = snapshot_pids();
@@ -197,8 +199,8 @@ fn kiss_cov_malvin_sandbox_contract_symbols() {
     let _ = user_coincidental_init_orphan_survives_agent_teardown;
     #[cfg(target_os = "linux")]
     {
-        let _ = baseline_amnestied_agent_acp_orphan_killed_on_teardown;
-        let _ = spawn_hostile_agent_acp_orphan;
+        let _ = baseline_amnestied_agent_orphan_killed_on_teardown;
+        let _ = spawn_hostile_agent_orphan;
         let _ = read_orphan_pid;
         let _ = wait_for_init_reparent;
     }

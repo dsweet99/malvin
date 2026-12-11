@@ -4,10 +4,10 @@ use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use super::local_llm_lock::{reclaim_stale_lock, release_lock, try_acquire_lock};
 use super::local_llm_ollama::{ensure_provider_running, run_ollama_stop, stop_pid};
 use super::local_llm_paths::{idle_duration, manager_lock_path, manager_sock_path};
 use super::local_llm_protocol::{ManagerRequest, ManagerResponse};
+use crate::pid_lock::{Acquire, LockState};
 
 struct ManagerState {
     last_call: Instant,
@@ -18,7 +18,7 @@ struct ManagerState {
 pub fn run_local_llm_manager() -> Result<(), String> {
     let sock = manager_sock_path();
     let lock = manager_lock_path();
-    if !try_acquire_lock(&lock)? {
+    if crate::pid_lock::try_acquire(&lock)? != Acquire::Acquired {
         return Ok(());
     }
     let listener = bind_socket(&sock).inspect_err(|_| release_lock(&lock))?;
@@ -33,6 +33,10 @@ pub fn run_local_llm_manager() -> Result<(), String> {
     let _ = fs::remove_file(&sock);
     release_lock(&lock);
     outcome
+}
+
+fn release_lock(lock: &Path) {
+    crate::pid_lock::release_if_held_by(lock, std::process::id());
 }
 
 fn bind_socket(sock: &Path) -> Result<UnixListener, String> {
@@ -115,26 +119,32 @@ fn shutdown_provider(state: &ManagerState) {
 pub(crate) fn reclaim_stale_manager_files() {
     let sock = manager_sock_path();
     let lock = manager_lock_path();
-    reclaim_stale_lock(&lock);
-    if super::local_llm_lock::lock_holder_pid(&lock).is_none() {
-        let _ = fs::remove_file(&sock);
-        let _ = fs::remove_file(&lock);
-    }
+    let _ = crate::pid_lock::with_dir_guard(&lock, || {
+        let state = crate::pid_lock::reclaim_if_stale(
+            &lock,
+            std::process::id(),
+            crate::agent_process::pid_alive,
+        );
+        if state == LockState::Missing {
+            let _ = fs::remove_file(&sock);
+        }
+        Ok(())
+    });
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::agent_process::with_env;
+    use crate::sync_recover::MutexExt;
     use std::io::{Read, Write};
     use std::os::unix::net::UnixStream;
     use std::path::PathBuf;
 
     #[test]
     fn idle_manager_exits_and_clears_sock() {
-        let _guard = crate::local_llm::local_llm_test_lock::local_llm_test_env_lock()
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _guard =
+            crate::local_llm::local_llm_test_lock::local_llm_test_env_lock().lock_recover();
         let tmp = tempfile::tempdir().expect("tmp");
         let sock = tmp.path().join("m.sock");
         let lock = tmp.path().join("m.lock");
@@ -161,9 +171,8 @@ mod tests {
 
     #[test]
     fn hold_alone_does_not_block_idle_exit() {
-        let _guard = crate::local_llm::local_llm_test_lock::local_llm_test_env_lock()
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _guard =
+            crate::local_llm::local_llm_test_lock::local_llm_test_env_lock().lock_recover();
         let tmp = tempfile::tempdir().expect("tmp");
         let sock = tmp.path().join("h.sock");
         let lock = tmp.path().join("h.lock");
@@ -193,9 +202,8 @@ mod tests {
 
     #[test]
     fn ping_refreshes_last_call_and_delays_idle() {
-        let _guard = crate::local_llm::local_llm_test_lock::local_llm_test_env_lock()
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _guard =
+            crate::local_llm::local_llm_test_lock::local_llm_test_env_lock().lock_recover();
         let tmp = tempfile::tempdir().expect("tmp");
         let sock = tmp.path().join("p.sock");
         let lock = tmp.path().join("p.lock");

@@ -1,8 +1,8 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use super::policy::{AcpStepProxy, CostPolicy, TimingPhase};
 use super::cost_breakdown::CostBreakdown;
+use super::policy::{CostPolicy, TimingPhase};
 use super::tool_kind::{ToolKind, ToolWalls};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -23,7 +23,9 @@ impl RunCounters {
             .llm_wait
             .saturating_add(now.llm_wait.saturating_sub(was.llm_wait));
         self.tool_walls.add_delta(&now.tool_walls, &was.tool_walls);
-        self.steps = self.steps.saturating_add(now.steps.saturating_sub(was.steps));
+        self.steps = self
+            .steps
+            .saturating_add(now.steps.saturating_sub(was.steps));
         add_u64_delta(&mut self.tokens_in, now.tokens_in, was.tokens_in);
         add_u64_delta(&mut self.tokens_out, now.tokens_out, was.tokens_out);
         add_u64_delta(&mut self.cache_read, now.cache_read, was.cache_read);
@@ -67,10 +69,10 @@ pub struct RunTiming {
     pub(crate) cost_policy: CostPolicy,
     pub(crate) reported_cost: Option<CostBreakdown>,
     pub(crate) estimated_cost: Option<CostBreakdown>,
-    pub(crate) tool_call_starts: u64,
     pub(crate) usage_tx_count: u32,
     pub(crate) unknown_usage_tx_count: u32,
-    pub(crate) acp_step_proxy: AcpStepProxy,
+    pub(crate) json_dir: Option<std::path::PathBuf>,
+    pub(crate) open_turn_usage: Option<serde_json::Value>,
 }
 
 impl Default for RunTiming {
@@ -88,10 +90,10 @@ impl Default for RunTiming {
             cost_policy: CostPolicy::EstimateFromRates,
             reported_cost: None,
             estimated_cost: None,
-            tool_call_starts: 0,
             usage_tx_count: 0,
             unknown_usage_tx_count: 0,
-            acp_step_proxy: AcpStepProxy::Idle,
+            json_dir: None,
+            open_turn_usage: None,
         }
     }
 }

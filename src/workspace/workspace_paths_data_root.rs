@@ -48,7 +48,7 @@ pub fn resolve_malvin_checks_path(work_dir: &Path) -> PathBuf {
 }
 
 #[must_use]
-pub fn malvin_acp_spawn_chamber_dir(work_dir: &Path) -> PathBuf {
+pub fn malvin_agent_spawn_chamber_dir(work_dir: &Path) -> PathBuf {
     let home_chamber = malvin_layout_dir(work_dir).join("acp_spawn");
     if directory_is_writable(home_chamber.parent().unwrap_or(&home_chamber)) {
         home_chamber

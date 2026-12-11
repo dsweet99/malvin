@@ -47,13 +47,3 @@ fn decode_tool_call_with_enriched_summary() {
         other => panic!("unexpected {other:?}"),
     }
 }
-
-#[test]
-fn kiss_cov_protocol_reexport_names() {
-    let _ = encode_request;
-    let _ = decode_event;
-    let _ = stringify!(BridgeRequest);
-    let _ = stringify!(BridgeEvent);
-    let _ = stringify!(encode_resume_uses_agent_id);
-    let _ = stringify!(decode_run_done_and_fatal);
-}

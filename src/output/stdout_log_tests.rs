@@ -1,12 +1,13 @@
-use crate::output::acp_tee::{
-    AcpTeeDirection, AcpTeeLineFmt, AcpTeeStdoutEvent, acp_tee_display_line, acp_tee_log_line,
-    print_stdout_acp_tee_line_with_timestamp,
+use crate::output::agent_tee::{
+    AgentTeeDirection, AgentTeeLineFmt, AgentTeeStdoutEvent, agent_tee_display_line,
+    agent_tee_log_line, print_stdout_agent_tee_line_with_timestamp,
 };
 use crate::output::terminal_wrap::{line_wrap_for_prefix_len, wrap_words_bounded};
 use crate::output::{
     STDOUT_LOG_TEST_LOCK, init_stdout_style_for_test, is_log_timestamp_token, print_stdout_line,
     print_stdout_raw_line, print_stdout_raw_line_with_ts, set_stdout_log_path,
 };
+use crate::sync_recover::MutexExt;
 
 struct StdoutLogCapture {
     _guard: std::sync::MutexGuard<'static, ()>,
@@ -16,9 +17,7 @@ struct StdoutLogCapture {
 
 impl StdoutLogCapture {
     fn open() -> Self {
-        let guard = STDOUT_LOG_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let guard = STDOUT_LOG_TEST_LOCK.lock_recover();
         let tmp = tempfile::tempdir().expect("tempdir");
         let path = tmp.path().join("stdout.log");
         set_stdout_log_path(Some(path.clone()));
@@ -109,7 +108,8 @@ fn raw_stdout_log_line_is_timestamped() {
 #[test]
 #[allow(unsafe_code)]
 fn wrapped_tagged_stdout_log_shares_one_timestamp_per_logical_line() {
-    let prev_cols = std::env::var("COLUMNS").ok();
+    let _env_lock = crate::test_support::test_utils::test_env_lock();
+    let _saved_prev_cols = crate::test_support::test_utils::SavedEnvVars::capture(&["COLUMNS"]);
     unsafe {
         std::env::set_var("COLUMNS", "40");
     }
@@ -119,21 +119,15 @@ fn wrapped_tagged_stdout_log_shares_one_timestamp_per_logical_line() {
         print_stdout_line("wrap", "segment ".repeat(20).trim());
         cap.finish()
     };
-    unsafe {
-        match prev_cols {
-            Some(v) => std::env::set_var("COLUMNS", v),
-            None => std::env::remove_var("COLUMNS"),
-        }
-    }
     assert_wrapped_log_shares_timestamp(&text);
 }
 
 #[test]
-fn acp_tee_live_display_and_stdout_log_split_timestamp_prefix() {
+fn agent_tee_live_display_and_stdout_log_split_timestamp_prefix() {
     let ts = "20260413.121314.015";
-    let ctx = AcpTeeLineFmt {
+    let ctx = AgentTeeLineFmt {
         ts,
-        direction: AcpTeeDirection::FromAgent,
+        direction: AgentTeeDirection::FromAgent,
         who: "<review",
         line: "hello",
         dim_payload: false,
@@ -141,7 +135,7 @@ fn acp_tee_live_display_and_stdout_log_split_timestamp_prefix() {
     let log_line = {
         let cap = StdoutLogCapture::open();
         init_stdout_style_for_test(true);
-        print_stdout_acp_tee_line_with_timestamp(&AcpTeeStdoutEvent {
+        print_stdout_agent_tee_line_with_timestamp(&AgentTeeStdoutEvent {
             direction: ctx.direction,
             who: ctx.who,
             line: ctx.line,
@@ -151,9 +145,9 @@ fn acp_tee_live_display_and_stdout_log_split_timestamp_prefix() {
         });
         cap.finish().trim_end().to_string()
     };
-    assert_eq!(log_line, acp_tee_log_line(&ctx));
+    assert_eq!(log_line, agent_tee_log_line(&ctx));
     assert!(
-        !acp_tee_display_line(&ctx).starts_with("20260413"),
+        !agent_tee_display_line(&ctx).starts_with("20260413"),
         "live display must omit wall-clock prefix"
     );
     assert!(
@@ -163,20 +157,20 @@ fn acp_tee_live_display_and_stdout_log_split_timestamp_prefix() {
 }
 
 #[test]
-fn acp_tee_markdown_prefix_rendered_line_splits_display_and_log_timestamps() {
+fn agent_tee_markdown_prefix_rendered_line_splits_display_and_log_timestamps() {
     use crate::ansi_strip::strip_ansi_escapes;
 
     let ts = "20260413.121314.015";
-    let ctx = AcpTeeLineFmt {
+    let ctx = AgentTeeLineFmt {
         ts,
-        direction: AcpTeeDirection::FromAgent,
+        direction: AgentTeeDirection::FromAgent,
         who: "<md",
         line: "",
         dim_payload: false,
     };
     init_stdout_style_for_test(false);
     let (display, log) =
-        crate::output::stdout_log_pair::stdout_acp_prefix_rendered_line(&ctx, "**bold**");
+        crate::output::stdout_log_pair::stdout_agent_prefix_rendered_line(&ctx, "**bold**");
     assert!(log.starts_with(ts));
     assert!(
         !strip_ansi_escapes(&display).starts_with(ts),

@@ -1,4 +1,4 @@
-use super::{DotfileBackupPayload, DotfileBackupState, MalvinChecksBackup, SessionDotfileBackups};
+use super::{DotfileBackupPayload, MalvinChecksBackup, SessionDotfileBackups};
 
 fn kiss_cov_dotfile_backup_payload_construct_destructure() {
     let payload = DotfileBackupPayload {
@@ -28,7 +28,6 @@ fn kiss_cov_session_dotfile_backups_construct_destructure() {
     assert!(matches!(vision, super::VisionBackup::Missing));
     let empty = SessionDotfileBackups::all_missing();
     assert!(matches!(empty.malvin_checks, MalvinChecksBackup::Missing));
-    let _ = DotfileBackupState::Missing;
 }
 
 fn kiss_cov_gitignore_file_backup_construct_destructure() {
@@ -83,8 +82,6 @@ fn gitignore_and_vision_file_backups_are_distinct_types() {
 }
 
 fn kiss_cov_write_merged_default_malvin_config() {
-    let _ = super::slots_kiss_cov_shared::write_merged_default_malvin_config;
-
     crate::test_support::test_utils::with_isolated_home(|_| {
         let cfg_path = crate::malvin_home_config_path();
         if let Some(parent) = cfg_path.parent() {
@@ -101,11 +98,6 @@ fn kiss_cov_write_merged_default_malvin_config() {
     });
 }
 
-fn kiss_cov_slots_kiss_cov_shared_fn_refs() {
-    let _ = super::slots_kiss_cov_shared::dotfile_spec_row_field_count;
-    let _ = super::alloc::random_backup_id;
-}
-
 #[test]
 fn merged_kiss_cov_dotfile_backup_payload_construct_destructure() {
     kiss_cov_dotfile_backup_payload_construct_destructure();
@@ -114,5 +106,4 @@ fn merged_kiss_cov_dotfile_backup_payload_construct_destructure() {
     kiss_cov_vision_file_backup_construct_destructure();
     gitignore_and_vision_file_backups_are_distinct_types();
     kiss_cov_write_merged_default_malvin_config();
-    kiss_cov_slots_kiss_cov_shared_fn_refs();
 }

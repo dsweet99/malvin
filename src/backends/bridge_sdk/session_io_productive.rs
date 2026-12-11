@@ -1,9 +1,6 @@
 use super::bridge_sdk::stream_log::StreamLog;
+use crate::sync_recover::MutexExt;
 
 pub(crate) fn tools_in_flight(session: &StreamLog) -> bool {
-    !session
-        .tool_starts
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .is_empty()
+    !session.tool_starts.lock_recover().is_empty()
 }

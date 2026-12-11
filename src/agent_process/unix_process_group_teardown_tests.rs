@@ -9,7 +9,7 @@ use super::hostile_orphan_test_util::{
 };
 #[cfg(target_os = "linux")]
 use super::hostile_orphan_test_util::{
-    process_alive, read_orphan_pid, spawn_hostile_agent_acp_orphan, wait_for_init_reparent,
+    process_alive, read_orphan_pid, spawn_hostile_agent_orphan, wait_for_init_reparent,
 };
 use super::process_group_terminate::{
     terminate_agent_process_group_blocking, terminate_agent_process_group_for_interrupt,
@@ -148,12 +148,12 @@ async fn terminate_agent_process_group_kills_sleep_child() {
 
 #[cfg(target_os = "linux")]
 #[tokio::test]
-async fn baseline_amnestied_agent_acp_orphan_killed_on_teardown() {
+async fn baseline_amnestied_agent_orphan_killed_on_teardown() {
     let _env_guard = crate::test_support::test_utils::test_env_lock();
     crate::test_support::test_utils::enable_test_fast_teardown();
     let tmp = tempfile::tempdir().expect("tempdir");
     let orphan_pid_file = tmp.path().join("orphan.pid");
-    let (mut agent, pgid) = spawn_hostile_agent_acp_orphan(tmp.path(), &orphan_pid_file);
+    let (mut agent, pgid) = spawn_hostile_agent_orphan(tmp.path(), &orphan_pid_file);
     let orphan_pid = read_orphan_pid(&orphan_pid_file, Some(pgid)).await;
     wait_for_init_reparent(orphan_pid).await;
     let mut baseline = super::unix_process_group_ps::snapshot_pids();
@@ -195,44 +195,12 @@ async fn malvin_sibling_outside_agent_pg_killed_on_teardown() {
 }
 
 #[cfg(test)]
-#[allow(unused_imports)]
-mod kiss_cov_gate_refs {
-    use super::*;
-    #[test]
-    fn kiss_cov_unit_names() {
-        let _ = terminate_blocking_kills_note_affiliated_pid_without_pgid;
-        let _ = async_teardown_kills_affiliated_pid_without_pgid;
-        let _ = descendant_pids_walks_child_chain;
-        let _ = terminate_agent_process_group_blocking_noop_without_targets;
-        let _ = kill_targets_empty_baseline_skips_orphan_scan_and_reap_baseline_amnestied_agent_orphans_blocking_noop_without_orphans;
-        let _ = kill_targets_empty_baseline_skips_orphan_scan_and_reap_baseline_amnestied_agent_orphans_blocking_noop_without_orphans;
-        let _ = signal_targets_noop_for_empty_set;
-        let _ = terminate_process_group_kills_sleep_child;
-        let _ = terminate_agent_process_group_kills_sleep_child;
-        let _ = malvin_sibling_outside_agent_pg_killed_on_teardown;
-        #[cfg(target_os = "linux")]
-        let _ = baseline_amnestied_agent_acp_orphan_killed_on_teardown;
-        let _ = crate::agent_process::hostile_orphan_test_util::spawn_agent_pg_and_malvin_sibling;
-        let _ = crate::agent_process::hostile_orphan_test_util::assert_sibling_monitored_and_blocks_spawn;
-        let _ = crate::agent_process::hostile_orphan_test_util::spawn_hostile_agent_acp_orphan;
-    }
-}
-
-#[cfg(test)]
 mod kiss_cov_auto {
-    use super::*;
+
     #[test]
     fn kiss_cov_signal_targets_noop_for_empty_set_and_kiss_cov_terminate_process_group_kills_sleep_child()
      {
-        {
-            let _ = signal_targets_noop_for_empty_set;
-        }
-        {
-            let _ = terminate_process_group_kills_sleep_child;
-        }
-    }
-    #[test]
-    fn kiss_cov_terminate_agent_process_group_kills_sleep_child() {
-        let _ = terminate_agent_process_group_kills_sleep_child;
+        {}
+        {}
     }
 }

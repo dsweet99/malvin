@@ -74,11 +74,7 @@ fn run_malvin_checks_with_details(
 }
 
 const fn shell_binary() -> (&'static str, &'static str) {
-    if cfg!(windows) {
-        ("cmd", "/C")
-    } else {
-        ("sh", "-c")
-    }
+    ("sh", "-c")
 }
 
 #[must_use]

@@ -119,15 +119,3 @@ pub fn create_run_artifacts_from_text_opts(
     crate::workspace::stdout_log_path::set_stdout_log_path(Some(artifacts.stdout_log_path()));
     Ok(artifacts)
 }
-
-#[cfg(test)]
-#[allow(unused_imports)]
-mod kiss_cov_gate_refs {
-    use super::*;
-    #[test]
-    fn kiss_cov_unit_names() {
-        let _ = ensure_exp_log_file;
-        let _ = ensure_exp_log_exists;
-        let _ = init_quality_gates_log_pending;
-    }
-}

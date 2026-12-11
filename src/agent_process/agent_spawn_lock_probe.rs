@@ -1,0 +1,54 @@
+use crate::sync_recover::MutexExt;
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::{LazyLock, Mutex};
+use std::thread::ThreadId;
+
+pub(crate) static IN_PROCESS_AGENT_LOCK_SLOTS: LazyLock<Mutex<HashMap<String, ThreadId>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
+
+pub(super) enum LockProbe {
+    Missing,
+    Held,
+    Busy(String),
+    Stale,
+}
+
+fn in_process_slots() -> std::sync::MutexGuard<'static, std::collections::HashMap<String, ThreadId>>
+{
+    IN_PROCESS_AGENT_LOCK_SLOTS.lock_recover()
+}
+
+fn probe_self_holder(slot: &str, path: &Path) -> LockProbe {
+    let in_process = in_process_slots();
+    match in_process.get(slot) {
+        Some(owner) if *owner == std::thread::current().id() => LockProbe::Held,
+        Some(_) => LockProbe::Busy(format!(
+            "ACP spawn lock slot {slot:?} already held in this malvin process at {}",
+            path.display()
+        )),
+        None => LockProbe::Stale,
+    }
+}
+
+fn probe_foreign_holder(holder_pid: u32, self_pid: u32, path: &Path) -> LockProbe {
+    if crate::agent_process::pid_alive(holder_pid) {
+        if crate::agent_process::is_ancestor_pid(holder_pid, self_pid) {
+            return LockProbe::Held;
+        }
+        return LockProbe::Busy(format!(
+            "ACP spawn lock held by pid {holder_pid} at {}; another malvin session cannot spawn another agent on this lock slot while it is active in this workspace",
+            path.display()
+        ));
+    }
+    LockProbe::Stale
+}
+
+pub(super) fn probe_existing_agent_spawn_lock(path: &Path, slot: &str, self_pid: u32) -> LockProbe {
+    match crate::pid_lock::read_lock_state(path) {
+        crate::pid_lock::LockState::Missing => LockProbe::Missing,
+        crate::pid_lock::LockState::Invalid => LockProbe::Stale,
+        crate::pid_lock::LockState::Holder(pid) if pid == self_pid => probe_self_holder(slot, path),
+        crate::pid_lock::LockState::Holder(pid) => probe_foreign_holder(pid, self_pid, path),
+    }
+}

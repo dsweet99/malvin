@@ -13,17 +13,6 @@ fn prompt_file_stem(part: &str) -> Option<&str> {
     (!stem.is_empty()).then_some(stem)
 }
 
-pub fn append_outgoing_prompt_log_lines(body: &str) {
-    let ts = crate::time_format::timestamp_now_string();
-    for line in super::stdout_format::logical_lines(body) {
-        super::style::append_stdout_log_line(&super::stdout_log_pair::tagged_log_line(
-            &ts,
-            super::who_tag::WHO_U,
-            line,
-        ));
-    }
-}
-
 pub fn init_stdout_style() {
     apply_stdout_style(std::env::var_os("NO_COLOR").is_none());
 }

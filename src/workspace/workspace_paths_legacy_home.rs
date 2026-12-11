@@ -165,6 +165,5 @@ mod tests {
         moves_when_new_dir_is_absent();
         merges_into_existing_new_dir_with_legacy_files_winning();
         remove_empty_dir_tree_keeps_files();
-        let _ = migrate_legacy_malvin_user_home;
     }
 }

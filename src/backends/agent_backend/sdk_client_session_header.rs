@@ -1,7 +1,7 @@
 use crate::agent_process::{AgentError, AgentFault, CoderPromptOptions};
 use crate::nested_budget_scopes::BudgetScopeLayer;
 
-use super::agent_backend::acp_attempt_loop::{BackoffChoice, RetrySpec, retry_until_ok};
+use super::agent_backend::agent_attempt_loop::{BackoffChoice, RetrySpec, retry_until_ok};
 use super::agent_backend::sdk_client::{CoderSessionHeader, SdkClient, begun_cwd, live_session};
 use super::agent_backend::sdk_client_prompt_io::{
     append_prompt_files, emit_prompt_stdout, force_fresh_agent_for_retry,
@@ -29,8 +29,8 @@ pub(super) async fn send_bound_session_header(client: &mut SdkClient) -> Result<
         return Ok(());
     };
     let opts = header_prompt_options(&header.stdout_label);
-    emit_prompt_stdout(client, &header.prompt, &header.log_who, &opts);
-    append_prompt_files(client, &header.prompt, &header.log_path, &header.log_who)?;
+    emit_prompt_stdout(client, &header.log_who, &opts);
+    append_prompt_files(client, &header.log_path, &header.log_who)?;
     try_send_header_with_retries(client, &header, &opts).await
 }
 
@@ -56,7 +56,7 @@ async fn try_send_header_with_retries(
 ) -> Result<(), AgentError> {
     let lead = format!("{} SDK header prompt failed", client.model.backend.label());
     let spec = RetrySpec {
-        ceiling: BudgetScopeLayer::AcpAttempt.effective_attempt_ceiling(None, false),
+        ceiling: BudgetScopeLayer::AgentAttempt.effective_attempt_ceiling(None, false),
         failure_lead: &lead,
         backoff: BackoffChoice::Consult,
     };
@@ -78,7 +78,7 @@ async fn send_header_once(
     let started = std::time::Instant::now();
     let result = match live_session(client) {
         Some(session) => session.send_prompt(prompt).await,
-        None => Err(AgentError("begin_coder_session was not called".into())),
+        None => Err(AgentError::ordinary("begin_coder_session was not called")),
     };
     if let Some(p) = opts.llm_phase {
         crate::run_timing::record_llm(client.timing.as_ref(), p, started.elapsed());

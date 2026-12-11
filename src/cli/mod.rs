@@ -5,7 +5,7 @@ pub(crate) mod advice_cmd;
 pub(crate) mod args;
 pub(crate) mod cli_error;
 pub(crate) use cli_error::CliError;
-mod atomic_file;
+
 mod auto_costs;
 pub(crate) mod cli_request;
 pub(crate) mod command_docs;
@@ -35,22 +35,20 @@ pub(crate) mod router_flow;
 mod router_flow_fallback;
 pub(crate) mod run_emit;
 pub(crate) mod shared_opts;
-mod verbosity;
 pub(crate) mod tidy_flow;
+mod verbosity;
 
 mod code_flow_a;
 pub(crate) mod workflow_router_shared;
 
 pub use code_flow_a::format_workspace_gate_failure;
 #[cfg(test)]
-pub use malvin::backends::agent_backend::AgentStdoutTeeFlags;
-
 #[cfg(test)]
-#[path = "acp_post_run_tests.rs"]
-mod acp_post_run_tests;
+#[path = "agent_post_run_tests.rs"]
+mod agent_post_run_tests;
 #[cfg(test)]
-#[path = "acp_post_run_timing_print_tests.rs"]
-pub(crate) mod acp_post_run_timing_print_tests;
+#[path = "agent_post_run_timing_print_tests.rs"]
+pub(crate) mod agent_post_run_timing_print_tests;
 #[cfg(test)]
 #[path = "bare_invoke_contract_tests.rs"]
 mod bare_invoke_contract_tests;
@@ -147,10 +145,10 @@ pub(super) mod repo_checks_types;
 #[cfg(all(test, windows))]
 #[path = "repo_checks/windows_fake_command_path_tests.rs"]
 pub(super) mod repo_checks_windows_fake_command_path_tests;
-#[path = "router_flow_acp.rs"]
-pub(crate) mod router_flow_acp;
-#[path = "router_flow_acp_support.rs"]
-pub(crate) mod router_flow_acp_support;
+#[path = "router_flow_agent.rs"]
+pub(crate) mod router_flow_agent;
+#[path = "router_flow_agent_support.rs"]
+pub(crate) mod router_flow_agent_support;
 #[path = "router_flow_coder_prompts.rs"]
 pub(super) mod router_flow_coder_prompts;
 #[path = "router_flow_fact_agent.rs"]

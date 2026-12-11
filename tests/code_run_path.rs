@@ -1,12 +1,9 @@
-#[cfg(unix)]
 mod common;
 
 use std::process::Command;
 
-#[cfg(unix)]
 use common::{MALVIN_TEST_CMD_TIMEOUT, command_output_with_timeout};
 
-#[cfg(unix)]
 fn clear_agent_api_env(cmd: &mut Command) {
     cmd.env_remove("CURSOR_AGENT_API_KEY")
         .env_remove("CURSOR_API_KEY")
@@ -17,7 +14,6 @@ fn clear_agent_api_env(cmd: &mut Command) {
         .env_remove("HERDR_PANE_ID");
 }
 
-#[cfg(unix)]
 fn run_malvin_path_timed(
     path_bin: &std::path::Path,
     configure: impl FnOnce(&mut Command),
@@ -63,7 +59,6 @@ fn assert_malvin_subcommand_not_kiss_gated_without_auth(
     work_dir: Option<&std::path::Path>,
 ) {
     let (_root, isolated_bin, isolated_home) = isolated_path_and_home();
-    #[cfg(unix)]
     let out = run_malvin_path_timed(&isolated_bin, |c| {
         clear_agent_api_env(c);
         c.env("HOME", &isolated_home);
@@ -72,20 +67,6 @@ fn assert_malvin_subcommand_not_kiss_gated_without_auth(
         }
         c.args(args);
     });
-    #[cfg(not(unix))]
-    let out = Command::new(env!("CARGO_BIN_EXE_malvin"))
-        .env("PATH", &isolated_bin)
-        .env("HOME", &isolated_home)
-        .env_remove("CURSOR_AGENT_API_KEY")
-        .env_remove("CURSOR_API_KEY")
-        .env_remove("AGENT_API_KEY")
-        .env_remove("MALVIN_AGENT_ACP_BIN")
-        .env_remove("HERDR_ENV")
-        .env_remove("HERDR_SOCKET_PATH")
-        .env_remove("HERDR_PANE_ID")
-        .args(args)
-        .output()
-        .expect("spawn malvin");
     assert_auth_failure_not_kiss_precheck(&out);
 }
 
@@ -101,28 +82,12 @@ fn admin_skips_external_linter_preflight() {
     let work = tempfile::tempdir().unwrap();
     std::fs::create_dir_all(work.path().join(".git")).unwrap();
     let (_root, isolated_bin, isolated_home) = isolated_path_and_home();
-    #[cfg(unix)]
     let out = run_malvin_path_timed(&isolated_bin, |c| {
         clear_agent_api_env(c);
         c.env("HOME", &isolated_home);
         c.current_dir(work.path());
         c.args(["admin", "models", "--doc"]);
     });
-    #[cfg(not(unix))]
-    let out = Command::new(env!("CARGO_BIN_EXE_malvin"))
-        .env("PATH", &isolated_bin)
-        .env("HOME", &isolated_home)
-        .env_remove("CURSOR_AGENT_API_KEY")
-        .env_remove("CURSOR_API_KEY")
-        .env_remove("AGENT_API_KEY")
-        .env_remove("MALVIN_AGENT_ACP_BIN")
-        .env_remove("HERDR_ENV")
-        .env_remove("HERDR_SOCKET_PATH")
-        .env_remove("HERDR_PANE_ID")
-        .current_dir(work.path())
-        .args(["admin", "models", "--doc"])
-        .output()
-        .expect("spawn malvin");
     assert!(
         out.status.success(),
         "admin --doc must succeed without kiss/auth; stdout/stderr: {out:?}"

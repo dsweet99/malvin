@@ -9,6 +9,7 @@ use crate::artifacts::create_run_artifacts_from_text;
 fn record_sandbox_oom_marker_noops_without_run_dir() {
     record_sandbox_oom_marker(
         None,
+        0,
         SandboxOomKillFacts {
             reason: OOM_REASON_MEASUREMENT_FAIL_CLOSED,
             memory_bytes: None,
@@ -20,14 +21,14 @@ fn record_sandbox_oom_marker_noops_without_run_dir() {
 }
 #[cfg(unix)]
 #[test]
-fn record_sandbox_oom_marker_writes_when_gate_iteration_unset() {
+fn record_sandbox_oom_marker_writes_iteration_zero_outside_gate_loop() {
     crate::test_support::test_utils::with_isolated_home(|_| {
         let tmp = tempfile::tempdir().expect("tempdir");
         let artifacts =
             create_run_artifacts_from_text("code", Some(tmp.path())).expect("artifacts");
-        crate::gate_loop_session::set_active_gate_iteration(None);
         record_sandbox_oom_marker(
             Some(&artifacts.run_dir),
+            0,
             SandboxOomKillFacts {
                 reason: OOM_REASON_MEASUREMENT_FAIL_CLOSED,
                 memory_bytes: None,
@@ -53,9 +54,9 @@ fn record_sandbox_oom_marker_writes_fail_closed_reason() {
     crate::test_support::test_utils::set_test_home_env(home.path());
     let tmp = tempfile::tempdir().expect("tempdir");
     let artifacts = create_run_artifacts_from_text("code", Some(tmp.path())).expect("artifacts");
-    crate::gate_loop_session::set_active_gate_iteration(Some(1));
     record_sandbox_oom_marker(
         Some(&artifacts.run_dir),
+        1,
         SandboxOomKillFacts {
             reason: OOM_REASON_MEASUREMENT_FAIL_CLOSED,
             memory_bytes: None,
@@ -64,7 +65,6 @@ fn record_sandbox_oom_marker_writes_fail_closed_reason() {
             pgid: 7,
         },
     );
-    crate::gate_loop_session::set_active_gate_iteration(None);
     assert!(gate_iteration_oom_killed(&artifacts, 1));
     let text = std::fs::read_to_string(artifacts.sandbox_oom_json_path()).expect("read");
     assert!(text.contains(OOM_REASON_MEASUREMENT_FAIL_CLOSED));

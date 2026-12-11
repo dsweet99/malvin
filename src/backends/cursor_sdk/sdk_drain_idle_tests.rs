@@ -3,14 +3,14 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use super::sdk_bug_helpers::{
-    assert_err_has, bug_clear_env, bug_client, bug_prepare, bug_set_drain_idle_timeout_ms,
-    expect_prompt_err, run_implement_prompt,
+    assert_err_has, bug_client, bug_prepare, bug_set_drain_idle_timeout_ms, expect_prompt_err,
+    run_implement_prompt,
 };
 
 #[tokio::test]
 async fn never_run_done_idle_timeout_tears_down_and_retries() {
     let _guard = crate::test_support::test_utils::test_env_lock();
-    let tmp = bug_prepare();
+    let (tmp, _env) = bug_prepare();
     bug_set_drain_idle_timeout_ms(200);
     let mut client = bug_client(tmp.path(), 2);
     client.begin_coder_session(tmp.path()).await.expect("begin");
@@ -24,13 +24,12 @@ async fn never_run_done_idle_timeout_tears_down_and_retries() {
         Some("mock reply")
     );
     client.end_coder_session().await.expect("end");
-    bug_clear_env();
 }
 
 #[tokio::test]
 async fn long_idle_never_run_done_still_blocked_at_800ms() {
     let _guard = crate::test_support::test_utils::test_env_lock();
-    let tmp = bug_prepare();
+    let (tmp, _env) = bug_prepare();
     bug_set_drain_idle_timeout_ms(5000);
     let mut client = bug_client(tmp.path(), 1);
     client.begin_coder_session(tmp.path()).await.expect("begin");
@@ -47,13 +46,12 @@ async fn long_idle_never_run_done_still_blocked_at_800ms() {
         "drain must still be blocked at 800ms when idle is 5s"
     );
     client.end_coder_session().await.expect("end");
-    bug_clear_env();
 }
 
 #[tokio::test]
 async fn keep_alive_events_do_not_trip_idle_drain_timeout() {
     let _guard = crate::test_support::test_utils::test_env_lock();
-    let tmp = bug_prepare();
+    let (tmp, _env) = bug_prepare();
     bug_set_drain_idle_timeout_ms(300);
     let mut client = bug_client(tmp.path(), 1);
     client.begin_coder_session(tmp.path()).await.expect("begin");
@@ -77,12 +75,14 @@ async fn keep_alive_events_do_not_trip_idle_drain_timeout() {
         Some("kept-alive")
     );
     client.end_coder_session().await.expect("end");
-    bug_clear_env();
 }
 
 #[tokio::test]
 async fn injected_busy_health_extends_then_delivers_event() {
     let _guard = crate::test_support::test_utils::test_env_lock();
+    let _env = crate::test_support::test_utils::SavedEnvVars::capture(&[
+        "MALVIN_SDK_DRAIN_IDLE_TIMEOUT_MS",
+    ]);
     bug_set_drain_idle_timeout_ms(200);
     let samples = Arc::new(AtomicUsize::new(0));
     let samples_for_health = Arc::clone(&samples);
@@ -113,24 +113,12 @@ async fn injected_busy_health_extends_then_delivers_event() {
     assert_eq!(samples.load(Ordering::SeqCst), 1);
     assert!(elapsed >= std::time::Duration::from_millis(200));
     assert!(elapsed < std::time::Duration::from_millis(400));
-    bug_clear_env();
-}
-
-#[test]
-fn kiss_cov_sdk_drain_idle_cases() {
-    let _ = stringify!(never_run_done_idle_timeout_tears_down_and_retries);
-    let _ = stringify!(long_idle_never_run_done_still_blocked_at_800ms);
-    let _ = stringify!(keep_alive_events_do_not_trip_idle_drain_timeout);
-    let _ = stringify!(injected_busy_health_extends_then_delivers_event);
-    let _ = stringify!(create_ack_idle_timeout_fails_begin);
-    let _ = stringify!(empty_result_run_done_clears_prior_last_response);
-    let _ = stringify!(kiss_cov_sdk_drain_idle_cases);
 }
 
 #[tokio::test]
 async fn create_ack_idle_timeout_fails_begin() {
     let _guard = crate::test_support::test_utils::test_env_lock();
-    let tmp = bug_prepare();
+    let (tmp, _env) = bug_prepare();
     bug_set_drain_idle_timeout_ms(200);
     unsafe {
         std::env::set_var("MOCK_BRIDGE_HANG_CREATE", "1");
@@ -144,13 +132,12 @@ async fn create_ack_idle_timeout_fails_begin() {
     unsafe {
         std::env::remove_var("MOCK_BRIDGE_HANG_CREATE");
     }
-    bug_clear_env();
 }
 
 #[tokio::test]
 async fn empty_result_run_done_clears_prior_last_response() {
     let _guard = crate::test_support::test_utils::test_env_lock();
-    let tmp = bug_prepare();
+    let (tmp, _env) = bug_prepare();
     let mut client = bug_client(tmp.path(), 1);
     client.begin_coder_session(tmp.path()).await.expect("begin");
     let log = tmp.path().join("prompts.log");
@@ -166,5 +153,4 @@ async fn empty_result_run_done_clears_prior_last_response() {
         "missing RunDone.result must not leave prior turn text"
     );
     client.end_coder_session().await.expect("end");
-    bug_clear_env();
 }

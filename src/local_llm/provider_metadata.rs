@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 pub(crate) struct LocalProvider {
     pub(crate) id: &'static str,
@@ -28,16 +28,16 @@ const LOCAL_PROVIDERS: &[LocalProvider] = &[
     },
 ];
 
+pub(crate) const ANTHROPIC_ENV_KEYS: &[&str] = &[
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_OAUTH_TOKEN",
+    "ANTHROPIC_AUTH_TOKEN",
+];
+pub(crate) const OPENAI_API_KEY: &str = "OPENAI_API_KEY";
+
 const PROVIDER_ENV_KEYS: &[(&str, &[&str])] = &[
-    (
-        "anthropic",
-        &[
-            "ANTHROPIC_API_KEY",
-            "ANTHROPIC_OAUTH_TOKEN",
-            "ANTHROPIC_AUTH_TOKEN",
-        ],
-    ),
-    ("openai", &["OPENAI_API_KEY"]),
+    ("anthropic", ANTHROPIC_ENV_KEYS),
+    ("openai", &[OPENAI_API_KEY]),
     ("deepseek", &["DEEPSEEK_API_KEY"]),
     ("google", &["GEMINI_API_KEY"]),
     ("mistral", &["MISTRAL_API_KEY"]),
@@ -98,14 +98,29 @@ pub(crate) fn provider_ids_match(left: &str, right: &str) -> bool {
     }
 }
 
+pub(crate) const PI_CODING_AGENT_DIR: &str = "PI_CODING_AGENT_DIR";
+
+#[must_use]
+pub(crate) fn pi_agent_dir_override() -> Option<PathBuf> {
+    std::env::var_os(PI_CODING_AGENT_DIR)
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+}
+
+#[must_use]
+pub(crate) fn pi_agent_dir_in(home: &Path) -> PathBuf {
+    pi_agent_dir_override().unwrap_or_else(|| home.join(".pi").join("agent"))
+}
+
 #[must_use]
 pub(crate) fn pi_agent_dir() -> PathBuf {
-    if let Some(dir) = std::env::var_os("PI_CODING_AGENT_DIR").filter(|v| !v.is_empty()) {
-        return PathBuf::from(dir);
-    }
-    crate::workspace::user_home::user_home_dir()
-        .join(".pi")
-        .join("agent")
+    pi_agent_dir_in(&crate::workspace::user_home::user_home_dir())
+}
+
+#[must_use]
+pub(crate) fn pi_login_candidates(home: &Path) -> Vec<PathBuf> {
+    let dir = pi_agent_dir_in(home);
+    vec![dir.join("auth.json"), dir.join("models.json")]
 }
 
 #[must_use]

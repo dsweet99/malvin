@@ -10,30 +10,30 @@ fn budget_scope_layer_all_has_two_variants_and_budget_scope_layer_single_attempt
     }
     {
         assert!(!BudgetScopeLayer::OuterRouterLoop.respects_single_attempt());
-        assert!(BudgetScopeLayer::AcpAttempt.respects_single_attempt());
+        assert!(BudgetScopeLayer::AgentAttempt.respects_single_attempt());
     }
 }
 #[test]
-fn budget_scope_layer_variants_exist_and_effective_attempt_ceiling_single_attempt_forces_one_at_acp_layer()
+fn budget_scope_layer_variants_exist_and_effective_attempt_ceiling_single_attempt_forces_one_at_agent_layer()
  {
     {
         let _ = (
             BudgetScopeLayer::OuterRouterLoop,
-            BudgetScopeLayer::AcpAttempt,
+            BudgetScopeLayer::AgentAttempt,
         );
     }
     {
         let five = NonZeroU32::new(5).expect("five");
         assert_eq!(
-            BudgetScopeLayer::AcpAttempt.effective_attempt_ceiling(Some(five), true),
+            BudgetScopeLayer::AgentAttempt.effective_attempt_ceiling(Some(five), true),
             AttemptCeiling::one()
         );
         assert_eq!(
-            BudgetScopeLayer::AcpAttempt.effective_attempt_ceiling(Some(five), false),
+            BudgetScopeLayer::AgentAttempt.effective_attempt_ceiling(Some(five), false),
             AttemptCeiling::AtMost(five)
         );
         assert_eq!(
-            BudgetScopeLayer::AcpAttempt.effective_attempt_ceiling(None, false),
+            BudgetScopeLayer::AgentAttempt.effective_attempt_ceiling(None, false),
             AttemptCeiling::unlimited()
         );
         let thirty_two = NonZeroU32::new(32).expect("thirty two");
@@ -53,7 +53,7 @@ fn effective_outer_loop_iterations_is_at_least_one_and_budget_scope_layer_single
         for layer in BudgetScopeLayer::all() {
             let single = layer.respects_single_attempt();
             match layer {
-                BudgetScopeLayer::AcpAttempt => {
+                BudgetScopeLayer::AgentAttempt => {
                     assert!(single);
                 }
                 BudgetScopeLayer::OuterRouterLoop => {

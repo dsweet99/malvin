@@ -65,7 +65,7 @@ fn maybe_refresh_models_catalog(force: bool) {
     refresh_models_catalog(force, models_cmd_refresh::perform_models_refresh);
 }
 
-fn refresh_models_catalog(force: bool, refresh: impl FnOnce()) {
+fn refresh_models_catalog(force: bool, refresh: impl FnOnce(bool)) {
     let due = models_cmd_refresh::models_refresh_is_due(malvin::clock::unix_now_secs());
     if !force && !due {
         return;
@@ -73,43 +73,12 @@ fn refresh_models_catalog(force: bool, refresh: impl FnOnce()) {
     if !force {
         super::refresh_notice::print_refreshing();
     }
-    refresh();
+    refresh(force);
 }
 
 #[cfg(test)]
 pub(crate) mod test_hooks {
     use super::models_cmd_parse;
-
-    pub struct EnvGuard {
-        key: &'static str,
-        prior: Option<String>,
-    }
-
-    impl EnvGuard {
-        #[allow(unsafe_code)]
-        pub fn set(key: &'static str, value: Option<&str>) -> Self {
-            let prior = std::env::var(key).ok();
-            unsafe {
-                match value {
-                    Some(v) => std::env::set_var(key, v),
-                    None => std::env::remove_var(key),
-                }
-            }
-            Self { key, prior }
-        }
-    }
-
-    impl Drop for EnvGuard {
-        #[allow(unsafe_code)]
-        fn drop(&mut self) {
-            unsafe {
-                match &self.prior {
-                    Some(v) => std::env::set_var(self.key, v),
-                    None => std::env::remove_var(self.key),
-                }
-            }
-        }
-    }
 
     pub fn trim_trailing_tip_lines(text: &str) -> String {
         models_cmd_parse::trim_trailing_tip_lines(text)

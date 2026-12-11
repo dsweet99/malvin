@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 pub(crate) mod health;
-pub use health::ChildHealth;
+pub use health::{ChildHealth, ProcState};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SilenceHealthOutcome {
@@ -23,10 +23,6 @@ pub fn sample_child_health(pid: u32) -> ChildHealth {
     #[cfg(target_os = "macos")]
     {
         macos::sample_child_health_macos(pid)
-    }
-    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-    {
-        other::sample_child_health_other(pid)
     }
 }
 
@@ -72,17 +68,11 @@ const fn silence_outcome_from_pair(
     first: &ChildHealth,
     second: &ChildHealth,
 ) -> SilenceHealthOutcome {
-    if !first.exists {
-        return SilenceHealthOutcome::ChildNotRunning;
+    if let Some(ended) = exited_outcome(first.state) {
+        return ended;
     }
-    if first.zombie {
-        return SilenceHealthOutcome::ChildZombie;
-    }
-    if !second.exists {
-        return SilenceHealthOutcome::ChildNotRunning;
-    }
-    if second.zombie {
-        return SilenceHealthOutcome::ChildZombie;
+    if let Some(ended) = exited_outcome(second.state) {
+        return ended;
     }
     if health_indicates_progress(first, second) {
         SilenceHealthOutcome::StillBusyExtendWait
@@ -91,13 +81,18 @@ const fn silence_outcome_from_pair(
     }
 }
 
-pub async fn evaluate_after_acp_silence(pid: u32, grace: Duration) -> SilenceHealthOutcome {
-    let first = sample_child_health(pid);
-    if !first.exists {
-        return SilenceHealthOutcome::ChildNotRunning;
+const fn exited_outcome(state: ProcState) -> Option<SilenceHealthOutcome> {
+    match state {
+        ProcState::Absent => Some(SilenceHealthOutcome::ChildNotRunning),
+        ProcState::Exited => Some(SilenceHealthOutcome::ChildZombie),
+        ProcState::Live | ProcState::Unknown => None,
     }
-    if first.zombie {
-        return SilenceHealthOutcome::ChildZombie;
+}
+
+pub async fn evaluate_after_agent_silence(pid: u32, grace: Duration) -> SilenceHealthOutcome {
+    let first = sample_child_health(pid);
+    if let Some(ended) = exited_outcome(first.state) {
+        return ended;
     }
     tokio::time::sleep(grace).await;
     let second = sample_child_health(pid);
@@ -108,8 +103,6 @@ pub async fn evaluate_after_acp_silence(pid: u32, grace: Duration) -> SilenceHea
 pub(crate) use super::child_health_linux as linux;
 #[cfg(target_os = "macos")]
 pub(crate) use super::child_health_macos as macos;
-#[cfg(not(any(target_os = "linux", target_os = "macos")))]
-pub(crate) use super::child_health_other as other;
 
 #[cfg(test)]
 #[path = "tests/child_health_tests_root.rs"]
@@ -120,15 +113,5 @@ mod child_health_smoke {
     #[test]
     fn sample_child_health_current_process() {
         let _health = crate::agent_process::child_health::sample_child_health(std::process::id());
-    }
-}
-
-#[cfg(test)]
-#[allow(unused_imports)]
-mod kiss_cov_gate_refs {
-    use super::*;
-    #[test]
-    fn kiss_cov_unit_names() {
-        let _ = evaluate_after_acp_silence;
     }
 }

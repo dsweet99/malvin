@@ -39,10 +39,7 @@ pub struct RemotePaths {
 impl RemotePaths {
     #[must_use]
     pub fn new(work_dir: &Path, home: &Path) -> Self {
-        let logs = home
-            .join(crate::MALVIN_USER_HOME_DIR)
-            .join("logs")
-            .join(crate::workspace_logs_hash(work_dir));
+        let logs = crate::logs_root_in(&home.join(crate::MALVIN_USER_HOME_DIR), work_dir);
         Self {
             work_dir: work_dir.display().to_string(),
             home: home.display().to_string(),

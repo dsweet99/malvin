@@ -5,18 +5,18 @@ use crate::agent_process::AttemptCeiling;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum BudgetScopeLayer {
     OuterRouterLoop,
-    AcpAttempt,
+    AgentAttempt,
 }
 
 impl BudgetScopeLayer {
     #[must_use]
     pub const fn all() -> &'static [Self] {
-        &[Self::OuterRouterLoop, Self::AcpAttempt]
+        &[Self::OuterRouterLoop, Self::AgentAttempt]
     }
 
     #[must_use]
     pub const fn respects_single_attempt(self) -> bool {
-        matches!(self, Self::AcpAttempt)
+        matches!(self, Self::AgentAttempt)
     }
 
     #[must_use]

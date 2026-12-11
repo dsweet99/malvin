@@ -1,8 +1,8 @@
 use crate::output::stdout_log_pair::{
-    AcpTeeDirection, AcpTeeLineFmt, acp_tee_payload_prefix, acp_tee_payload_prefix_width,
-    format_line_acp_ansi_payload, stderr_tagged_display_and_log_line, stdout_acp_display_and_log,
-    tagged_display_and_log_line_for_color, tagged_display_line_with_timestamp_ansi,
-    tagged_log_line,
+    AgentTeeDirection, AgentTeeLineFmt, agent_tee_payload_prefix, agent_tee_payload_prefix_width,
+    format_line_agent_ansi_payload, stderr_tagged_display_and_log_line,
+    stdout_agent_display_and_log, tagged_display_and_log_line_for_color,
+    tagged_display_line_with_timestamp_ansi, tagged_log_line,
 };
 use crate::output::{
     MALVIN_WHO, WHO_M, WHO_O, WHO_T, format_heartbeat_stdout_ansi, format_line_stdout,
@@ -39,18 +39,18 @@ fn stderr_tagged_pair_uses_stderr_format() {
     assert!(log.contains("err"));
 }
 
-fn acp_tee_display_and_log_split_prefix_from_payload() {
-    let ctx = AcpTeeLineFmt {
+fn agent_tee_display_and_log_split_prefix_from_payload() {
+    let ctx = AgentTeeLineFmt {
         ts: "20260524.000000.000",
-        direction: AcpTeeDirection::FromAgent,
+        direction: AgentTeeDirection::FromAgent,
         who: MALVIN_WHO,
         line: "payload",
         dim_payload: false,
     };
-    let (display, log) = stdout_acp_display_and_log(&ctx, &ctx);
+    let (display, log) = stdout_agent_display_and_log(&ctx, &ctx);
     assert!(display.contains("payload"));
     assert!(log.contains("payload"));
-    assert!(acp_tee_payload_prefix_width(&acp_tee_payload_prefix(&ctx)) > 0);
+    assert!(agent_tee_payload_prefix_width(&agent_tee_payload_prefix(&ctx)) > 0);
 }
 
 fn tagged_display_resolves_timestamp_when_none() {
@@ -76,34 +76,34 @@ fn tagged_display_and_log_line_color_branch() {
     assert!(log.contains("color"));
 }
 
-fn acp_bracket_color_covers_both_directions() {
-    let to_ctx = AcpTeeLineFmt {
+fn agent_bracket_color_covers_both_directions() {
+    let to_ctx = AgentTeeLineFmt {
         ts: "20260524.000000.000",
-        direction: AcpTeeDirection::ToAgent,
+        direction: AgentTeeDirection::ToAgent,
         who: MALVIN_WHO,
         line: "payload",
         dim_payload: false,
     };
-    let from_ctx = AcpTeeLineFmt {
-        direction: AcpTeeDirection::FromAgent,
+    let from_ctx = AgentTeeLineFmt {
+        direction: AgentTeeDirection::FromAgent,
         ..to_ctx
     };
     assert_ne!(
-        format_line_acp_ansi_payload(&to_ctx),
-        format_line_acp_ansi_payload(&from_ctx),
+        format_line_agent_ansi_payload(&to_ctx),
+        format_line_agent_ansi_payload(&from_ctx),
         "direction still affects payload styling"
     );
 }
 
-fn acp_agent_who_prefix_matches_stdout_navy() {
+fn agent_who_prefix_matches_stdout_navy() {
     use crate::output::{format_line_stdout_ansi, who_tag_ansi};
     use crate::terminal_palette::ansi_who_tag;
 
     for who in [WHO_M, WHO_O] {
         let stdout_prefix = format_line_stdout_ansi(who, "");
-        let acp = format_line_acp_ansi_payload(&AcpTeeLineFmt {
+        let agent = format_line_agent_ansi_payload(&AgentTeeLineFmt {
             ts: "20260524.000000.000",
-            direction: AcpTeeDirection::FromAgent,
+            direction: AgentTeeDirection::FromAgent,
             who,
             line: "",
             dim_payload: false,
@@ -113,25 +113,25 @@ fn acp_agent_who_prefix_matches_stdout_navy() {
             "stdout who={who} must use navy; got {stdout_prefix:?}"
         );
         assert!(
-            acp.contains(who_tag_ansi(who)),
-            "ACP who={who} prefix must match who_tag_ansi; got {acp:?}"
+            agent.contains(who_tag_ansi(who)),
+            "ACP who={who} prefix must match who_tag_ansi; got {agent:?}"
         );
         assert!(
-            !acp.contains('\n'),
-            "prefix-only ACP line must be single-line; got {acp:?}"
+            !agent.contains('\n'),
+            "prefix-only ACP line must be single-line; got {agent:?}"
         );
     }
 }
 
-fn acp_bracket_payload_supports_dim_mode() {
-    let ctx = AcpTeeLineFmt {
+fn agent_bracket_payload_supports_dim_mode() {
+    let ctx = AgentTeeLineFmt {
         ts: "20260524.000000.000",
-        direction: AcpTeeDirection::FromAgent,
+        direction: AgentTeeDirection::FromAgent,
         who: MALVIN_WHO,
         line: "dim-payload",
         dim_payload: true,
     };
-    let payload = format_line_acp_ansi_payload(&ctx);
+    let payload = format_line_agent_ansi_payload(&ctx);
     assert!(payload.contains("dim-payload"));
 }
 
@@ -157,7 +157,7 @@ pub(crate) fn assert_tool_payload_uses_verb_styling(line: &str) {
 }
 
 #[cfg(test)]
-pub(crate) fn assert_acp_tool_summary_dim_preserves_bracket(line: &str) {
+pub(crate) fn assert_agent_tool_summary_dim_preserves_bracket(line: &str) {
     use crate::output::who_tag_ansi;
     use crate::terminal_palette::ANSI_DIM;
 
@@ -189,7 +189,7 @@ fn kiss_cov_assert_tool_payload_helpers() {
     let line =
         format!("{who}|{ANSI_RESET}{ANSI_DIM}{ANSI_BOLD}{dark}Run{ANSI_RESET}{ANSI_DIM} something");
     assert_tool_payload_uses_verb_styling(&line);
-    assert_acp_tool_summary_dim_preserves_bracket(&line);
+    assert_agent_tool_summary_dim_preserves_bracket(&line);
 }
 
 #[test]
@@ -198,12 +198,12 @@ fn kiss_bundled_output_stdout_log_pair_tests() {
     tagged_log_line_includes_timestamp_and_payload();
     tagged_display_and_log_line_splits_terminal_from_log();
     stderr_tagged_pair_uses_stderr_format();
-    acp_tee_display_and_log_split_prefix_from_payload();
+    agent_tee_display_and_log_split_prefix_from_payload();
     tagged_display_resolves_timestamp_when_none();
     tagged_display_line_with_timestamp_ansi_includes_payload();
     tagged_display_and_log_line_color_branch();
-    acp_bracket_color_covers_both_directions();
-    acp_agent_who_prefix_matches_stdout_navy();
-    acp_bracket_payload_supports_dim_mode();
+    agent_bracket_color_covers_both_directions();
+    agent_who_prefix_matches_stdout_navy();
+    agent_bracket_payload_supports_dim_mode();
     kiss_cov_assert_tool_payload_helpers();
 }

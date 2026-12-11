@@ -17,11 +17,11 @@ pub(super) fn directions(subject: &str) -> String {
 }
 
 pub(super) fn task_path(run_dir: &Path) -> PathBuf {
-    run_dir.join("request_summary.txt")
+    run_dir.join(crate::malvin_constants::REQUEST_SUMMARY_TXT)
 }
 
 pub(super) fn status_path(run_dir: &Path) -> PathBuf {
-    run_dir.join("status_summary.txt")
+    run_dir.join(crate::malvin_constants::STATUS_SUMMARY_TXT)
 }
 
 pub(super) fn normalize(text: &str) -> Option<String> {

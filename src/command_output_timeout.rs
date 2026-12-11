@@ -1,8 +1,8 @@
 use std::process::{Child, Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
-pub use crate::command_output_pipes::PipedFailure;
 use crate::command_output_pipes::PipeCollector;
+pub use crate::command_output_pipes::PipedFailure;
 
 const POLL_INTERVAL: Duration = Duration::from_millis(20);
 const PIPE_CLOSE_GRACE_AFTER_EXIT: Duration = Duration::from_millis(250);
@@ -86,7 +86,7 @@ mod tests {
     fn timeout_ms_from_env_clamps_and_defaults() {
         let _lock = test_env_lock();
         let key = "MALVIN_TEST_CMD_TIMEOUT_MS";
-        let prior = std::env::var_os(key);
+        let _saved_prior = crate::test_support::test_utils::SavedEnvVars::capture(&[key]);
         #[allow(unsafe_code)]
         unsafe {
             std::env::set_var(key, "0");
@@ -102,13 +102,6 @@ mod tests {
             std::env::set_var(key, "250");
         }
         assert_eq!(timeout_ms_from_env(key, 30_000), Duration::from_millis(250));
-        #[allow(unsafe_code)]
-        unsafe {
-            match prior {
-                Some(v) => std::env::set_var(key, v),
-                None => std::env::remove_var(key),
-            }
-        }
     }
 
     #[cfg(unix)]
@@ -127,13 +120,5 @@ mod tests {
             .expect_err("must time out");
         assert!(err.contains("timed out"), "got: {err}");
         assert!(started.elapsed() < Duration::from_millis(1500));
-    }
-
-    #[test]
-    fn kiss_cov_command_output_timeout_symbols() {
-        let _ = stringify!(timeout_ms_from_env);
-        let _ = stringify!(command_output_with_timeout);
-        let _ = stringify!(run_piped_child);
-        let _ = stringify!(kill_child_group);
     }
 }

@@ -27,7 +27,8 @@ pub use md_request::{
 pub use startup_tag::startup_request_tag_label;
 
 pub use crate::malvin_constants::{
-    FACT_DIR, LITE_DIR, MAIN_DIR, QUALITY_GATES_LOG, SANDBOX_OOM_JSON, STDOUT_LOG, TRACE_JSONL,
+    COMMAND_LOG, FACT_DIR, LITE_DIR, MAIN_DIR, QUALITY_GATES_LOG, REQUEST_SUMMARY_TXT,
+    RUN_META_DIR, SANDBOX_OOM_JSON, STATUS_SUMMARY_TXT, STDOUT_LOG, TRACE_JSONL,
 };
 
 #[derive(Debug, Clone)]
@@ -42,16 +43,6 @@ impl RunArtifacts {
     pub fn log_path(&self, name: &str) -> PathBuf {
         let safe = name.replace(['/', '\\'], "_");
         self.run_dir.join(format!("{safe}.log"))
-    }
-
-    #[must_use]
-    pub fn artifact_review_md(&self) -> PathBuf {
-        self.run_dir.join("review.md")
-    }
-
-    #[must_use]
-    pub fn review_prep_md(&self) -> PathBuf {
-        self.run_dir.join("review_prep.md")
     }
 
     #[must_use]
@@ -76,7 +67,12 @@ impl RunArtifacts {
         } else {
             format!("exp_log_{slug}_g{iteration}.md")
         };
-        self.run_dir.join("_run").join(name)
+        self.run_meta_dir().join(name)
+    }
+
+    #[must_use]
+    pub fn run_meta_dir(&self) -> PathBuf {
+        self.run_dir.join(RUN_META_DIR)
     }
 
     #[must_use]
@@ -95,9 +91,26 @@ impl RunArtifacts {
     }
 }
 
+fn gate_result_path(artifacts: &RunArtifacts, iteration: usize) -> PathBuf {
+    artifacts
+        .run_meta_dir()
+        .join(format!("gates_{iteration}.json"))
+}
+
+pub fn record_gate_result(
+    artifacts: &RunArtifacts,
+    iteration: usize,
+    passed: bool,
+) -> std::io::Result<()> {
+    std::fs::write(gate_result_path(artifacts, iteration), passed.to_string())
+}
+
 #[must_use]
-pub fn review_requirements_json(artifacts: &RunArtifacts) -> PathBuf {
-    artifacts.run_dir.join("review_requirements.json")
+pub fn gate_result(artifacts: &RunArtifacts, iteration: usize) -> Option<bool> {
+    std::fs::read_to_string(gate_result_path(artifacts, iteration))
+        .ok()?
+        .parse()
+        .ok()
 }
 
 pub(crate) fn work_dir_for_path(path: &Path) -> PathBuf {

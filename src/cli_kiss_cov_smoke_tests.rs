@@ -1,15 +1,7 @@
 #[test]
 fn smoke_cov_cli_cli_units_0() {
-    let _ = crate::backends::agent_backend::build_agent_backend;
-    let _ = stringify!(crate::cli::entrypoint::dispatch_command);
-    let _ = crate::cli::entrypoint::print_command_error;
-    let _ = crate::cli::entrypoint::print_command_error;
     let _: Option<crate::cli::exit::Exit> = None;
-    let _ = crate::cli::init_flow::run_init;
-    let _ = crate::cli::init_flow::render_init_router_request;
-    let _ = stringify!(crate::cli::init_flow::InitWorkflowOpts);
     let _: Option<crate::cli::init_flow::InitWorkflowOpts> = None;
-    let _ = crate::cli::init_flow::effective_init_max_loops;
 }
 
 #[test]
@@ -27,7 +19,7 @@ fn smoke_cov_cli_cli_units_1b() {
             .into(),
         no_auto_costs: false,
         no_emit: false,
-        max_acp_retries: crate::config::DEFAULT_MAX_ACP_RETRIES,
+        max_backend_retries: crate::config::DEFAULT_MAX_BACKEND_RETRIES,
         doc: false,
         advice: None,
         facts: None,
@@ -36,15 +28,6 @@ fn smoke_cov_cli_cli_units_1b() {
         remote: None,
     };
     let _ = shared.model;
-}
-
-#[test]
-fn smoke_cov_cli_cli_workflow_router_shared_units() {
-    let _ = crate::cli::workflow_router_shared::effective_max_loops;
-    let _ = crate::cli::workflow_router_shared::run_router_workspace_gates;
-    let _ = crate::cli::workflow_router_shared::prefer_gate_outcome_over_post_gate_cleanup;
-    let _ = stringify!(gate_loop_early_exit);
-    let _ = stringify!(gate_early_exit_fixture);
 }
 
 #[test]
@@ -66,17 +49,9 @@ fn smoke_cov_cli_router_test_units() {
 }
 #[test]
 fn smoke_cov_cli_cli_tidy_flow_units_and_smoke_cov_cli_cli_admin_units() {
-    {
-        let _ = crate::cli::tidy_flow::run_tidy;
-        let _ = crate::cli::tidy_flow::effective_tidy_max_loops;
-        let _ = crate::cli::tidy_flow::TIDY_ROUTER_REQUEST;
-        let _ = crate::cli::tidy_flow::tidy_router_with_gates_forced;
-    }
+    {}
     {
         let _: Option<crate::cli::AdminArgs> = None;
-        let _ = crate::cli::run_admin;
-        let _ = stringify!(AggregatedInitialPromptBuilder);
-        let _ = crate::prompt_stratification::AggregatedInitialPromptBuilder::new;
     }
 }
 
@@ -88,8 +63,6 @@ fn smoke_cov_cli_cli_symbols_a() {
     let _: Option<crate::cli::Cli> = None;
     let _: Option<crate::cli::Commands> = None;
     let _: Option<crate::cli::models_cmd::ModelsArgs> = None;
-    let _: Option<crate::cli::AgentStdoutTeeFlags> = None;
-    let _ = crate::cli::router_flow::prepare_router_prompt_store;
     let router_args = crate::cli::router_flow::RouterArgs {
         request: None,
         max_loops: 1,
@@ -100,27 +73,15 @@ fn smoke_cov_cli_cli_symbols_a() {
     } = router_args;
     assert!(router_request.is_none());
     assert_eq!(router_max_loops, 1);
-    let _ = stringify!(RouterRunPrep);
-    let _ = crate::cli::router_flow::run_router;
-    let _: Option<crate::cli::router_flow::router_flow_acp::RouterAcpIterationInput<'_>> = None;
-    let _: Option<crate::cli::router_flow::router_flow_acp::RouterAcpIterationOutcome> = None;
+    let _: Option<crate::cli::router_flow::router_flow_agent::RouterAgentIterationInput<'_>> = None;
+    let _: Option<crate::cli::router_flow::router_flow_agent::RouterAgentIterationOutcome> = None;
     let _: Option<crate::cli::router_flow::router_flow_loop::RouterAgentLoopInput<'_>> = None;
     let _: Option<crate::cli::router_flow::router_flow_loop::RouterAgentLoopOutcome> = None;
-    let _ = stringify!(RouterAcpIterationInput);
-    let _ = stringify!(RouterAgentLoopInput);
 }
 #[test]
 fn smoke_cov_cli_cli_symbols_b_and_smoke_cov_cli_cross_file_symbols_a() {
     {
-        let _ = crate::cli::repo_checks::run_repo_workspace_gates;
-        let _ = crate::cli::repo_checks::run_repo_workspace_gates;
         let _: Option<crate::cli::repo_checks::FakeCommandDirGuard> = None;
-        let _ = stringify!(FakeCommandDirGuard);
     }
-    {
-        let _ = stringify!(test_scan_for_extension_handles_symlink_cycles);
-        let _ = stringify!(doc_text);
-        let _ = stringify!(print_doc_for_cli);
-        let _ = stringify!(try_append_log_line);
-    }
+    {}
 }

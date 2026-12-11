@@ -4,9 +4,7 @@ use crate::agent_process::child_health::*;
 
 fn health_snapshot(t0: Instant, cpu: u64, threads: u32, ctxt: Option<u64>) -> ChildHealth {
     ChildHealth {
-        exists: true,
-        zombie: false,
-        state_hint: Some('S'),
+        state: ProcState::Live,
         counters_trusted: true,
         cpu_time_total: cpu,
         thread_count: Some(threads),
@@ -42,8 +40,9 @@ fn health_progress_sees_cpu_or_ctxt_changes_and_silence_grace_clamps() {
 fn cannot_sample_is_not_treated_as_absent_process_and_evaluate_maps_cannot_sample_pair_to_hung_not_not_running()
  {
     {
-        assert!(ChildHealth::cannot_sample().exists);
-        assert!(!ChildHealth::process_absent().exists);
+        assert_eq!(ChildHealth::cannot_sample().state, ProcState::Unknown);
+        assert!(!ChildHealth::cannot_sample().state.has_exited());
+        assert!(ChildHealth::process_absent().state.has_exited());
     }
     {
         let first = ChildHealth::cannot_sample();
@@ -72,9 +71,7 @@ fn first_untrusted_second_trusted_zero_counters_still_no_progress() {
     let t0 = Instant::now();
     let first = ChildHealth::cannot_sample();
     let second = ChildHealth {
-        exists: true,
-        zombie: false,
-        state_hint: None,
+        state: ProcState::Live,
         counters_trusted: true,
         cpu_time_total: 0,
         thread_count: None,
@@ -98,6 +95,31 @@ fn silence_second_sample_io_failure_must_not_masquerade_as_progress() {
         SilenceHealthOutcome::AppearsHung,
         "failed second OS sample must not be treated as busy child via fake counter delta"
     );
+}
+
+#[test]
+fn every_exited_proc_state_char_ends_the_silence_wait() {
+    let t0 = Instant::now();
+    let live = health_snapshot(t0, 1, 1, Some(1));
+    for state in ['Z', 'X', 'x'] {
+        let ended = ChildHealth {
+            state: ProcState::from_proc_state_char(state),
+            ..health_snapshot(t0, 1, 1, Some(1))
+        };
+        assert!(ended.state.has_exited(), "{state}");
+        assert_eq!(
+            super::silence_outcome_from_pair(&live, &ended),
+            SilenceHealthOutcome::ChildZombie,
+            "{state}"
+        );
+    }
+    for state in ['R', 'S', 'D', 'T'] {
+        assert_eq!(
+            ProcState::from_proc_state_char(state),
+            ProcState::Live,
+            "{state}"
+        );
+    }
 }
 
 #[cfg(target_os = "linux")]
@@ -137,7 +159,10 @@ mod linux_sample {
     #[test]
     fn absent_pid_reports_not_exists() {
         let h = sample_child_health_linux(u32::MAX);
-        assert!(!h.exists);
+        assert_eq!(
+            h.state,
+            crate::agent_process::child_health::ProcState::Absent
+        );
     }
 }
 

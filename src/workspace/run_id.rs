@@ -1,6 +1,7 @@
-use chrono::Utc;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
+
+use super::run_id_format::{RUN_ID_TOKEN_LEN, utc_name_stamp_now};
 
 #[cfg(test)]
 pub(crate) use super::active_run::ACTIVE_RUN_DIR_TEST_LOCK;
@@ -54,8 +55,8 @@ pub fn create_run_dir(base_dir: Option<&Path>, opts: RunDirOptions) -> std::io::
 
 fn gc_after_run_created(base_dir: &Path, run_dir: &Path) {
     crate::workspace::log_gc::prune_logs_after_run_created(base_dir, run_dir);
-    if crate::malvin_acp_spawn_chamber_dir(base_dir).is_dir() {
-        let _ = crate::agent_process::acp_spawn_sweep::sweep_stale_acp_spawn_locks(base_dir);
+    if crate::malvin_agent_spawn_chamber_dir(base_dir).is_dir() {
+        let _ = crate::agent_process::agent_spawn_sweep::sweep_stale_agent_spawn_locks(base_dir);
     }
 }
 
@@ -68,8 +69,8 @@ pub fn maybe_gc_after_run_created(base_dir: &Path, run_dir: &Path) {
 
 #[must_use]
 pub fn build_identifier() -> String {
-    let stamp = Utc::now().format("%Y%m%d_%H%M%S");
-    let token = random_alnum(8);
+    let stamp = utc_name_stamp_now();
+    let token = random_alnum(RUN_ID_TOKEN_LEN);
     format!("{stamp}_{token}")
 }
 
@@ -101,6 +102,7 @@ fn create_run_dir_with_id(
 #[cfg(test)]
 mod short_log_id_tests {
     use super::*;
+    use crate::sync_recover::MutexExt;
     #[test]
     fn short_malvin_log_id_takes_hash_and_run_and_short_malvin_log_id_none_without_parent() {
         {
@@ -120,9 +122,7 @@ mod short_log_id_tests {
 
     #[test]
     fn active_run_dir_round_trip() {
-        let _guard = ACTIVE_RUN_DIR_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _guard = ACTIVE_RUN_DIR_TEST_LOCK.lock_recover();
         set_active_run_dir(None);
         assert!(active_run_dir().is_none());
         let path = PathBuf::from("/tmp/malvin-active-run/hash/run");

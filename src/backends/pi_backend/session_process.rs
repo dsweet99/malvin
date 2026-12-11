@@ -18,12 +18,13 @@ pub(super) fn spawn_npm_pi_process(
     args: &BridgeSpawnArgs<'_>,
     ticket: &mut crate::agent_process::malvin_sandbox::SandboxSpawnTicket,
 ) -> Result<NpmPiProcess, AgentError> {
-    let entry = resolve_npm_pi_entry().map_err(AgentError)?;
-    let node = crate::backends::cursor_sdk::node_resolve::resolve_node_bin().map_err(AgentError)?;
+    let entry = resolve_npm_pi_entry().map_err(AgentError::classified)?;
+    let node = crate::backends::cursor_sdk::node_resolve::resolve_node_bin()
+        .map_err(AgentError::classified)?;
     let mut cmd = configured_npm_pi_command(node, entry, args, ticket)?;
     let mut child = cmd
         .spawn()
-        .map_err(|e| AgentError(format!("spawn npm pi rpc: {e}")))?;
+        .map_err(|e| AgentError::ordinary(format!("spawn npm pi rpc: {e}")))?;
     let (stdin, stdout) =
         crate::backends::bridge_sdk::take_stdio_forward_stderr(&mut child, "npm pi")?;
     Ok(crate::backends::bridge_sdk::SpawnedStdio::new(
@@ -38,12 +39,12 @@ fn configured_npm_pi_command(
     ticket: &mut crate::agent_process::malvin_sandbox::SandboxSpawnTicket,
 ) -> Result<tokio::process::Command, AgentError> {
     let (provider, model) = args.model.pi_provider_and_model().ok_or_else(|| {
-        AgentError(format!(
+        AgentError::ordinary(format!(
             "pi model id must be `pi:<provider>/<model>` (got `{}`)",
             args.model.canonical()
         ))
     })?;
-    crate::local_llm::prepare_local_llm(provider, model).map_err(AgentError)?;
+    crate::local_llm::prepare_local_llm(provider, model).map_err(AgentError::classified)?;
     let mut cmd = crate::agent_process::agent_scope::malvin_agent_tokio_command(node, ticket);
     cmd.arg(&entry);
     if !entry_is_rpc_entry(&entry) {
@@ -95,7 +96,7 @@ pub(super) fn build_npm_pi_session(
         process.baseline_pids.clone(),
         args.cwd,
     )
-    .map_err(AgentError)?;
+    .map_err(AgentError::classified)?;
     let local_hold = take_local_hold(args.model)?;
     Ok(NpmPiSession {
         stdio: StdioChild::new(process, args.cwd.to_path_buf(), StreamLog::from_spawn(args)),
@@ -114,7 +115,7 @@ fn take_local_hold(model: &crate::config::model_id::ParsedModel) -> Result<bool,
     if !crate::local_llm::model_needs_local_llm(model) {
         return Ok(false);
     }
-    crate::local_llm::hold_local_llm().map_err(AgentError)?;
+    crate::local_llm::hold_local_llm().map_err(AgentError::classified)?;
     Ok(true)
 }
 
@@ -151,14 +152,11 @@ mod tests {
             cwd: std::path::Path::new("."),
             model: &model,
             thinking: model.thinking_level(),
-            io: crate::agent_process::AgentIoOptions {
-                no_tee: false,
-                raw_output: false,
-                show_thoughts_on_stdout: false,
+            io: crate::agent_process::AgentIoOptions::Tee {
                 emit_stdout_markdown: false,
-                log_full_outgoing_prompts: false,
             },
             run_dir: None,
+            gate_iteration: crate::gate_loop_session::GateIterationCell::default(),
             trace_path: None,
             timing: None,
         };
@@ -174,16 +172,5 @@ mod tests {
             .position(|arg| arg == "--thinking")
             .expect("--thinking");
         assert_eq!(argv[at + 1], "max");
-    }
-
-    #[test]
-    fn kiss_cov_process_names() {
-        let _ = spawn_npm_pi_session;
-        let _ = spawn_npm_pi_process;
-        let _ = configured_npm_pi_command;
-        let _ = build_npm_pi_session;
-        let _ = entry_is_rpc_entry;
-        let _ = take_local_hold;
-        let _ = crate::backends::bridge_sdk::take_stdio_forward_stderr;
     }
 }

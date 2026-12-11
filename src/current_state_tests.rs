@@ -99,7 +99,16 @@ fn format_sandbox_memory_line_includes_limit_and_available() {
     let line = format_sandbox_memory_line();
     assert!(line.starts_with("Sandbox memory:"));
     assert!(line.contains("limit"));
-    assert!(line.contains("available"));
+}
+
+fn render_sandbox_memory_line_unmeasured_is_not_zero() {
+    let line = super::render_sandbox_memory_line(4 << 30, None, Some(8 << 30));
+    assert!(line.contains("not measured"), "{line}");
+    assert!(!line.contains("in use 0"), "{line}");
+    assert!(!line.contains("available"), "{line}");
+    let measured = super::render_sandbox_memory_line(4 << 30, Some(1 << 30), None);
+    assert!(measured.contains("in use 1 GiB"), "{measured}");
+    assert!(measured.contains("available 3 GiB"), "{measured}");
 }
 
 fn format_retry_line_first_run_is_not_retry() {
@@ -146,6 +155,7 @@ fn kiss_bundled_current_state_tests() {
     gate_iteration_oom_killed_false_when_marker_missing();
     format_local_datetime_is_non_empty();
     format_sandbox_memory_line_includes_limit_and_available();
+    render_sandbox_memory_line_unmeasured_is_not_zero();
     format_retry_line_first_run_is_not_retry();
     format_retry_line_first_gate_iteration_is_not_retry();
     format_current_state_joins_all_sections();

@@ -32,5 +32,9 @@ description: Problems Worth Solving for writing
     Example: Bad: "This isn't going to work just by typing one magic prompt. You need to develop a controller."  Good: "To make productive use of a noisy signal like the one that comes from LLMs, you need to develop a controller."
 - **Tense tension**: You change tense throughout a sentence, paragraph, or story. Maintain consistent tense.
     Example: Bad: "If the LLM spotted a genuine defect, the author rewrites the paragraph ..."  Good: "If the LLM spots a genuine defect, the author rewrites the paragraph ..."
-    
-    
+- **Journaling**: You like to tell all of the things you did along the way, but, unless that's the assignment, it's just distracting to the reader.
+    Example: Bad: "I created path/to/file.py, then wrote tests/test_file.py, then fixed a bug in path/to/file.py, then ran file.py and it reported 'mean = 7.2'.    Good: "The mean is 7.2."
+- **Roads not taken**: You mention the parts you've removed and the uncorrected versions of corrections.
+    Example: The user says, "Write about apples, not bananas."   Bad: You write, "This paper is about apples. All discussion of bananas has been removed."  Good: "This paper is about apples."
+- **When in Rome**: Use the same names, terms, notations, etc. as are use by the context most familiar to the reader.
+

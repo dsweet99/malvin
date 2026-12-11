@@ -1,5 +1,5 @@
 use crate::output::stdout_log_pair::{
-    AcpTeeDirection, AcpTeeLineFmt, acp_tee_log_line, tagged_display_and_log_line_for_color,
+    AgentTeeDirection, AgentTeeLineFmt, agent_tee_log_line, tagged_display_and_log_line_for_color,
     tagged_log_line,
 };
 use crate::output::{
@@ -74,16 +74,16 @@ fn log_rejects_decorative_space_after_who_pipe() {
 }
 
 #[test]
-fn acp_tee_log_line_omits_space_after_who_pipe() {
+fn agent_tee_log_line_omits_space_after_who_pipe() {
     let payload = "Run echo hi · 1ms · ✓";
-    let ctx = AcpTeeLineFmt {
+    let ctx = AgentTeeLineFmt {
         ts: "20260524.000000.000",
-        direction: AcpTeeDirection::FromAgent,
+        direction: AgentTeeDirection::FromAgent,
         who: WHO_T,
         line: payload,
         dim_payload: true,
     };
-    let log = acp_tee_log_line(&ctx);
+    let log = agent_tee_log_line(&ctx);
     assert!(
         log_line_uses_delim_without_trailing_space(&log, WHO_T, payload),
         "{log:?}"

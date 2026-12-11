@@ -88,15 +88,7 @@ mod tests {
     use clap::{CommandFactory, FromArgMatches};
     #[test]
     fn init_run_entry_is_covered_and_init_effective_max_loops_is_at_least_one() {
-        {
-            let _ = run_init;
-            let _ = maybe_run_init_bootstrap;
-            let _ = render_init_router_request;
-            let _ = effective_init_max_loops;
-            let _ = malvin_gates_file_missing;
-            let _ = should_bootstrap_gates;
-            let _ = router_for_init_bootstrap;
-        }
+        {}
         {
             assert_eq!(effective_init_max_loops(0), 1);
         }
@@ -223,20 +215,8 @@ mod kiss_cov_gate_refs {
 
     #[test]
     fn kiss_cov_unit_names() {
-        let _ = stringify!(InitWorkflowOpts);
-        let _ = stringify!(run_init);
-        let _ = stringify!(maybe_run_init_bootstrap);
-        let _ = stringify!(render_init_router_request);
-        let _ = stringify!(effective_init_max_loops);
         let init = InitWorkflowOpts { max_loops: 2 };
         let _ = init.max_loops;
         let _: Option<InitWorkflowOpts> = None;
-        let _ = effective_init_max_loops;
-        let _ = render_init_router_request;
-        let _ = run_init;
-        let _ = maybe_run_init_bootstrap;
-        let _ = malvin_gates_file_missing;
-        let _ = should_bootstrap_gates;
-        let _ = router_for_init_bootstrap;
     }
 }

@@ -69,7 +69,7 @@ pub(crate) fn feed_do_dm_run_result(text: &str) {
 
 fn emit_assistant(session: &StreamLog, text: &str) {
     append_trace_raw(session, "assistant", text);
-    if session.io.no_tee || text.is_empty() {
+    if !session.io.tees() || text.is_empty() {
         return;
     }
     tee_coalesced(session, SessionUpdateChunkKind::Message, text);
@@ -77,7 +77,7 @@ fn emit_assistant(session: &StreamLog, text: &str) {
 
 fn emit_thinking(session: &StreamLog, text: &str) {
     append_trace_raw(session, "thinking", text);
-    if session.io.no_tee || !session.io.show_thoughts_on_stdout || text.is_empty() {
+    if !session.io.tees() || text.is_empty() {
         return;
     }
     tee_coalesced(session, SessionUpdateChunkKind::Thought, text);
@@ -120,12 +120,11 @@ mod tests {
     use crate::output::{
         DM_END, DM_START, WHO_M, enable_stdout_capture, set_do_dm_stdout_mode, take_captured_stdout,
     };
+    use crate::sync_recover::MutexExt;
 
     #[test]
     fn feed_do_dm_run_result_extracts_fenced_body() {
-        let _dm = crate::output::DO_DM_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _dm = crate::output::DO_DM_TEST_LOCK.lock_recover();
         set_do_dm_stdout_mode(true);
         enable_stdout_capture();
         feed_do_dm_run_result(&format!("{DM_START}\nHello.\n{DM_END}"));
@@ -136,9 +135,7 @@ mod tests {
 
     #[test]
     fn feed_do_dm_run_result_noop_when_mode_off() {
-        let _dm = crate::output::DO_DM_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _dm = crate::output::DO_DM_TEST_LOCK.lock_recover();
         set_do_dm_stdout_mode(false);
         enable_stdout_capture();
         feed_do_dm_run_result(&format!("{DM_START}\nHello.\n{DM_END}"));
@@ -196,7 +193,5 @@ mod tests {
         let m_lines: Vec<_> = out.lines().filter(|l| l.contains("m|")).collect();
         assert_eq!(m_lines.len(), 1, "expected one m| line, got:\n{out}");
         assert!(m_lines[0].contains("I'll check recent logs and the run."));
-        let _ = stringify!(logged_run_done);
-        let _ = stringify!(canonicalize_run_done);
     }
 }

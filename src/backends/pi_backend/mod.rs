@@ -15,8 +15,6 @@ pub(crate) use super::pi_backend_session_turn as session_turn;
 #[cfg(test)]
 mod issue43_drain_tests;
 #[cfg(test)]
-mod kiss_coverage_tests;
-#[cfg(test)]
 mod map_event_tests;
 #[cfg(test)]
 mod turn_timeout_tests;

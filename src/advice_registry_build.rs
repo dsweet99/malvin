@@ -211,15 +211,9 @@ mod tests {
     fn generate_writes_registry_into_out_dir() {
         let _lock = crate::test_support::test_utils::test_env_lock();
         let out = tempfile::tempdir().expect("tempdir");
-        let old = std::env::var_os("OUT_DIR");
+        let _saved_old = crate::test_support::test_utils::SavedEnvVars::capture(&["OUT_DIR"]);
         unsafe { std::env::set_var("OUT_DIR", out.path()) };
         generate();
-        unsafe {
-            match old {
-                Some(v) => std::env::set_var("OUT_DIR", v),
-                None => std::env::remove_var("OUT_DIR"),
-            }
-        }
         assert!(out.path().join("advice_registry.rs").is_file());
     }
 

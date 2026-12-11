@@ -6,7 +6,6 @@ mod local_lifecycle;
 mod local_llm_client;
 mod local_llm_daemon;
 mod local_llm_keepalive;
-mod local_llm_lock;
 mod local_llm_ollama;
 mod local_llm_paths;
 mod local_llm_protocol;
@@ -28,8 +27,5 @@ pub(crate) use session_spawn_local::local_cli_args;
 
 #[must_use]
 pub fn local_llm_manager_pid() -> Option<u32> {
-    local_llm_lock::lock_holder_pid(&local_llm_paths::manager_lock_path())
+    crate::pid_lock::live_holder(&local_llm_paths::manager_lock_path())
 }
-
-#[cfg(test)]
-mod kiss_coverage_tests;

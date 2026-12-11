@@ -3,6 +3,8 @@ import * as readline from "node:readline";
 import { query } from "@anthropic-ai/claude-agent-sdk";
 import { emit, parseRequest } from "./protocol.js";
 import { mapMessage } from "./message_map.js";
+import { withNonInteractiveScope } from "./session_scope.js";
+import { withSecretRedaction } from "./secret_redact.js";
 class PromptQueue {
     #entries = [];
     #waiter;
@@ -50,7 +52,7 @@ function optionsFromBoot(request) {
         options.settings = { fastMode: fast === "true" };
     if (request.op === "resume")
         options.resume = request.agentId;
-    return options;
+    return withSecretRedaction(withNonInteractiveScope(options));
 }
 function start(request) {
     if (activeQuery) {

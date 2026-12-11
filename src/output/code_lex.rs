@@ -50,10 +50,10 @@ fn keyword_word(word: &str) -> bool {
 
 fn next_token(src: &str, index: usize, lang: &str) -> (Kind, usize) {
     let rest = &src[index..];
-    if let Some(end) = comment_end(rest, lang) {
+    if let Some(end) = comment_end(rest, lang, src[..index].chars().next_back()) {
         return (Kind::Comment, index + end);
     }
-    if let Some(end) = string_end(rest) {
+    if let Some(end) = string_end(rest, lang) {
         return (Kind::String, index + end);
     }
     if let Some(end) = number_end(rest) {
@@ -74,8 +74,14 @@ fn word_kind(word: &str, lang: &str) -> Kind {
     }
 }
 
-fn comment_end(rest: &str, lang: &str) -> Option<usize> {
-    if rest.starts_with("//") || hash_comment(rest, lang) {
+fn comment_end(rest: &str, lang: &str, prev: Option<char>) -> Option<usize> {
+    if hash_comment(rest, lang, prev) {
+        return Some(rest.len());
+    }
+    if !slash_comments(lang, prev) {
+        return None;
+    }
+    if rest.starts_with("//") {
         return Some(rest.len());
     }
     if rest.starts_with("/*") {
@@ -84,16 +90,40 @@ fn comment_end(rest: &str, lang: &str) -> Option<usize> {
     None
 }
 
-fn hash_comment(rest: &str, lang: &str) -> bool {
-    rest.starts_with('#') && matches!(norm(lang), "py" | "sh")
+fn slash_comments(lang: &str, prev: Option<char>) -> bool {
+    !matches!(norm(lang), "py" | "sh") && prev != Some(':')
 }
 
-fn string_end(rest: &str) -> Option<usize> {
+fn hash_comment(rest: &str, lang: &str, prev: Option<char>) -> bool {
+    rest.starts_with('#')
+        && match norm(lang) {
+            "py" => true,
+            "sh" => prev.is_none_or(char::is_whitespace),
+            _ => false,
+        }
+}
+
+fn string_end(rest: &str, lang: &str) -> Option<usize> {
     let quote = rest.chars().next()?;
+    if quote == '\'' && norm(lang) == "rs" {
+        return rust_char_end(rest);
+    }
     if quote == '"' || quote == '\'' {
         Some(scan_quoted(rest, quote))
     } else {
         None
+    }
+}
+
+fn rust_char_end(rest: &str) -> Option<usize> {
+    let mut chars = rest.char_indices().skip(1);
+    let (_, first) = chars.next()?;
+    if first == '\\' {
+        return Some(scan_quoted(rest, '\''));
+    }
+    match chars.next() {
+        Some((idx, '\'')) => Some(idx + 1),
+        _ => None,
     }
 }
 
@@ -156,7 +186,7 @@ fn word_end(rest: &str) -> Option<usize> {
 fn plain_end(rest: &str, lang: &str) -> usize {
     let mut end = 0usize;
     for (idx, ch) in rest.char_indices() {
-        if idx > 0 && is_special(&rest[idx..], lang) {
+        if idx > 0 && is_special(&rest[idx..], lang, rest[..idx].chars().next_back()) {
             return idx;
         }
         end = idx + ch.len_utf8();
@@ -164,9 +194,9 @@ fn plain_end(rest: &str, lang: &str) -> usize {
     end.max(1)
 }
 
-fn is_special(rest: &str, lang: &str) -> bool {
-    comment_end(rest, lang).is_some()
-        || string_end(rest).is_some()
+fn is_special(rest: &str, lang: &str, prev: Option<char>) -> bool {
+    comment_end(rest, lang, prev).is_some()
+        || string_end(rest, lang).is_some()
         || number_end(rest).is_some()
         || word_end(rest).is_some()
 }

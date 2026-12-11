@@ -1,7 +1,7 @@
 use crate::cli::Cli;
 use crate::cli::config_defaults::parse_cli_with_config_defaults;
 use clap::Parser;
-use malvin::config::DEFAULT_MAX_ACP_RETRIES;
+use malvin::config::DEFAULT_MAX_BACKEND_RETRIES;
 use malvin::test_support::test_utils::with_isolated_home;
 
 fn parse_ok(argv: &[&str]) -> Cli {
@@ -70,19 +70,46 @@ fn cli_rejects_unknown_max_hypotheses_flag() {
     );
 }
 
-fn cli_accepts_max_acp_retries_global_flag() {
+fn cli_accepts_max_backend_retries_global_flag() {
     let cli = parse_ok(&["malvin", "task"]);
-    assert_eq!(cli.shared.max_acp_retries, DEFAULT_MAX_ACP_RETRIES);
-    let cli = parse_ok(&["malvin", "--max-acp-retries", "5", "task"]);
-    assert_eq!(cli.shared.max_acp_retries, 5);
+    assert_eq!(cli.shared.max_backend_retries, DEFAULT_MAX_BACKEND_RETRIES);
+    let cli = parse_ok(&["malvin", "--max-backend-retries", "5", "task"]);
+    assert_eq!(cli.shared.max_backend_retries.get(), 5);
+    let cli = parse_ok(&["malvin", "--max-acp-retries", "2", "task"]);
+    assert_eq!(
+        cli.shared.max_backend_retries.get(),
+        2,
+        "old flag name stays accepted"
+    );
+    let msg = parse_err(&["malvin", "--max-backend-retries", "0", "task"]);
+    assert!(
+        msg.contains("--max-backend-retries"),
+        "0 must be rejected; got {msg}"
+    );
+}
+
+fn cli_rejects_conflicting_info_flags() {
+    for argv in [
+        vec!["malvin", "--doc", "--credits"],
+        vec!["malvin", "--advice", "kpop", "--doc"],
+        vec!["malvin", "--credits", "--advice", "kpop"],
+        vec!["malvin", "--facts", "--credits"],
+        vec!["malvin", "--advice", "--facts"],
+    ] {
+        let msg = parse_err(&argv);
+        assert!(msg.contains("cannot be used with"), "{argv:?}: {msg}");
+    }
+    let cli = parse_ok(&["malvin", "--advice", "kpop"]);
+    assert_eq!(cli.shared.advice.as_deref(), Some("kpop"));
 }
 
 #[test]
 fn kiss_bundled_cli_do_flow_cli_parse_tests() {
+    cli_rejects_conflicting_info_flags();
     cli_rejects_removed_do_watch_and_verbose_flags();
     cli_rejects_do_thoughts_flag();
     cli_accepts_all_shared_flags_before_subcommand();
     cli_accepts_max_loops_flag();
     cli_rejects_unknown_max_hypotheses_flag();
-    cli_accepts_max_acp_retries_global_flag();
+    cli_accepts_max_backend_retries_global_flag();
 }

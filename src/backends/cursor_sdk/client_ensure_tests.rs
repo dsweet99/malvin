@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use super::CursorSdkClient;
 use super::client_mock_tests::{
-    clear_mock_bridge_env, install_mock_bridge_env, mock_bridge_path, mock_client, prompt_once,
+    install_mock_bridge_env, mock_bridge_path, mock_client, prompt_once,
 };
 use crate::backends::bridge_sdk::SDK_BRIDGE_MAX_AGE;
 
@@ -10,6 +10,7 @@ struct EnsureFixture {
     client: CursorSdkClient,
     tmp: tempfile::TempDir,
     started: Instant,
+    _env: crate::test_support::test_utils::SavedEnvVars,
 }
 
 fn bridge_started_at(client: &CursorSdkClient) -> Instant {
@@ -36,7 +37,7 @@ fn count_agent_start_log_lines(stdout_log: &std::path::Path, model: &str) -> usi
 }
 
 async fn open_ensure_fixture() -> EnsureFixture {
-    install_mock_bridge_env(&mock_bridge_path());
+    let env = install_mock_bridge_env(&mock_bridge_path());
     let tmp = tempfile::tempdir().expect("tmp");
     let stdout_log = tmp.path().join("stdout.log");
     crate::output::set_stdout_log_path(Some(stdout_log.clone()));
@@ -60,13 +61,13 @@ async fn open_ensure_fixture() -> EnsureFixture {
         client,
         tmp,
         started,
+        _env: env,
     }
 }
 
 async fn end_fixture(mut fixture: EnsureFixture) {
     fixture.client.end_coder_session().await.expect("end");
     crate::output::set_stdout_log_path(None);
-    clear_mock_bridge_env();
 }
 
 #[tokio::test]

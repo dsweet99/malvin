@@ -1,6 +1,7 @@
 use crate::herdr::lifecycle_io_support::*;
 use crate::herdr::{notify_reclaim, notify_run_end, notify_run_start, notify_working};
 use crate::herdr::{reset_session_for_test, session_active_for_test, session_has_binding_for_test};
+use crate::sync_recover::MutexExt;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::net::UnixListener;
 use std::path::Path;
@@ -8,9 +9,7 @@ use std::time::Duration;
 
 #[test]
 fn lifecycle_reports_session_working_idle_clear_over_socket() {
-    let _g = herdr_test_env_lock()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _g = herdr_test_env_lock().lock_recover();
     reset_session_for_test();
     with_herdr_fixture(|run_dir, rx| {
         notify_run_start(run_dir);
@@ -29,9 +28,7 @@ fn lifecycle_reports_session_working_idle_clear_over_socket() {
 
 #[test]
 fn timing_done_reports_idle_and_never_done() {
-    let _g = herdr_test_env_lock()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _g = herdr_test_env_lock().lock_recover();
     reset_session_for_test();
     with_herdr_fixture(|run_dir, rx| {
         notify_run_start(run_dir);
@@ -51,9 +48,7 @@ fn timing_done_reports_idle_and_never_done() {
 
 #[test]
 fn working_pulse_retries_after_a_dropped_reply() {
-    let _g = herdr_test_env_lock()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _g = herdr_test_env_lock().lock_recover();
     reset_session_for_test();
     let dir = tempfile::tempdir().expect("tempdir");
     let sock = dir.path().join("herdr.sock");
@@ -73,7 +68,7 @@ fn working_pulse_retries_after_a_dropped_reply() {
     drop(rx);
     let _ = std::fs::remove_file(&sock);
     let Some(listener) = bind_test_socket_or_skip(&sock) else {
-        restore_test_herdr_env(old);
+        drop(old);
         reset_session_for_test();
         return;
     };
@@ -97,15 +92,13 @@ fn working_pulse_retries_after_a_dropped_reply() {
     let log = std::fs::read_to_string(run_dir.join("herdr.log")).unwrap_or_default();
     assert!(!log.contains("working failed"), "{log}");
     notify_run_end();
-    restore_test_herdr_env(old);
+    drop(old);
     reset_session_for_test();
 }
 
 #[test]
 fn startup_working_report_retries_after_a_dropped_reply() {
-    let _g = herdr_test_env_lock()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _g = herdr_test_env_lock().lock_recover();
     reset_session_for_test();
     let dir = tempfile::tempdir().expect("tempdir");
     let sock = dir.path().join("herdr.sock");
@@ -142,15 +135,13 @@ fn startup_working_report_retries_after_a_dropped_reply() {
     let log = std::fs::read_to_string(run_dir.join("herdr.log")).unwrap_or_default();
     assert!(!log.contains("working failed"), "{log}");
     notify_run_end();
-    restore_test_herdr_env(old);
+    drop(old);
     reset_session_for_test();
 }
 
 #[test]
 fn notify_working_pulses_working_without_clearing_authority() {
-    let _g = herdr_test_env_lock()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _g = herdr_test_env_lock().lock_recover();
     reset_session_for_test();
     with_herdr_fixture(|run_dir, rx| {
         notify_run_start(run_dir);
@@ -205,9 +196,7 @@ fn retry_teardown_after_socket_loss(sock: &Path, run_dir: &Path) -> bool {
 
 #[test]
 fn failed_teardown_retains_binding_for_retry_then_clears() {
-    let _g = herdr_test_env_lock()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _g = herdr_test_env_lock().lock_recover();
     reset_session_for_test();
     let dir = tempfile::tempdir().expect("tempdir");
     let sock = dir.path().join("herdr.sock");
@@ -215,6 +204,6 @@ fn failed_teardown_retains_binding_for_retry_then_clears() {
     let run_dir = dir.path().join("retry_run");
     std::fs::create_dir_all(&run_dir).expect("mkdir");
     let _ = retry_teardown_after_socket_loss(&sock, &run_dir);
-    restore_test_herdr_env(old);
+    drop(old);
     reset_session_for_test();
 }

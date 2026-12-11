@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-pub const NPM_PI_MISSING_HINT: &str = "pi backend requires the TypeScript/npm Pi agent \
+pub const NPM_PI_MISSING_HINT: &str = "pi backend not installed: malvin needs the TypeScript/npm Pi agent \
 (@earendil-works/pi-coding-agent). Set MALVIN_PI to its cli.js or rpc-entry.js, or install the package.";
 
 fn pi_override() -> Option<Result<PathBuf, String>> {
@@ -79,8 +79,7 @@ fn candidate_package_roots() -> Vec<PathBuf> {
     let home = crate::workspace::user_home::user_home_dir();
     push_scoped(
         &mut roots,
-        home.join(crate::MALVIN_USER_HOME_DIR)
-            .join("sdk-bridges/node_modules"),
+        crate::npm_bridge_install::sdk_bridges_node_modules(&home),
     );
     push_npx_cache(&mut roots, &home.join(".npm/_npx"));
     roots

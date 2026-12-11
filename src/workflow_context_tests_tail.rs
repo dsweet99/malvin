@@ -38,16 +38,6 @@ fn workflow_context_paths_only_embeds_agents_md() {
     let ctx = workflow_context_paths_only(&artifacts, crate::config::DEFAULT_CLI_MODEL);
     let insert = ctx.get("agents_insert").expect("agents_insert");
     assert!(
-        ctx.get("main_trace_path").expect("main").ends_with("/main"),
-        "{:?}",
-        ctx.get("main_trace_path").expect("main")
-    );
-    assert!(
-        ctx.get("lite_trace_path").expect("lite").ends_with("/lite"),
-        "{:?}",
-        ctx.get("lite_trace_path").expect("lite")
-    );
-    assert!(
         insert.contains("Prefer narrow checks."),
         "workspace AGENTS.md must populate agents_insert: {insert:?}"
     );
@@ -142,7 +132,7 @@ fn insert_current_state_populates_key() {
         crate::artifacts::create_run_artifacts(&plan, Some(tmp.path())).expect("artifacts");
     crate::gate_loop_session::reset_for_independent_run();
     let mut ctx = HashMap::new();
-    insert_current_state(&mut ctx, &artifacts);
+    insert_current_state(&mut ctx, &artifacts, None);
     let state = ctx.get("current_state").expect("state");
     assert!(state.contains("User:"));
     assert!(state.contains("Date/time:"));
@@ -204,7 +194,7 @@ fn workflow_context_returns_plan_path_and_quality_gates() {
     store.ensure_defaults().expect("defaults");
     let ctx = super::workflow_context(&artifacts, &store, crate::config::DEFAULT_CLI_MODEL)
         .expect("context");
-    assert!(ctx.contains_key("plan_path"));
+    assert!(ctx.contains_key("user_request_path"));
     assert!(ctx.contains_key("quality_gates"));
 }
 

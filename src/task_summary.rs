@@ -87,13 +87,11 @@ fn status_source(run_dir: &Path) -> Option<String> {
 }
 
 async fn store(path: &Path, summary: &str) -> Result<(), String> {
-    let tmp = path.with_extension("tmp");
-    tokio::fs::write(&tmp, summary)
+    let path = path.to_path_buf();
+    let summary = summary.to_owned();
+    tokio::task::spawn_blocking(move || crate::atomic_file::replace_atomically(&path, &summary))
         .await
-        .map_err(|e| e.to_string())?;
-    tokio::fs::rename(&tmp, path)
-        .await
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?
 }
 
 #[must_use]

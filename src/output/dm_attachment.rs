@@ -38,12 +38,7 @@ fn take_marker(
         return true;
     }
     if *inside && is_sentinel_line(line, DM_END) {
-        if body.ends_with('\n') {
-            body.pop();
-        }
-        if body.ends_with('\r') {
-            body.pop();
-        }
+        drop_trailing_blank_lines(body);
         let body = std::mem::take(body);
         out.push(CompletedDirectMessage {
             attachment: final_attachment_line(&body).map(str::to_string),
@@ -55,12 +50,23 @@ fn take_marker(
     false
 }
 
+fn drop_trailing_blank_lines(body: &mut String) {
+    let Some(last) = body.rfind(|ch: char| !ch.is_whitespace()) else {
+        body.clear();
+        return;
+    };
+    let line_end = body[last..]
+        .find(['\r', '\n'])
+        .map_or(body.len(), |i| last + i);
+    body.truncate(line_end);
+}
+
 fn body_without_final_attachment_line(mut body: String) -> String {
     if final_attachment_line(&body).is_none() {
         return body;
     }
     if let Some(last_newline) = body.rfind('\n') {
-        body.truncate(last_newline);
+        body.truncate(body[..last_newline].trim_end_matches('\r').len());
     } else {
         body.clear();
     }
@@ -114,6 +120,21 @@ mod fence_tests {
     fn a_dm_quoted_inside_a_code_fence_is_not_sent() {
         let quoted = format!("Example:\n```\n{DM_START}\nhi\n{DM_END}\n```\n");
         assert!(completed_direct_messages(&quoted).is_empty());
+    }
+
+    #[test]
+    fn blank_lines_after_the_attachment_line_do_not_hide_it() {
+        for tail in ["\n", "\n\n", "\n   \n", "\r\n\r\n"] {
+            let text = format!("{DM_START}\nhi\n__ATTACH__: /tmp/r.pdf{tail}{DM_END}\n");
+            let messages = completed_direct_messages(&text);
+            assert_eq!(messages.len(), 1, "{tail:?}");
+            assert_eq!(
+                messages[0].attachment.as_deref(),
+                Some("/tmp/r.pdf"),
+                "{tail:?}"
+            );
+            assert_eq!(messages[0].body, "hi", "{tail:?}");
+        }
     }
 
     #[test]

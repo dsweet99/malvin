@@ -27,7 +27,6 @@ pub(crate) fn build_router_summarize_prompt(
 mod kiss_cov {
     #[test]
     fn kiss_cov_summarize_prompt_names() {
-        let _ = super::build_router_summarize_prompt;
         let _: Option<super::RouterSummarizePromptInput> = None;
     }
 }

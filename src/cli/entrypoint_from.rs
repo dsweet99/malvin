@@ -10,7 +10,7 @@ mod prep;
 
 use prep::{
     default_route_needs_session_name, entrypoint_acquire_session, entrypoint_before_dispatch,
-    entrypoint_preflight, entrypoint_sweep_stale_acp_spawn_locks, parse_cli_args_or_exit,
+    entrypoint_preflight, entrypoint_sweep_stale_agent_spawn_locks, parse_cli_args_or_exit,
 };
 
 fn run_entrypoint(
@@ -30,7 +30,7 @@ fn run_entrypoint(
         return super::entrypoint_modal::run_modal_route(&cli, raw, modal);
     }
     malvin::local_llm::housekeep_local_llms();
-    entrypoint_sweep_stale_acp_spawn_locks();
+    entrypoint_sweep_stale_agent_spawn_locks();
     if let Some(exit) = entrypoint_preflight(&cli) {
         return exit;
     }
@@ -39,7 +39,7 @@ fn run_entrypoint(
     if needs_session {
         let _session_name_guard = match entrypoint_acquire_session() {
             Ok((session_name, guard)) => {
-                malvin::set_active_acp_lock_slot(session_name);
+                malvin::set_active_agent_lock_slot(session_name);
                 guard
             }
             Err(exit) => return exit,

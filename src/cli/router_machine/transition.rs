@@ -23,8 +23,25 @@ fn dispatch(state: RouterState, event: RouterEvent) -> Result<Transition, super:
         } => restored(iteration, completion, event),
         RouterState::AwaitingGates(i) => gates(i, event),
         RouterState::Summarizing { outcome } => summary(outcome, event),
-        RouterState::Closing { next: n, outcome } => closing(n, outcome, event),
+        other => dispatch_closing(other, event),
+    }
+}
+
+const fn dispatch_closing(
+    state: RouterState,
+    event: RouterEvent,
+) -> Result<Transition, super::ProtocolError> {
+    match state {
+        RouterState::ClosingThenStart(i) if matches!(event, RouterEvent::SessionClosed) => {
+            next(RouterState::Starting(i), Effect::StartIterationSession)
+        }
+        RouterState::ClosingThenStart(i) => invalid(RouterState::ClosingThenStart(i), event),
+        RouterState::ClosingThenFinish(o) if matches!(event, RouterEvent::SessionClosed) => {
+            finish(o)
+        }
+        RouterState::ClosingThenFinish(o) => invalid(RouterState::ClosingThenFinish(o), event),
         RouterState::Finished(outcome) => invalid(RouterState::Finished(outcome), event),
+        _ => invalid(state, event),
     }
 }
 
@@ -33,16 +50,10 @@ const fn effect_failed(state: RouterState) -> Result<Transition, super::Protocol
         RouterState::Finished(outcome) => {
             invalid(RouterState::Finished(outcome), RouterEvent::EffectFailed)
         }
-        RouterState::Closing { outcome, .. } => Ok(Transition {
-            next: RouterState::Finished(if matches!(outcome, RunOutcome::GatesFailed) {
-                RunOutcome::GatesFailed
-            } else {
-                RunOutcome::AgentFailed
-            }),
-            effect: None,
-        }),
-        RouterState::Summarizing { outcome } => close(None, failure_outcome(outcome)),
-        _ => close(None, RunOutcome::AgentFailed),
+        RouterState::ClosingThenStart(_) => finish(RunOutcome::AgentFailed),
+        RouterState::ClosingThenFinish(outcome) => finish(failure_outcome(outcome)),
+        RouterState::Summarizing { outcome } => close_then_finish(failure_outcome(outcome)),
+        _ => close_then_finish(RunOutcome::AgentFailed),
     }
 }
 
@@ -120,32 +131,20 @@ fn gates(i: super::Iteration, e: RouterEvent) -> Result<Transition, super::Proto
 }
 const fn summary(o: RunOutcome, e: RouterEvent) -> Result<Transition, super::ProtocolError> {
     if matches!(e, RouterEvent::SummarySent) {
-        close(None, o)
+        close_then_finish(o)
     } else {
         invalid(RouterState::Summarizing { outcome: o }, e)
     }
 }
-fn closing(
-    n: Option<super::Iteration>,
-    o: RunOutcome,
-    e: RouterEvent,
-) -> Result<Transition, super::ProtocolError> {
-    if !matches!(e, RouterEvent::SessionClosed) {
-        return invalid(
-            RouterState::Closing {
-                next: n,
-                outcome: o,
-            },
-            e,
-        );
-    }
-    n.map_or(
-        Ok(Transition {
-            next: RouterState::Finished(o),
-            effect: None,
-        }),
-        |i| next(RouterState::Starting(i), Effect::StartIterationSession),
-    )
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "transition helpers share one result type"
+)]
+const fn finish(o: RunOutcome) -> Result<Transition, super::ProtocolError> {
+    Ok(Transition {
+        next: RouterState::Finished(o),
+        effect: None,
+    })
 }
 const fn invalid(
     state: RouterState,
@@ -175,17 +174,11 @@ const fn restore(i: super::Iteration, c: Completion) -> Result<Transition, super
 const fn summarize(o: RunOutcome) -> Result<Transition, super::ProtocolError> {
     next(RouterState::Summarizing { outcome: o }, Effect::SendSummary)
 }
-const fn close(
-    n: Option<super::Iteration>,
-    o: RunOutcome,
-) -> Result<Transition, super::ProtocolError> {
-    next(
-        RouterState::Closing {
-            next: n,
-            outcome: o,
-        },
-        Effect::CloseSession,
-    )
+const fn close_then_start(i: super::Iteration) -> Result<Transition, super::ProtocolError> {
+    next(RouterState::ClosingThenStart(i), Effect::CloseSession)
+}
+const fn close_then_finish(o: RunOutcome) -> Result<Transition, super::ProtocolError> {
+    next(RouterState::ClosingThenFinish(o), Effect::CloseSession)
 }
 fn after_restore(
     i: super::Iteration,
@@ -196,7 +189,7 @@ fn after_restore(
         Completion::Impasse | Completion::Satisfied if gates => {
             next(RouterState::AwaitingGates(i), Effect::RunGates)
         }
-        Completion::StillOpen if !i.is_last() => close(Some(i.next()), RunOutcome::Succeeded),
+        Completion::StillOpen if !i.is_last() => close_then_start(i.next()),
         _ => summarize(RunOutcome::Succeeded),
     }
 }
@@ -204,6 +197,6 @@ fn after_gates(i: super::Iteration) -> Result<Transition, super::ProtocolError> 
     if i.is_last() {
         summarize(RunOutcome::GatesFailed)
     } else {
-        close(Some(i.next()), RunOutcome::Succeeded)
+        close_then_start(i.next())
     }
 }

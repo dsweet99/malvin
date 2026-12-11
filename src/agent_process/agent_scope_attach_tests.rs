@@ -1,4 +1,5 @@
 use super::*;
+use std::time::Instant;
 
 #[test]
 fn attach_waits_for_the_agent_and_matches_units() {

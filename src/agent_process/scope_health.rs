@@ -27,15 +27,7 @@ pub(crate) fn user_manager_socket() -> Option<PathBuf> {
 
 #[must_use]
 pub(crate) fn socket_answers(path: &Path) -> bool {
-    #[cfg(unix)]
-    {
-        std::os::unix::net::UnixStream::connect(path).is_ok()
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = path;
-        true
-    }
+    std::os::unix::net::UnixStream::connect(path).is_ok()
 }
 
 #[must_use]
@@ -60,17 +52,13 @@ pub(crate) fn scope_manager_alive_with(
 }
 
 #[must_use]
-pub(crate) fn proc_stat_state(stat: &str) -> Option<char> {
-    let (_, rest) = stat.rsplit_once(')')?;
-    rest.trim_start().chars().next()
-}
-
-#[must_use]
 pub(crate) fn pid_has_exited(pid: u32) -> bool {
-    std::fs::read_to_string(format!("/proc/{pid}/stat"))
-        .ok()
-        .and_then(|stat| proc_stat_state(&stat))
-        .is_none_or(|state| matches!(state, 'Z' | 'X' | 'x'))
+    if i32::try_from(pid).is_err() {
+        return true;
+    }
+    crate::agent_process::child_health::sample_child_health(pid)
+        .state
+        .has_exited()
 }
 
 #[cfg(test)]

@@ -117,10 +117,7 @@ pub(crate) fn scope_manager_alive() -> bool {
 }
 
 fn cgroups_disabled() -> bool {
-    cfg!(test)
-        || !cfg!(target_os = "linux")
-        || crate::env_flag::env_flag(NO_CGROUP_ENV)
-        || crate::agent_process::test_no_real_agent_enabled()
+    cfg!(test) || !cfg!(target_os = "linux") || crate::env_flag::env_flag(NO_CGROUP_ENV)
 }
 
 #[must_use]

@@ -12,7 +12,7 @@ fn kiss_witness_reader_stdout_body_b_inc_and_kiss_witness_session_channels_inc()
         let _ = stringify!(ReaderLoopDrainCtx);
     }
     {
-        let _ = stringify!(acp_activity_state);
+        let _ = stringify!(agent_activity_state);
         let _ = stringify!(SessionInnerAssembly);
         let _ = stringify!(SessionAfterStdioIn);
         let _ = stringify!(stdin_from_sleep_holder);

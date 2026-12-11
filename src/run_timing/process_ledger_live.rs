@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use super::state::RunTiming;
@@ -8,9 +9,7 @@ fn live_slot() -> &'static Mutex<Option<Weak<Mutex<RunTiming>>>> {
 }
 
 pub(crate) fn note_live(timing: &Arc<Mutex<RunTiming>>) {
-    let mut slot = live_slot()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut slot = live_slot().lock_recover();
     *slot = Some(Arc::downgrade(timing));
 }
 
@@ -18,32 +17,37 @@ pub(crate) fn flush_open_timing() {
     let Some(arc) = upgraded_live() else {
         return;
     };
+    arc.lock_recover().record_open_turn_usage();
     fold_arc(&arc);
+    persist_interrupted(&arc);
+}
+
+fn persist_interrupted(timing: &Arc<Mutex<RunTiming>>) {
+    let mut snapshot = timing.lock_recover().clone();
+    let Some(dir) = snapshot.json_dir.clone() else {
+        return;
+    };
+    if snapshot.wall_end.is_none() {
+        snapshot.mark_wall_end(std::time::Instant::now());
+    }
+    if let Err(e) = super::report::write_json_only(&snapshot, &dir) {
+        tracing::warn!(error = %e, dir = %dir.display(), "failed to write run_timing.json at exit");
+    }
 }
 
 fn upgraded_live() -> Option<Arc<Mutex<RunTiming>>> {
-    live_slot()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .as_ref()
-        .and_then(Weak::upgrade)
+    live_slot().lock_recover().as_ref().and_then(Weak::upgrade)
 }
 
 fn fold_arc(timing: &Arc<Mutex<RunTiming>>) {
-    let mut guard = timing
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut guard = timing.lock_recover();
     super::process_ledger::contribute(&mut guard);
 }
 
 pub(crate) fn fold_existing(slot: Option<&Arc<Mutex<RunTiming>>>) -> Option<RunTiming> {
     let arc = slot?;
     fold_arc(arc);
-    Some(
-        arc.lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone(),
-    )
+    Some(arc.lock_recover().clone())
 }
 
 pub(crate) fn replace_tracked_timing(
@@ -79,9 +83,7 @@ fn fold_and_clear(slot: Option<&Arc<Mutex<RunTiming>>>) {
 }
 
 fn clear_live_pointer(timing: &Arc<Mutex<RunTiming>>) {
-    let mut slot = live_slot()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut slot = live_slot().lock_recover();
     let same = slot
         .as_ref()
         .and_then(Weak::upgrade)
@@ -93,6 +95,7 @@ fn clear_live_pointer(timing: &Arc<Mutex<RunTiming>>) {
 
 #[cfg(test)]
 mod tests {
+    use crate::sync_recover::MutexExt;
     use std::sync::Arc;
 
     use super::{flush_open_timing, note_live, replace_tracked_timing};
@@ -109,7 +112,10 @@ mod tests {
                 ..TokenCostRates::default()
             };
             guard.counters.tokens_in = Some(1_000_000);
-            (guard.ledger_cursor.counters.tokens_in, guard.ledger_cursor.cost)
+            (
+                guard.ledger_cursor.counters.tokens_in,
+                guard.ledger_cursor.cost,
+            )
         };
         assert_eq!(tokens_before, None);
         assert_eq!(cost_before, None);
@@ -123,9 +129,7 @@ mod tests {
 
     #[test]
     fn armed_emit_folds_the_open_turn_before_printing() {
-        let _guard = crate::output::STDOUT_LOG_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _guard = crate::output::STDOUT_LOG_TEST_LOCK.lock_recover();
         crate::output::set_stdout_log_path(None);
         crate::output::enable_stdout_capture();
         let timing = RunTiming::new_arc();
@@ -135,9 +139,54 @@ mod tests {
         crate::run_timing::emit_process_footnotes_if_armed();
         let _ = crate::output::take_captured_stdout();
         assert_eq!(
-            timing.lock().expect("lock").ledger_cursor.counters.tokens_out,
+            timing
+                .lock()
+                .expect("lock")
+                .ledger_cursor
+                .counters
+                .tokens_out,
             Some(4)
         );
+    }
+
+    #[test]
+    fn exit_flush_writes_run_timing_json_for_an_interrupted_run() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let path = tmp.path().join(crate::run_timing::RUN_TIMING_JSON_FILE);
+        let timing = RunTiming::new_arc();
+        timing.lock().expect("lock").counters.tokens_out = Some(7);
+        note_live(&timing);
+        flush_open_timing();
+        assert!(!path.exists(), "no run_dir set, so nothing is written");
+        crate::run_timing::set_run_timing_json_dir(&timing, tmp.path());
+        note_live(&timing);
+        flush_open_timing();
+        let json: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).expect("run_timing.json"))
+                .expect("json");
+        assert_eq!(json["tokens"]["tokens_out"], 7);
+        assert!(timing.lock().expect("lock").wall_end.is_none());
+    }
+
+    #[test]
+    fn exit_flush_records_the_open_turn_usage() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let timing = RunTiming::new_arc();
+        crate::run_timing::set_run_timing_json_dir(&timing, tmp.path());
+        timing
+            .lock()
+            .expect("lock")
+            .note_open_turn_usage(&serde_json::json!({"inputTokens": 3, "outputTokens": 11}));
+        note_live(&timing);
+        flush_open_timing();
+        let path = tmp.path().join(crate::run_timing::RUN_TIMING_JSON_FILE);
+        let json: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&path).expect("run_timing.json"))
+                .expect("json");
+        assert_eq!(json["tokens"]["tokens_out"], 11);
+        let guard = timing.lock().expect("lock");
+        assert!(guard.open_turn_usage.is_none());
+        assert_eq!(guard.counters.tokens_out, Some(11));
     }
 
     #[test]

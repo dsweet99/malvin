@@ -39,16 +39,9 @@ pub fn load_local_llms_config() -> Result<LocalLlmsConfig, String> {
 
 #[cfg(test)]
 pub fn save_local_llms_config(cfg: &LocalLlmsConfig) -> Result<(), String> {
-    let path = local_llms_config_path();
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("mkdir {}: {e}", parent.display()))?;
-    }
     let body =
         serde_json::to_string_pretty(cfg).map_err(|e| format!("serialize local_llms.json: {e}"))?;
-    let temp = path.with_extension(format!("tmp-{}", std::process::id()));
-    fs::write(&temp, format!("{body}\n")).map_err(|e| format!("write {}: {e}", temp.display()))?;
-    fs::rename(&temp, &path).map_err(|e| format!("rename {}: {e}", path.display()))?;
-    Ok(())
+    crate::atomic_file::replace_atomically(&local_llms_config_path(), &format!("{body}\n"))
 }
 
 #[must_use]

@@ -45,7 +45,7 @@ fn stop_reason_error(assistant: &Value) -> Option<String> {
 pub(super) fn agent_end_error(messages: Option<&Value>, cap: Option<u64>) -> Option<AgentError> {
     let assistant = last_assistant(messages)?;
     if let Some(message) = stop_reason_error(assistant) {
-        return Some(AgentError(message));
+        return Some(AgentError::classified(message));
     }
     output_cap_error(assistant, cap).map(|message| AgentError {
         message,

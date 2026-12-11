@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use serde_json::{Value, json};
 use std::io::Write;
 use std::path::PathBuf;
@@ -5,24 +6,19 @@ use std::path::PathBuf;
 static TRACE_JSONL_WRITE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 #[derive(Clone)]
-pub struct AcpJsonlTrace {
+pub struct AgentJsonlTrace {
     pub path: PathBuf,
     pub name: String,
 }
 
-impl AcpJsonlTrace {
+impl AgentJsonlTrace {
     #[must_use]
     pub const fn new(path: PathBuf, name: String) -> Self {
         Self { path, name }
     }
 
     pub fn append_line(&self, direction: &str, line: &str) {
-        let now = chrono::Local::now();
-        let ts = format!(
-            "{}.{:03}",
-            now.format("%Y%m%d.%H%M%S"),
-            now.timestamp_subsec_millis()
-        );
+        let ts = crate::time_format::timestamp_now_string();
         let mut record = json!({
             "ts": ts,
             "name": self.name,
@@ -36,7 +32,7 @@ impl AcpJsonlTrace {
             }
         }
         let line = record.to_string();
-        let _guard = TRACE_JSONL_WRITE_LOCK.lock().ok();
+        let _guard = TRACE_JSONL_WRITE_LOCK.lock_recover();
         let _ = std::fs::OpenOptions::new()
             .create(true)
             .append(true)
@@ -47,13 +43,13 @@ impl AcpJsonlTrace {
 
 #[cfg(test)]
 mod tests {
-    use super::AcpJsonlTrace;
+    use super::AgentJsonlTrace;
 
     #[test]
     fn trace_jsonl_records_named_two_way_lines() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let path = tmp.path().join("trace.jsonl");
-        let trace = AcpJsonlTrace::new(path.clone(), "Ab3x9".to_string());
+        let trace = AgentJsonlTrace::new(path.clone(), "Ab3x9".to_string());
         trace.append_line("out", r#"{"jsonrpc":"2.0","id":1,"method":"initialize"}"#);
         trace.append_line("in", r#"{"jsonrpc":"2.0","id":1,"result":{}}"#);
         let text = std::fs::read_to_string(path).expect("read trace");
@@ -74,7 +70,7 @@ mod tests {
     fn trace_jsonl_append_records_raw_line_before_human_summary() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let path = tmp.path().join("trace.jsonl");
-        let trace = AcpJsonlTrace::new(path.clone(), "router".to_string());
+        let trace = AgentJsonlTrace::new(path.clone(), "router".to_string());
         let raw = r#"{"jsonrpc":"2.0","method":"session/update","params":{"update":{"sessionUpdate":"tool_call","toolCallId":"tool_x","kind":"read","status":"pending","title":"Read"}}}"#;
         trace.append_line("in", raw);
         let text = std::fs::read_to_string(path).expect("read");

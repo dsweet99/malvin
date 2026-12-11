@@ -120,7 +120,10 @@ mod tests {
             &["malvin", "--model=claude:haiku", "a", "--model=foo:bar"],
         ] {
             let err = parse_error(argv);
-            assert!(err.contains("prefix") || err.contains("empty"), "{argv:?}: {err}");
+            assert!(
+                err.contains("prefix") || err.contains("empty"),
+                "{argv:?}: {err}"
+            );
         }
     }
 

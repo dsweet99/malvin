@@ -137,6 +137,7 @@ fn prefer_gate_outcome_over_checks_restore_keeps_gate_failure() {
     let restore = Err("malvin_checks restore: blocked".into());
     let err = super::prefer_gate_outcome_over_checks_restore(gate, restore).unwrap_err();
     assert!(matches!(err, super::GateRunError::Gate(_)), "{err}");
-    let restore_only = super::prefer_gate_outcome_over_checks_restore(Ok(()), Err("blocked".into()));
+    let restore_only =
+        super::prefer_gate_outcome_over_checks_restore(Ok(()), Err("blocked".into()));
     assert!(matches!(restore_only, Err(super::GateRunError::Setup(_))));
 }

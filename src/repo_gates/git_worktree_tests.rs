@@ -1,16 +1,6 @@
 use crate::git_worktree_toplevel;
 use std::fs;
 
-#[cfg(test)]
-mod kiss_cov_auto {
-    use crate::git_worktree_toplevel;
-
-    #[test]
-    fn kiss_cov_git_worktree_toplevel() {
-        let _ = git_worktree_toplevel;
-    }
-}
-
 #[test]
 fn git_worktree_toplevel_resolves_inside_repo() {
     let tmp = tempfile::tempdir().unwrap();

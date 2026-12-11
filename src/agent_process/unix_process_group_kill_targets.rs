@@ -12,7 +12,7 @@ use super::unix_process_group_ps::{
 pub(crate) use session_spawn_affiliation::note_session_affiliated_pid;
 pub(crate) use session_spawn_affiliation::{
     clear_session_spawn_affiliation, has_noted_session_affiliated_pids, is_session_affiliated_pid,
-    refresh_session_spawn_affiliation, session_affiliated_or_agent_acp,
+    refresh_session_spawn_affiliation, session_affiliated_or_agent,
 };
 
 pub(crate) fn descendant_pids(roots: &HashSet<u32>, rows: &[ProcRow]) -> HashSet<u32> {
@@ -53,7 +53,7 @@ pub(crate) fn reparented_init_orphans(baseline: &HashSet<u32>, rows: &[ProcRow])
             !baseline.contains(&row.pid)
                 && is_safe_kill_target(row.pid, &protected)
                 && row.ppid == INIT_PID
-                && session_affiliated_or_agent_acp(row.pid)
+                && session_affiliated_or_agent(row.pid)
         })
         .map(|row| row.pid)
         .collect()
@@ -102,7 +102,7 @@ pub(crate) fn malvin_session_spawn_pids(baseline: &HashSet<u32>, rows: &[ProcRow
             rows.iter()
                 .find(|row| row.pid == *pid)
                 .is_some_and(|row| row.pgid == my_pgid)
-                && session_affiliated_or_agent_acp(*pid)
+                && session_affiliated_or_agent(*pid)
         })
         .collect()
 }

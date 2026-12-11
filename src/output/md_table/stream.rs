@@ -1,4 +1,5 @@
 use super::render::{is_pipe_row, is_separator_line, render_table};
+use crate::output::CodeFence;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum MdPiece {
@@ -10,16 +11,17 @@ pub(crate) enum MdPiece {
 #[derive(Default)]
 pub(crate) struct MdTableStream {
     rows: Vec<String>,
-    fence: Option<String>,
+    fence: CodeFence,
+    lang: String,
 }
 
 impl MdTableStream {
     pub(crate) fn push(&mut self, line: &str, width: usize) -> Vec<MdPiece> {
-        if self.fence.is_some() {
+        if self.fence.is_open() {
             return self.push_fenced(line);
         }
-        if is_fence(line) {
-            self.fence = Some(fence_lang(line));
+        if self.fence.observe(line) {
+            self.lang = fence_lang(line);
             return self.finish_then_source(line, width);
         }
         if self.wants_row(line) {
@@ -33,7 +35,7 @@ impl MdTableStream {
     }
 
     pub(crate) fn end_message(&mut self, width: usize) -> Vec<MdPiece> {
-        self.fence = None;
+        self.fence = CodeFence::new();
         self.finish(width)
     }
 
@@ -67,13 +69,11 @@ impl MdTableStream {
     }
 
     fn push_fenced(&mut self, line: &str) -> Vec<MdPiece> {
-        if is_fence(line) {
-            self.fence = None;
+        if self.fence.observe(line) {
             return source_piece(line);
         }
-        let lang = self.fence.clone().unwrap_or_default();
         vec![MdPiece::Code {
-            lang,
+            lang: self.lang.clone(),
             text: line.to_string(),
         }]
     }
@@ -97,12 +97,8 @@ fn source_piece(line: &str) -> Vec<MdPiece> {
     vec![MdPiece::Source(line.to_string())]
 }
 
-fn is_fence(line: &str) -> bool {
-    line.trim_start().starts_with("```")
-}
-
 fn fence_lang(line: &str) -> String {
-    let rest = line.trim_start().trim_start_matches('`').trim();
+    let rest = line.trim_start().trim_start_matches(['`', '~']).trim();
     rest.split_whitespace().next().unwrap_or("").to_string()
 }
 

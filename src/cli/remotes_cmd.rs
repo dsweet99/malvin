@@ -167,7 +167,7 @@ mod tests {
         let text = remotes_lines(&listed()).join("\n");
         assert!(
             text.starts_with(
-                "modal:sandbox\tgpu=none|TYPE[:COUNT] ncpu=N mem=N[G|GB|GiB] timeout=N[s|m|h]"
+                "modal:sandbox\tgpu=none|TYPE[:COUNT] ncpu=N mem=N[G|GiB] timeout=N[s|m|h]"
             ),
             "{text}"
         );

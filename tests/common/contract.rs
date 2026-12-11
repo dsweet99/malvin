@@ -26,25 +26,10 @@ pub fn sleep_child(seconds: &str) -> std::process::Child {
 }
 
 #[cfg(unix)]
-pub struct FakePathGuard {
-    old_path: Option<String>,
-}
+use super::saved_env_vars::SavedEnvVars;
 
 #[cfg(unix)]
-impl Drop for FakePathGuard {
-    fn drop(&mut self) {
-        #[allow(unsafe_code)]
-        unsafe {
-            match &self.old_path {
-                Some(path) => std::env::set_var("PATH", path),
-                None => std::env::remove_var("PATH"),
-            }
-        }
-    }
-}
-
-#[cfg(unix)]
-pub fn prepend_fake_agent_models_to_path(body: &str) -> (tempfile::TempDir, FakePathGuard) {
+pub fn prepend_fake_agent_models_to_path(body: &str) -> (tempfile::TempDir, SavedEnvVars) {
     use std::os::unix::fs::PermissionsExt;
 
     let dir = tempfile::tempdir().expect("fake agent dir");
@@ -53,6 +38,7 @@ pub fn prepend_fake_agent_models_to_path(body: &str) -> (tempfile::TempDir, Fake
     let mut perms = std::fs::metadata(&agent).expect("metadata").permissions();
     perms.set_mode(0o755);
     std::fs::set_permissions(&agent, perms).expect("chmod fake agent");
+    let saved = SavedEnvVars::capture(&["PATH"]);
     let old_path = std::env::var("PATH").ok();
     let new_path = format!(
         "{}:{}",
@@ -63,17 +49,17 @@ pub fn prepend_fake_agent_models_to_path(body: &str) -> (tempfile::TempDir, Fake
     unsafe {
         std::env::set_var("PATH", new_path);
     }
-    (dir, FakePathGuard { old_path })
+    (dir, saved)
 }
 
 #[cfg(unix)]
-pub fn write_peer_acp_lock(
+pub fn write_peer_agent_lock(
     work: &std::path::Path,
     slot: &str,
     holder_pid: u32,
 ) -> std::path::PathBuf {
-    std::fs::create_dir_all(malvin::malvin_acp_spawn_chamber_dir(work)).expect("mkdir acp_spawn");
-    let lock = malvin::malvin_acp_spawn_chamber_dir(work).join(format!("{slot}.lock"));
+    std::fs::create_dir_all(malvin::malvin_agent_spawn_chamber_dir(work)).expect("mkdir acp_spawn");
+    let lock = malvin::malvin_agent_spawn_chamber_dir(work).join(format!("{slot}.lock"));
     std::fs::write(&lock, holder_pid.to_string()).expect("write peer lock");
     lock
 }

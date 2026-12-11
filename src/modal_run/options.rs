@@ -35,7 +35,7 @@ pub const SUBOPTIONS: [Suboption; 4] = [
     },
     Suboption {
         key: "mem",
-        values: "N[G|GB|GiB]",
+        values: "N[G|GiB]",
         default: "8",
         meaning: &["memory in GiB; N is a positive whole number, e.g. 16 or 16G"],
     },
@@ -105,16 +105,23 @@ pub fn parse_ncpu(raw: &str) -> Result<u64, String> {
 
 pub fn parse_memory(raw: &str) -> Result<u64, String> {
     let text = raw.trim();
-    let lower = text.to_ascii_lowercase();
-    let digits = ["gib", "gb", "g"]
-        .iter()
-        .find_map(|unit| lower.strip_suffix(unit))
-        .unwrap_or(&lower);
-    let all_digits = !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit());
-    match digits.parse::<u64>() {
-        Ok(n) if all_digits && n > 0 && n <= MAX_MEMORY_GB => Ok(n),
+    let shorthand = text
+        .strip_suffix(['G', 'g'])
+        .unwrap_or(text)
+        .parse::<u64>()
+        .ok()
+        .filter(|_| text.bytes().next().is_some_and(|b| b.is_ascii_digit()));
+    let bytes = shorthand.map_or_else(
+        || crate::byte_size::parse_byte_size(text),
+        |gib| gib.checked_mul(crate::byte_size::GIB),
+    );
+    let gib = bytes
+        .filter(|b| b % crate::byte_size::GIB == 0)
+        .map(|b| b / crate::byte_size::GIB);
+    match gib {
+        Some(n) if n > 0 && n <= MAX_MEMORY_GB => Ok(n),
         _ => Err(format!(
-            "mem `{raw}` is not valid: use a positive whole number of GiB, such as `8` or `16G`"
+            "mem `{raw}` is not valid: use a positive whole number of GiB, such as `8`, `16G`, or `16GiB` (`GB` means 10^9 bytes, which is not a whole number of GiB)"
         )),
     }
 }

@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::time::Instant;
 
 use super::codex_sdk::session::CodexSession;
@@ -24,10 +25,7 @@ pub(super) fn finish_codex_turn(
     let ev = run_done_from_turn(value, state)?;
     if let BridgeEvent::RunDone { usage: Some(u), .. } = &ev {
         let usage = if usage_is_cumulative {
-            let mut total = session
-                .thread_usage_total
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut total = session.thread_usage_total.lock_recover();
             super::codex_sdk::map_event_usage::cumulative_usage_delta(&mut total, u)
         } else {
             u.clone()
@@ -56,7 +54,7 @@ pub(super) fn run_done_from_turn(
     let raw = value
         .pointer("/params/turn/status")
         .and_then(|v| v.as_str())
-        .ok_or_else(|| AgentError("codex turn completed without status".into()))?;
+        .ok_or_else(|| AgentError::ordinary("codex turn completed without status"))?;
     let status = RunDoneStatus::from_raw(raw);
     Ok(BridgeEvent::RunDone {
         status,
@@ -86,7 +84,7 @@ pub(super) fn finish_codex_status(
     let Some(detail) = turn_error_message(value, status) else {
         return Ok(());
     };
-    Err(AgentError(format!("codex turn {detail}")))
+    Err(AgentError::classified(format!("codex turn {detail}")))
 }
 
 pub(super) fn turn_duration_ms(value: &serde_json::Value) -> Option<u64> {
@@ -102,10 +100,7 @@ fn elapsed_ms(started: Option<std::time::Instant>) -> Option<u64> {
 }
 
 fn record_codex_result(session: &CodexSession, text: &str) {
-    *session
-        .last_response
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = text.to_owned();
+    *session.last_response.lock_recover() = text.to_owned();
     crate::backends::bridge_sdk::feed_do_dm_run_result(text);
 }
 

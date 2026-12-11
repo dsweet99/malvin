@@ -12,6 +12,10 @@ pub(crate) fn agent_string_is_cannot_use_model(msg: &str) -> bool {
     msg.to_ascii_lowercase().contains("cannot use this model")
 }
 
+pub(crate) fn agent_string_is_invalid_model(msg: &str) -> bool {
+    msg.to_ascii_lowercase().contains("invalid model")
+}
+
 pub(crate) fn agent_string_is_model_does_not_support_tools(msg: &str) -> bool {
     msg.to_ascii_lowercase().contains("does not support tools")
 }
@@ -76,18 +80,15 @@ pub(crate) enum AgentRetryOutcome {
     Sleep(std::time::Duration),
 }
 
-pub(crate) fn agent_retry_should_stop(last_error: &str) -> bool {
-    last_error.contains("workspace session restore failed")
-        || crate::run_timing::acp_post_run::merge_error_mentions_restore(last_error)
-}
-
 pub(crate) fn agent_text_is_non_retryable(msg: &str) -> bool {
     agent_string_is_usage_limit(msg)
         || agent_string_is_upgrade_plan(msg)
         || agent_string_is_openrouter_billing_failure(msg)
         || agent_string_is_cannot_use_model(msg)
+        || agent_string_is_invalid_model(msg)
         || agent_string_is_model_does_not_support_tools(msg)
         || agent_string_is_openrouter_missing_content(msg)
+        || crate::agent_process::agent_string_is_backend_not_installed(msg)
 }
 
 pub(crate) fn plan_agent_retry(
@@ -97,7 +98,6 @@ pub(crate) fn plan_agent_retry(
 ) -> Result<AgentRetryOutcome, AgentError> {
     match err.fault {
         AgentFault::NonRetryable => return Err(err.clone()),
-        AgentFault::RestoreStop => return Ok(AgentRetryOutcome::StopRetrying),
         AgentFault::SessionNewInternal => return Ok(session_new_internal_outcome(attempt)),
         AgentFault::Ordinary
         | AgentFault::SessionDead
@@ -131,7 +131,7 @@ pub(crate) fn plan_text_retry(
     attempt: u32,
     max_attempts: u32,
 ) -> Result<AgentRetryOutcome, AgentError> {
-    let err = AgentError(msg.to_string());
+    let err = AgentError::classified(msg.to_string());
     plan_agent_retry(&err, attempt, AttemptCeiling::at_most_u32(max_attempts))
 }
 

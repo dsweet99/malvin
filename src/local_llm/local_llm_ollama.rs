@@ -1,6 +1,5 @@
 use std::process::{Child, Command, Stdio};
-use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use serde::Deserialize;
 
@@ -19,23 +18,8 @@ struct OllamaShowResponse {
     capabilities: Vec<String>,
 }
 
-#[cfg(unix)]
-pub(crate) fn process_alive(pid: u32) -> bool {
-    crate::agent_process::pid_alive(pid)
-}
-
-#[cfg(not(unix))]
-pub(crate) fn process_alive(_pid: u32) -> bool {
-    false
-}
-
 pub(crate) fn stop_pid(pid: u32) {
-    let _ = Command::new("kill")
-        .args(["-TERM", &pid.to_string()])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
+    crate::agent_process::signal_pid(pid, libc::SIGTERM);
 }
 
 pub(crate) fn run_ollama_stop(model: &str) {
@@ -54,23 +38,32 @@ fn spawn_ollama_serve() -> Result<Child, String> {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|e| format!("failed to start `ollama serve`: {e}"))
+        .map_err(|e| serve_spawn_error(&e))
+}
+
+fn serve_spawn_error(error: &std::io::Error) -> String {
+    let detail = format!("failed to start `ollama serve`: {error}");
+    if error.kind() == std::io::ErrorKind::NotFound {
+        return crate::agent_process::backend_not_installed_message("ollama", &detail);
+    }
+    detail
 }
 
 fn wait_until_listening(provider: &str, child: &mut Child) -> Result<(), String> {
-    let deadline = Instant::now() + SERVE_WAIT;
-    while Instant::now() < deadline {
+    let ready = crate::poll_until::poll_until(SERVE_WAIT, SERVE_POLL, || {
         if keyless_local_provider_is_listening(provider) {
-            return Ok(());
+            return Some(Ok(()));
         }
-        if let Ok(Some(status)) = child.try_wait() {
-            return Err(format!("`ollama serve` exited early ({status})"));
+        match child.try_wait() {
+            Ok(Some(status)) => Some(Err(format!("`ollama serve` exited early ({status})"))),
+            _ => None,
         }
-        thread::sleep(SERVE_POLL);
-    }
-    let _ = child.kill();
-    let _ = child.wait();
-    Err("`ollama serve` did not become reachable in time".into())
+    });
+    ready.unwrap_or_else(|crate::poll_until::TimedOut| {
+        let _ = child.kill();
+        let _ = child.wait();
+        Err("`ollama serve` did not become reachable in time".into())
+    })
 }
 
 pub(crate) fn ensure_provider_running(provider: &str) -> Result<Option<u32>, String> {
@@ -177,10 +170,24 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
-    fn process_alive_counts_foreign_owned_process_as_alive() {
-        assert!(process_alive(1));
-        assert!(process_alive(std::process::id()));
-        assert!(!process_alive(u32::MAX));
+    fn pid_alive_counts_foreign_owned_process_as_alive() {
+        use crate::agent_process::pid_alive;
+        assert!(pid_alive(1));
+        assert!(pid_alive(std::process::id()));
+        assert!(!pid_alive(u32::MAX));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn stop_pid_terminates_child_with_sigterm() {
+        use std::os::unix::process::ExitStatusExt;
+        let mut child = Command::new("sleep")
+            .arg("30")
+            .spawn()
+            .expect("spawn sleep");
+        stop_pid(child.id());
+        let status = child.wait().expect("wait");
+        assert_eq!(status.signal(), Some(libc::SIGTERM));
     }
 
     #[test]
@@ -190,6 +197,15 @@ mod tests {
         };
         let err = ensure_provider_running(provider).expect_err("down");
         assert!(err.contains("auto-start only `ollama`"), "{err}");
+    }
+
+    #[test]
+    fn missing_ollama_binary_is_a_backend_install_failure() {
+        let missing = std::io::Error::from(std::io::ErrorKind::NotFound);
+        let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
+        let installed = crate::agent_process::agent_string_is_backend_not_installed;
+        assert!(installed(&serve_spawn_error(&missing)));
+        assert!(!installed(&serve_spawn_error(&denied)));
     }
 
     #[test]

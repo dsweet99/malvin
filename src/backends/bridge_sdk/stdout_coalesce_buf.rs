@@ -1,4 +1,5 @@
-use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use crate::sync_recover::MutexExt;
+use std::sync::{Arc, Condvar, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -35,7 +36,7 @@ impl StdoutCoalesceBuf {
         let emissions = flush(self);
         write_coalesced_emissions(self.shared.io, emissions);
         mark_line_open(self.shared.io, false);
-        if !self.shared.io.no_tee {
+        if self.shared.io.tees() {
             crate::output::flush_formatted_markdown_tables();
         }
     }
@@ -44,11 +45,7 @@ impl StdoutCoalesceBuf {
 impl Drop for StdoutCoalesceBuf {
     fn drop(&mut self) {
         request_stop(&self.shared);
-        let handle = self
-            .worker
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .take();
+        let handle = self.worker.lock_recover().take();
         if let Some(handle) = handle {
             let _ = handle.join();
         }
@@ -115,7 +112,7 @@ fn wake_worker(buf: &StdoutCoalesceBuf) {
 }
 
 fn ensure_worker(buf: &StdoutCoalesceBuf) {
-    let mut guard = buf.worker.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut guard = buf.worker.lock_recover();
     if guard.is_some() {
         return;
     }
@@ -147,11 +144,7 @@ fn pending(buf: &StdoutCoalesceBuf) -> bool {
 
 #[cfg(test)]
 fn recorded(buf: &StdoutCoalesceBuf) -> Vec<String> {
-    buf.shared
-        .test_lines
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .clone()
+    buf.shared.test_lines.lock_recover().clone()
 }
 
 #[cfg(test)]

@@ -1,7 +1,8 @@
+use crate::sync_recover::MutexExt;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use tracing::warn;
 
@@ -81,14 +82,10 @@ impl AgentCgroup {
             return true;
         }
         self.kill();
-        let start = Instant::now();
-        while self.is_populated() {
-            if start.elapsed() >= max_wait {
-                return false;
-            }
-            std::thread::sleep(RELEASE_POLL);
-        }
-        true
+        crate::poll_until::poll_until(max_wait, RELEASE_POLL, || {
+            (!self.is_populated()).then_some(())
+        })
+        .is_ok()
     }
 }
 
@@ -141,9 +138,7 @@ pub(crate) fn pid_cgroup_dir(pid: u32) -> Option<PathBuf> {
 static ACTIVE_AGENT_CGROUP: Mutex<Option<AgentCgroup>> = Mutex::new(None);
 
 fn active_slot() -> std::sync::MutexGuard<'static, Option<AgentCgroup>> {
-    ACTIVE_AGENT_CGROUP
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+    ACTIVE_AGENT_CGROUP.lock_recover()
 }
 
 pub fn set_active_agent_cgroup(cgroup: Option<AgentCgroup>) {

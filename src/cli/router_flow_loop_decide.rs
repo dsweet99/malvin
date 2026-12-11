@@ -1,10 +1,9 @@
-use crate::agent_process::AcpJsonlTrace;
-use crate::artifacts::AgentDirs;
-use crate::cli::router_flow::router_flow_acp::RouterExitSummarize;
-use crate::cli::router_machine::{
-    Completion, Effect, Iteration, RouterEvent, RouterState, transition,
-};
 use crate::cli::repo_checks::GateRunError;
+use crate::cli::router_flow::router_flow_agent::RouterExitSummarize;
+use crate::cli::router_machine::trace_router_transition;
+use crate::cli::router_machine::{
+    Completion, Effect, Iteration, RouterEvent, RouterState, RunOutcome, transition,
+};
 use crate::cli::workflow_router_shared::run_router_workspace_gates;
 use malvin::artifacts::{RunArtifacts, SessionDotfileBackups};
 
@@ -12,6 +11,11 @@ pub(crate) enum RouterLoopDecision {
     Continue,
     Exit,
     ExitGatesFailed(GateRunError),
+}
+
+pub(crate) struct RouterLoopPolicy {
+    pub decision: RouterLoopDecision,
+    pub state: RouterState,
 }
 
 pub(crate) struct RouterLoopExitInput<'a> {
@@ -23,7 +27,7 @@ pub(crate) struct RouterLoopExitInput<'a> {
     pub max_loops: usize,
 }
 
-pub(crate) fn decide_router_loop_exit(input: RouterLoopExitInput<'_>) -> RouterLoopDecision {
+pub(crate) fn decide_router_loop_exit(input: RouterLoopExitInput<'_>) -> RouterLoopPolicy {
     if matches!(input.completion, Completion::Impasse) {
         malvin::herdr::notify_working();
     }
@@ -40,25 +44,19 @@ pub(crate) fn decide_router_loop_exit(input: RouterLoopExitInput<'_>) -> RouterL
         },
     )
     .expect("files restored is valid after a router iteration");
-    let trace = AcpJsonlTrace::new(AgentDirs(&input.artifacts).trace(), "router".into());
-    trace.append_line(
-        "internal",
-        &serde_json::json!({
-            "event": "router_transition",
-            "from": format!("{state:?}"),
-            "to": format!("{:?}", policy.next),
-        })
-        .to_string(),
-    );
+    trace_router_transition(input.artifacts, &state, &policy.next);
     match policy.effect {
-        Some(Effect::RunGates) => decide_router_gates_exit(
-            input.artifacts,
-            input.backups,
-            input.agent_loop,
-            input.max_loops,
-        ),
-        Some(Effect::CloseSession) => RouterLoopDecision::Continue,
-        Some(Effect::SendSummary) => RouterLoopDecision::Exit,
+        Some(Effect::RunGates) => {
+            decide_router_gates_exit(input.artifacts, input.backups, iteration)
+        }
+        Some(Effect::CloseSession) => RouterLoopPolicy {
+            decision: RouterLoopDecision::Continue,
+            state: policy.next,
+        },
+        Some(Effect::SendSummary) => RouterLoopPolicy {
+            decision: RouterLoopDecision::Exit,
+            state: policy.next,
+        },
         effect => panic!("unexpected router policy effect after restore: {effect:?}"),
     }
 }
@@ -66,26 +64,49 @@ pub(crate) fn decide_router_loop_exit(input: RouterLoopExitInput<'_>) -> RouterL
 pub(crate) fn decide_router_gates_exit(
     artifacts: &RunArtifacts,
     backups: &SessionDotfileBackups,
-    agent_loop: usize,
-    max_loops: usize,
-) -> RouterLoopDecision {
-    malvin::gate_loop_session::set_active_gate_iteration(Some(agent_loop));
-    let decision = match run_router_workspace_gates(artifacts, backups, true) {
-        Ok(()) => RouterLoopDecision::Exit,
-        Err(detail) if agent_loop == max_loops => RouterLoopDecision::ExitGatesFailed(detail),
-        Err(_) => RouterLoopDecision::Continue,
+    iteration: Iteration,
+) -> RouterLoopPolicy {
+    let gate_result = run_router_workspace_gates(artifacts, backups, true);
+    if let Err(err) =
+        crate::artifacts::record_gate_result(artifacts, iteration.current(), gate_result.is_ok())
+    {
+        malvin::output::print_log_warning(&format!(
+            "Could not record gate result for iteration {}: {err}",
+            iteration.current()
+        ));
+    }
+    let event = if gate_result.is_ok() {
+        RouterEvent::GatesPassed
+    } else {
+        RouterEvent::GatesFailed
     };
-    malvin::gate_loop_session::set_active_gate_iteration(None);
-    decision
+    let state = RouterState::AwaitingGates(iteration);
+    let policy = transition(state.clone(), event).expect("gate results are valid after RunGates");
+    trace_router_transition(artifacts, &state, &policy.next);
+    let decision = match (&policy.next, gate_result) {
+        (
+            RouterState::Summarizing {
+                outcome: RunOutcome::GatesFailed,
+            },
+            Err(detail),
+        ) => RouterLoopDecision::ExitGatesFailed(detail),
+        (RouterState::Summarizing { .. }, _) => RouterLoopDecision::Exit,
+        (RouterState::ClosingThenStart(_), _) => RouterLoopDecision::Continue,
+        (next, _) => panic!("unexpected router state after gates: {next:?}"),
+    };
+    RouterLoopPolicy {
+        decision,
+        state: policy.next,
+    }
 }
 
-pub(crate) fn prefer_exit_gates_over_acp(
-    last_acp: &Result<(), String>,
+pub(crate) fn prefer_exit_gates_over_agent(
+    last_agent: &Result<(), String>,
     decision: RouterLoopDecision,
 ) -> RouterLoopDecision {
     match decision {
         RouterLoopDecision::ExitGatesFailed(detail) => RouterLoopDecision::ExitGatesFailed(detail),
-        _ if last_acp.is_err() => RouterLoopDecision::Exit,
+        _ if last_agent.is_err() => RouterLoopDecision::Exit,
         RouterLoopDecision::Continue => RouterLoopDecision::Continue,
         RouterLoopDecision::Exit => RouterLoopDecision::Exit,
     }

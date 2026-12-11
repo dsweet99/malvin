@@ -32,7 +32,6 @@ mod kiss_cov_gate_refs {
     use super::*;
     #[test]
     fn kiss_cov_unit_names() {
-        let _ = macos_pids_rss_bytes;
         let pids = std::iter::once(std::process::id()).collect::<std::collections::HashSet<_>>();
         let rss = macos_pids_rss_bytes(&pids).expect("rss");
         assert!(rss > 0);

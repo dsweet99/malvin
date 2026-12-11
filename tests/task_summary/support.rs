@@ -78,6 +78,7 @@ pub(super) fn command(work: &Path) -> tokio::process::Command {
         .env("MALVIN_CURSOR_SDK_BRIDGE", work.join("bridge.mjs"))
         .env("CURSOR_API_KEY", "test-key")
         .env("MALVIN_TEST_NO_REAL_AGENT", "1")
+        .env("MALVIN_NO_CGROUP", "1")
         .env("MALVIN_TEST_FAST_TEARDOWN", "1")
         .env("MALVIN_NO_HERDR", "1")
         .env_remove("MALVIN_SUMMARY_WORKER_REQUEST")

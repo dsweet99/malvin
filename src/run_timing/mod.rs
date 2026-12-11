@@ -1,4 +1,4 @@
-mod acp_usage;
+mod agent_usage;
 mod cost;
 mod cost_breakdown;
 mod lifecycle;
@@ -9,19 +9,18 @@ mod report;
 #[path = "report_cost_line.rs"]
 mod report_cost_line;
 mod state;
-mod tool_kind;
 mod tokens;
+mod tool_kind;
 
 use std::path::Path;
 
 pub use policy::{
-    CostPolicy, RUN_TIMING_JSON_FILE, RUN_TIMING_SUMMARY_PREFIX, TimingPhase,
-    cost_policy_for_model,
+    CostPolicy, RUN_TIMING_JSON_FILE, RUN_TIMING_SUMMARY_PREFIX, TimingPhase, cost_policy_for_model,
 };
-pub use tool_kind::{ToolKind, ToolWalls};
 pub use process_ledger::{arm_process_footnotes, note_process_start};
 pub(crate) use process_ledger_live::replace_tracked_timing;
 pub use state::RunTiming;
+pub use tool_kind::{ToolKind, ToolWalls};
 
 pub fn emit_process_footnotes_if_armed() {
     process_ledger_live::flush_open_timing();
@@ -40,17 +39,15 @@ impl RunTiming {
     }
 }
 
-pub(crate) use tokens::acp_usage_payload_is_observable;
+pub(crate) use tokens::agent_usage_payload_is_observable;
 
 pub use lifecycle::{
     attach_new_run_timing, attach_new_run_timing_with_cost_policy, finalize_and_emit_run_timing,
     finalize_run_timing_json_only, persist_open_run_timing_json, record_backoff, record_llm,
+    set_run_timing_json_dir,
 };
 pub use report::print_summary_from_run_dir;
-pub use tokens::{
-    note_acp_assistant_activity, note_acp_tool_call_completion, note_acp_tool_call_start,
-    record_completion_step,
-};
+pub use tokens::record_completion_step;
 
 #[cfg(test)]
 mod timing_tests;
@@ -58,4 +55,4 @@ mod timing_tests;
 #[cfg(test)]
 pub(crate) mod timing_footnote_tests;
 
-pub mod acp_post_run;
+pub mod agent_post_run;

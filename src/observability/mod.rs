@@ -10,7 +10,7 @@ pub enum ObservabilityChannel {
     Audit,
 }
 
-pub use crate::acp_trace_impersonation::SyntheticAcpSessionUpdate as AuditEventKind;
+pub use crate::agent_trace_impersonation::SyntheticAgentSessionUpdate as AuditEventKind;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum NarrativeWhoTag {
@@ -69,10 +69,10 @@ mod tests {
     }
 
     #[test]
-    fn synthetic_acp_session_update_round_trips_audit_event_kind_alias() {
-        use crate::acp_trace_impersonation::SyntheticAcpSessionUpdate;
+    fn synthetic_agent_session_update_round_trips_audit_event_kind_alias() {
+        use crate::agent_trace_impersonation::SyntheticAgentSessionUpdate;
         use crate::observability::AuditEventKind;
-        for variant in SyntheticAcpSessionUpdate::all() {
+        for variant in SyntheticAgentSessionUpdate::all() {
             let alias: AuditEventKind = *variant;
             assert_eq!(format!("{alias:?}"), format!("{variant:?}"));
         }

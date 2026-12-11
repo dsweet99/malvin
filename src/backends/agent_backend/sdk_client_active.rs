@@ -9,7 +9,7 @@ pub struct ActiveCoderSession<'a> {
 impl SdkClient {
     pub fn active_coder_session(&mut self) -> Result<ActiveCoderSession<'_>, AgentError> {
         if self.coder.is_idle() {
-            return Err(AgentError("begin_coder_session was not called".into()));
+            return Err(AgentError::ordinary("begin_coder_session was not called"));
         }
         Ok(ActiveCoderSession { client: self })
     }

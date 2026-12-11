@@ -2,14 +2,18 @@ use std::path::PathBuf;
 
 use serde_json::Value;
 
-use super::thinking_level::{ThinkingLevel, joined_level_names};
+use super::model_caps::{
+    ID_KEY, LEVELS_KEY, LevelCheck, LevelSupport, caps_cache_path, level_names, read_caps_cache,
+    write_caps_cache,
+};
+use super::thinking_level::ThinkingLevel;
 
 const CACHE_FILE: &str = "claude_models.json";
 const SDK_DEFAULT_ALIAS: &str = "default";
 
 #[must_use]
 pub fn claude_models_cache_path() -> PathBuf {
-    crate::workspace::workspace_paths::malvin_user_home_root().join(CACHE_FILE)
+    caps_cache_path(CACHE_FILE)
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -17,20 +21,44 @@ pub(crate) struct ClaudeModelCaps {
     pub(crate) id: String,
     pub(crate) resolved: Option<String>,
     pub(crate) display: Option<String>,
-    pub(crate) effort: Vec<ThinkingLevel>,
+    pub(crate) effort: LevelSupport,
     pub(crate) fast: bool,
 }
 
 impl ClaudeModelCaps {
-    fn from_item(item: &Value) -> Option<Self> {
+    fn from_sdk_item(item: &Value) -> Option<Self> {
         let id = item.get("value")?.as_str().filter(|id| !id.is_empty())?;
         let text = |key: &str| item.get(key).and_then(Value::as_str).map(str::to_owned);
         Some(Self {
             id: id.to_owned(),
             resolved: text("resolvedModel"),
             display: text("displayName"),
-            effort: effort_levels(item),
+            effort: sdk_effort(item),
             fast: item.get("supportsFastMode").and_then(Value::as_bool) == Some(true),
+        })
+    }
+
+    fn from_cache_item(item: &Value) -> Option<Self> {
+        let Some(effort) = LevelSupport::from_cache_row(item) else {
+            return Self::from_sdk_item(item);
+        };
+        let text = |key: &str| item.get(key).and_then(Value::as_str).map(str::to_owned);
+        Some(Self {
+            id: text(ID_KEY)?,
+            resolved: text("resolved"),
+            display: text("display"),
+            effort,
+            fast: item.get("fast").and_then(Value::as_bool) == Some(true),
+        })
+    }
+
+    fn to_cache_item(&self) -> Value {
+        serde_json::json!({
+            ID_KEY: self.id,
+            "resolved": self.resolved,
+            "display": self.display,
+            LEVELS_KEY: self.effort.to_cache_value(),
+            "fast": self.fast,
         })
     }
 
@@ -40,24 +68,13 @@ impl ClaudeModelCaps {
     }
 
     pub(crate) fn check_effort(&self, level: ThinkingLevel) -> Result<(), String> {
-        if self.effort.contains(&level) {
-            return Ok(());
+        LevelCheck {
+            backend: "claude",
+            param: "effort",
+            model: &self.id,
+            cache: &claude_models_cache_path(),
         }
-        let path = claude_models_cache_path();
-        if self.effort.is_empty() {
-            return Err(format!(
-                "claude model `{}` does not support `effort` (per {})",
-                self.id,
-                path.display()
-            ));
-        }
-        Err(format!(
-            "effort for claude model `{}` must be one of {} (got `{}`, per {})",
-            self.id,
-            joined_level_names(&self.effort),
-            level.name(),
-            path.display()
-        ))
+        .check(&self.effort, level, level)
     }
 
     pub(crate) fn check_fast(&self, fast: bool) -> Result<(), String> {
@@ -72,26 +89,15 @@ impl ClaudeModelCaps {
     }
 }
 
-fn effort_levels(item: &Value) -> Vec<ThinkingLevel> {
+fn sdk_effort(item: &Value) -> LevelSupport {
     let declared = item.get("supportsEffort").and_then(Value::as_bool);
-    if declared == Some(false) {
-        return Vec::new();
+    let listed = item.get("supportedEffortLevels").and_then(level_names);
+    match (declared, listed) {
+        (Some(false), _) => LevelSupport::Unsupported,
+        (_, Some(levels)) if !levels.is_empty() => LevelSupport::Levels(levels),
+        (Some(true), _) => LevelSupport::Levels(ThinkingLevel::CLAUDE_EFFORT.to_vec()),
+        (None, listed) => LevelSupport::from_listed(listed),
     }
-    let listed: Vec<ThinkingLevel> = item
-        .get("supportedEffortLevels")
-        .and_then(Value::as_array)
-        .map(|levels| {
-            levels
-                .iter()
-                .filter_map(Value::as_str)
-                .filter_map(ThinkingLevel::parse)
-                .collect()
-        })
-        .unwrap_or_default();
-    if listed.is_empty() && declared == Some(true) {
-        return ThinkingLevel::CLAUDE_EFFORT.to_vec();
-    }
-    listed
 }
 
 #[must_use]
@@ -99,7 +105,10 @@ pub(crate) fn parse_claude_model_caps(body: &str) -> Vec<ClaudeModelCaps> {
     let Ok(Value::Array(items)) = serde_json::from_str::<Value>(body) else {
         return Vec::new();
     };
-    items.iter().filter_map(ClaudeModelCaps::from_item).collect()
+    items
+        .iter()
+        .filter_map(ClaudeModelCaps::from_sdk_item)
+        .collect()
 }
 
 #[must_use]
@@ -107,16 +116,20 @@ pub(crate) fn find_claude_model<'a>(
     caps: &'a [ClaudeModelCaps],
     slug: &str,
 ) -> Option<&'a ClaudeModelCaps> {
-    caps.iter()
-        .find(|model| model.id == slug)
-        .or_else(|| caps.iter().find(|model| model.resolved.as_deref() == Some(slug)))
+    caps.iter().find(|model| model.id == slug).or_else(|| {
+        caps.iter()
+            .find(|model| model.resolved.as_deref() == Some(slug))
+    })
+}
+
+pub(crate) fn write_claude_model_caps(caps: &[ClaudeModelCaps]) -> Result<(), String> {
+    let rows: Vec<Value> = caps.iter().map(ClaudeModelCaps::to_cache_item).collect();
+    write_caps_cache(CACHE_FILE, &rows)
 }
 
 #[must_use]
 pub(crate) fn cached_claude_model_caps() -> Vec<ClaudeModelCaps> {
-    std::fs::read_to_string(claude_models_cache_path())
-        .map(|body| parse_claude_model_caps(&body))
-        .unwrap_or_default()
+    read_caps_cache(CACHE_FILE, ClaudeModelCaps::from_cache_item)
 }
 
 #[cfg(test)]

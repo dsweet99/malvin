@@ -1,5 +1,5 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum AccountDenial {
+pub enum AccountDenial {
     UsageLimit,
     PlanUpgrade,
     Funds,
@@ -7,7 +7,7 @@ pub(crate) enum AccountDenial {
 
 impl AccountDenial {
     #[must_use]
-    pub(crate) const fn reason(self) -> &'static str {
+    pub const fn reason(self) -> &'static str {
         match self {
             Self::UsageLimit => "a usage limit",
             Self::PlanUpgrade => "a required plan upgrade",

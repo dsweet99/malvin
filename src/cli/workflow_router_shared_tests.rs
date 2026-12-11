@@ -1,7 +1,6 @@
 use crate::cli::workflow_router_shared::*;
 use crate::{
     gate_iteration_context, router_workflow_context, router_workflow_context_without_gates,
-    write_checks_do_not_pass_for_artifacts,
 };
 pub(crate) fn router_render_fixture(
     workflow: &str,
@@ -50,20 +49,6 @@ fn prefer_gate_outcome_over_summarize_surfaces_summarize_when_gate_ok() {
     assert!(err.contains("summarize boom"));
     let ok = prefer_gate_outcome_over_summarize(Ok(7), Ok(())).expect("ok");
     assert_eq!(ok, 7);
-}
-fn write_checks_do_not_pass_for_artifacts_writes_markers() {
-    malvin::test_support::test_utils::with_isolated_home(|_| {
-        let tmp = tempfile::tempdir().expect("tempdir");
-        let artifacts = malvin::artifacts::create_run_artifacts_from_text("tidy", Some(tmp.path()))
-            .expect("artifacts");
-        let workspace_review = tmp.path().join("review.md");
-        write_checks_do_not_pass_for_artifacts!(&artifacts).expect("write");
-        assert!(artifacts.artifact_review_md().exists());
-        assert!(
-            !workspace_review.exists(),
-            "gate-failure marker must not be written to workspace ./review.md"
-        );
-    });
 }
 fn clear_quality_gates_log_for_next_agent_empties_file() {
     malvin::test_support::test_utils::with_isolated_home(|_| {
@@ -226,7 +211,8 @@ fn prefer_gate_outcome_keeps_gate_error_when_restore_also_fails() {
 mod workflow_router_shared_tests_tail;
 pub(crate) use workflow_router_shared_tests_tail::artifact_storage_available;
 pub(crate) use workflow_router_shared_tests_tail::{
-    gitignore_restore_failure_fixture, router_gates_restore_fixture,
+    gitignore_restore_failure_fixture, post_gate_restore_keeps_gitignore_created_by_gate_command,
+    router_gates_restore_fixture,
 };
 
 #[test]
@@ -236,7 +222,6 @@ fn kiss_bundled_cli_workflow_router_shared_tests() {
     router_workflow_context_without_gates_omits_quality_gates();
     prefer_gate_outcome_over_summarize_keeps_gate_error();
     prefer_gate_outcome_over_summarize_surfaces_summarize_when_gate_ok();
-    write_checks_do_not_pass_for_artifacts_writes_markers();
     clear_quality_gates_log_for_next_agent_empties_file();
     run_router_workspace_gates_refreshes_quality_gates_log();
     failed_gate_run_does_not_set_just_ran_flag();
@@ -246,4 +231,5 @@ fn kiss_bundled_cli_workflow_router_shared_tests() {
     run_router_workspace_gates_leaves_session_gitignore_after_post_gate_restore();
     restore_failure_prevents_gate_run();
     prefer_gate_outcome_keeps_gate_error_when_restore_also_fails();
+    post_gate_restore_keeps_gitignore_created_by_gate_command();
 }

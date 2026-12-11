@@ -3,6 +3,8 @@ import * as readline from "node:readline";
 import { query, type EffortLevel, type Options, type SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
 import { emit, parseRequest, type BridgeRequest, type CreateOp, type ResumeOp } from "./protocol.js";
 import { mapMessage } from "./message_map.js";
+import { withNonInteractiveScope } from "./session_scope.js";
+import { withSecretRedaction } from "./secret_redact.js";
 
 class PromptQueue implements AsyncIterable<SDKUserMessage> {
   #entries: string[] = [];
@@ -51,7 +53,7 @@ function optionsFromBoot(request: CreateOp | ResumeOp): Options {
   const fast = process.env.MALVIN_CLAUDE_FAST;
   if (fast) options.settings = { fastMode: fast === "true" };
   if (request.op === "resume") options.resume = request.agentId;
-  return options;
+  return withSecretRedaction(withNonInteractiveScope(options));
 }
 
 function start(request: CreateOp | ResumeOp): void {

@@ -1,11 +1,13 @@
 use crate::config::malvin_config_file::read_whole_number;
 pub use crate::config::malvin_config_file::{load_mem_limit_bytes, load_mem_limit_gb};
 
-const GIB: u64 = 1024 * 1024 * 1024;
+pub(crate) use crate::byte_size::GIB;
 const DEFAULT_CAP_GB: u64 = 4;
 
-pub(crate) fn parse_mem_limit_gb(text: &str) -> Result<u64, String> {
-    let value: toml::Value = text.parse().map_err(|e| format!("invalid TOML: {e}"))?;
+pub(crate) fn parse_mem_limit_gb(
+    text: impl crate::config::config_toml::ConfigToml,
+) -> Result<u64, String> {
+    let value = text.toml()?;
     let expected = "mem_limit_gb must be a positive whole number of GiB";
     match read_whole_number::<u64>(value.get("mem_limit_gb"), expected)? {
         None => Ok(default_mem_limit_gb()),
@@ -29,22 +31,10 @@ pub fn system_cpu_count() -> Option<usize> {
 
 #[must_use]
 pub fn format_host_resources_line() -> String {
-    let memory =
-        system_total_memory_bytes().map_or_else(|| "unknown".to_string(), format_memory_gib);
+    let memory = system_total_memory_bytes()
+        .map_or_else(|| "unknown".to_string(), crate::byte_size::format_bytes);
     let cpus = system_cpu_count().map_or_else(|| "unknown".to_string(), |n| n.to_string());
     format!("Memory: {memory}, CPUs: {cpus}")
-}
-
-#[must_use]
-pub fn format_memory_gib(bytes: u64) -> String {
-    let gib = bytes / GIB;
-    let remainder = bytes % GIB;
-    if remainder == 0 || remainder < GIB / 20 {
-        format!("{gib} GiB")
-    } else {
-        let tenths = bytes.saturating_mul(10) / GIB;
-        format!("{}.{} GiB", tenths / 10, tenths % 10)
-    }
 }
 
 #[must_use]
@@ -56,10 +46,6 @@ pub fn system_total_memory_bytes() -> Option<u64> {
     #[cfg(target_os = "macos")]
     {
         macos_total_memory_bytes()
-    }
-    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
-    {
-        None
     }
 }
 

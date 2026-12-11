@@ -32,19 +32,13 @@ async fn generate_with_fallback(
     prompt: &str,
     trace_path: &Path,
 ) -> Result<String, String> {
-    let mut last_error = String::new();
-    for model in models {
-        match generate_one(model, work_dir, prompt, trace_path).await {
+    let mut fallback = crate::model_fallback::ModelFallback::start(models)?;
+    loop {
+        match generate_one(fallback.current(), work_dir, prompt, trace_path).await {
             Ok(text) => return Ok(text),
-            Err(error) => {
-                if crate::agent_process::account_denial(&error).is_none() {
-                    return Err(error);
-                }
-                last_error = error;
-            }
+            Err(error) => fallback.after_failure(error)?,
         }
     }
-    Err(last_error)
 }
 
 async fn generate_one(
@@ -64,14 +58,9 @@ async fn generate_one(
                 cwd,
                 model,
                 thinking: model.thinking_level(),
-                io: crate::agent_process::AgentIoOptions {
-                    no_tee: true,
-                    raw_output: false,
-                    show_thoughts_on_stdout: false,
-                    emit_stdout_markdown: false,
-                    log_full_outgoing_prompts: false,
-                },
+                io: crate::agent_process::AgentIoOptions::Silent,
                 run_dir: None,
+                gate_iteration: crate::gate_loop_session::GateIterationCell::default(),
                 trace_path: Some(trace_path.to_path_buf()),
                 timing: None,
             },

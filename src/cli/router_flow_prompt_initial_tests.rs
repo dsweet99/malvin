@@ -9,7 +9,7 @@ fn write_minimal_router_prompts(prompt_root: &std::path::Path) {
 
 fn write_router_prompt_files(prompt_root: &std::path::Path) {
     let files = [
-        (HEADER_MD, "HEADER_BODY\n"),
+        (HEADER_MD, "HEADER_BODY {{ current_state }}\n"),
         (
             ROUTER_A_MD,
             "ROUTER_A {{ user_request_path }} {{ code_extra }} {{ audit_directive }}\n",
@@ -33,8 +33,10 @@ fn initial_prompt_joins_header_and_router_a_in_order() {
         .expect("artifacts");
         let prompt_root = artifacts.run_dir.join("prompts");
         write_minimal_router_prompts(&prompt_root);
+        crate::artifacts::record_gate_result(&artifacts, 1, false).expect("first gate failed");
         let store = PromptStore::with_root(prompt_root);
         let out = build_router_initial_prompt(RouterInitialPromptInput {
+            iteration: 2,
             store: &store,
             artifacts: &artifacts,
             model: "cursor:auto",
@@ -43,6 +45,10 @@ fn initial_prompt_joins_header_and_router_a_in_order() {
             include_header: true,
         })
         .expect("initial");
+        assert!(
+            out.body
+                .contains("quality gates did not pass after previous router session")
+        );
         assert!(out.body.contains("HEADER_BODY"));
         assert!(out.body.contains("ROUTER_A"));
         let header_at = out.body.find("HEADER_BODY").expect("header");
@@ -71,6 +77,7 @@ fn initial_prompt_omits_header_when_not_included() {
         write_minimal_router_prompts(&prompt_root);
         let store = PromptStore::with_root(prompt_root);
         let out = build_router_initial_prompt(RouterInitialPromptInput {
+            iteration: 2,
             store: &store,
             artifacts: &artifacts,
             model: "cursor:auto",
@@ -102,6 +109,7 @@ fn initial_prompt_includes_gates_and_audit() {
         write_minimal_router_prompts(&prompt_root);
         let store = PromptStore::with_root(prompt_root);
         let out = build_router_initial_prompt(RouterInitialPromptInput {
+            iteration: 2,
             store: &store,
             artifacts: &artifacts,
             model: "cursor:auto",

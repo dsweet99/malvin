@@ -26,10 +26,6 @@ pub fn print_stdout_line_with_markdown(who: &str, line: &str, emit_stdout_markdo
     }
 }
 
-pub fn print_stdout_text_with_markdown(who: &str, text: &str, emit_stdout_markdown: bool) {
-    print_stdout_line_with_markdown(who, text, emit_stdout_markdown);
-}
-
 pub fn flush_formatted_markdown_tables() {
     emit_ready_lines(end_stdout_markdown_message());
 }
@@ -125,21 +121,18 @@ fn print_stdout_para_markdown(who: &str, para: &str, ts: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{print_stdout_line_with_markdown, print_stdout_text_with_markdown};
+    use super::print_stdout_line_with_markdown;
     use crate::ansi_strip::strip_ansi_escapes;
     use crate::output::{
         DO_DM_TEST_LOCK, STDOUT_LOG_TEST_LOCK, WHO_M, enable_stdout_capture,
         init_stdout_style_for_test, set_do_dm_stdout_mode, set_stdout_log_path,
         take_captured_stdout,
     };
+    use crate::sync_recover::MutexExt;
 
     fn capture_log(emit: bool, style: bool, line: &str) -> (String, String) {
-        let _dm = DO_DM_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let _guard = STDOUT_LOG_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _dm = DO_DM_TEST_LOCK.lock_recover();
+        let _guard = STDOUT_LOG_TEST_LOCK.lock_recover();
         set_do_dm_stdout_mode(false);
         let tmp = tempfile::tempdir().expect("tempdir");
         let path = tmp.path().join("stdout.log");
@@ -156,19 +149,13 @@ mod tests {
     #[test]
     #[allow(unsafe_code)]
     fn stdout_shows_termimad_and_log_keeps_raw_markdown() {
-        let prev = std::env::var_os("NO_COLOR");
+        let _env_lock = crate::test_support::test_utils::test_env_lock();
+        let _saved_prev = crate::test_support::test_utils::SavedEnvVars::capture(&["NO_COLOR"]);
         unsafe {
             std::env::remove_var("NO_COLOR");
         }
         let (bold_display, bold_log) = capture_log(true, true, "Branch is **57 commits** ahead.");
         let (list_display, list_log) = capture_log(true, true, "- **Removed** the mini path.");
-        print_stdout_text_with_markdown(WHO_M, "plain\n", false);
-        unsafe {
-            match prev {
-                Some(v) => std::env::set_var("NO_COLOR", v),
-                None => std::env::remove_var("NO_COLOR"),
-            }
-        }
         assert!(bold_log.contains("**57 commits**"), "{bold_log}");
         assert!(!bold_log.contains('\u{1b}'));
         assert!(list_log.contains("**Removed**"), "{list_log}");
@@ -181,17 +168,12 @@ mod tests {
     #[test]
     #[allow(unsafe_code)]
     fn fenced_rust_is_highlighted_and_log_keeps_the_source() {
-        let prev = std::env::var_os("NO_COLOR");
+        let _env_lock = crate::test_support::test_utils::test_env_lock();
+        let _saved_prev = crate::test_support::test_utils::SavedEnvVars::capture(&["NO_COLOR"]);
         unsafe {
             std::env::remove_var("NO_COLOR");
         }
         let (display, log) = capture_log(true, true, "```rust\nfn main() {}\n```");
-        unsafe {
-            match prev {
-                Some(v) => std::env::set_var("NO_COLOR", v),
-                None => std::env::remove_var("NO_COLOR"),
-            }
-        }
         assert!(log.contains("```rust"), "{log}");
         assert!(log.contains("fn main() {}"), "{log}");
         assert!(!log.contains('\u{1b}'), "{log}");

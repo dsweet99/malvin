@@ -1,17 +1,17 @@
 use super::entrypoint::try_tokio_runtime;
 use super::{Cli, Commands};
 
-fn smoke_merge_acp_and_timing_results() {
-    use malvin::acp_post_run::merge_acp_and_timing_results;
-    assert_eq!(merge_acp_and_timing_results(Ok(()), Ok(())), Ok(()));
+fn smoke_merge_agent_and_timing_results() {
+    use malvin::agent_post_run::merge_agent_and_timing_results;
+    assert_eq!(merge_agent_and_timing_results(Ok(()), Ok(())), Ok(()));
     assert_eq!(
-        merge_acp_and_timing_results(Err("acp".into()), Err(std::io::Error::other("io"))),
+        merge_agent_and_timing_results(Err("acp".into()), Err(std::io::Error::other("io"))),
         Err("acp".into())
     );
 }
 
 fn smoke_prefer_primary_over_secondary() {
-    use malvin::acp_post_run::prefer_primary_over_secondary;
+    use malvin::agent_post_run::prefer_primary_over_secondary;
     assert_eq!(prefer_primary_over_secondary(Ok(()), Ok(()), "x"), Ok(()));
     assert_eq!(
         prefer_primary_over_secondary(Ok(()), Err("b".into()), "x"),
@@ -19,11 +19,11 @@ fn smoke_prefer_primary_over_secondary() {
     );
 }
 
-fn smoke_merge_acp_with_workspace_session_restore() {
+fn smoke_merge_agent_with_workspace_session_restore() {
     let work = tempfile::tempdir().unwrap();
     let backups = malvin::test_support::test_utils::empty_session_dotfile_backups(work.path());
     assert!(
-        malvin::acp_post_run::merge_acp_with_workspace_session_restore(
+        malvin::agent_post_run::merge_agent_with_workspace_session_restore(
             Ok(()),
             work.path(),
             &backups
@@ -32,12 +32,12 @@ fn smoke_merge_acp_with_workspace_session_restore() {
     );
 }
 
-fn smoke_merge_acp_with_workspace_session_restore_and_check_abort_no_result_file() {
+fn smoke_merge_agent_with_workspace_session_restore_and_check_abort_no_result_file() {
     let work = tempfile::tempdir().unwrap();
     let missing = work.path().join("no_such_result.md");
     let backups = malvin::test_support::test_utils::empty_session_dotfile_backups(work.path());
     assert!(
-        malvin::acp_post_run::merge_acp_with_workspace_session_restore_and_check_abort(
+        malvin::agent_post_run::merge_agent_with_workspace_session_restore_and_check_abort(
             Ok(()),
             work.path(),
             &backups,
@@ -45,24 +45,6 @@ fn smoke_merge_acp_with_workspace_session_restore_and_check_abort_no_result_file
         )
         .is_ok()
     );
-}
-
-fn smoke_agent_io_options_maps_flags() {
-    use super::AgentStdoutTeeFlags;
-    use malvin::backends::agent_backend::agent_io_options;
-    let io = agent_io_options(
-        false,
-        AgentStdoutTeeFlags {
-            emit_stdout_markdown: true,
-            raw_output: true,
-            show_thoughts_on_stdout: false,
-        },
-    );
-    assert!(!io.no_tee);
-    assert!(io.raw_output);
-    assert!(!io.show_thoughts_on_stdout);
-    assert!(io.emit_stdout_markdown);
-    assert!(!io.log_full_outgoing_prompts);
 }
 
 fn init_is_not_a_subcommand_and_parses_as_bare_request() {
@@ -135,11 +117,10 @@ fn smoke_prepare_router_prompt_store_loads_defaults() {
 
 #[test]
 fn kiss_bundled_cli_cli_smoke_cov() {
-    smoke_merge_acp_and_timing_results();
+    smoke_merge_agent_and_timing_results();
     smoke_prefer_primary_over_secondary();
-    smoke_merge_acp_with_workspace_session_restore();
-    smoke_merge_acp_with_workspace_session_restore_and_check_abort_no_result_file();
-    smoke_agent_io_options_maps_flags();
+    smoke_merge_agent_with_workspace_session_restore();
+    smoke_merge_agent_with_workspace_session_restore_and_check_abort_no_result_file();
     init_is_not_a_subcommand_and_parses_as_bare_request();
     smoke_cli_parse_models_subcommand();
     smoke_try_tokio_runtime_builds_multi_thread();

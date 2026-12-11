@@ -22,9 +22,4 @@ fn kiss_witness_gate_restore_merge_helpers() {
     let root = std::path::Path::new(".gitignore");
     let _ = gate_restore_merge::root_file_bytes_by_name([(root, b"x".as_slice())], ".gitignore");
     let _ = gate_restore_merge::root_file_deleted_regressed(Some(b"a"), None);
-    let _ = stringify!(gitignore_regressed);
-    let _ = stringify!(vision_regressed);
-    let _ = stringify!(root_file_bytes_by_name);
-    let _ = stringify!(root_file_deleted_regressed);
-    let _ = stringify!(pick_typed);
 }

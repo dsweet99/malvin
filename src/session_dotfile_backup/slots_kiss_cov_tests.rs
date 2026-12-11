@@ -57,8 +57,6 @@ fn slots_branchy_witness_covers_dotfile_rows() {
 #[test]
 fn kiss_cov_slots_static_unit_refs_and_kiss_static_type_refs() {
     {
-        let _ = DotfileSpecRow::rel_path;
-        let _ = labels_for_test;
         let _: [DotfileSpecRow; 1] = DOTFILE_ROWS;
     }
     {

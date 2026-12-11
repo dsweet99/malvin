@@ -72,24 +72,78 @@ impl QuoteScanner {
 
     fn step(&mut self, ch: char) {
         let after_dollar = std::mem::take(&mut self.after_dollar);
-        if std::mem::take(&mut self.escaped) {
+        if !std::mem::take(&mut self.escaped) {
+            self.step_live(ch, after_dollar);
+        }
+    }
+
+    fn step_live(&mut self, ch: char, after_dollar: bool) {
+        match self.context() {
+            Context::Single => {
+                if ch == '\'' {
+                    self.stack.pop();
+                }
+            }
+            Context::Double => self.step_double(ch, after_dollar),
+            Context::Backtick => self.step_backtick(ch, after_dollar),
+            Context::Substitution => self.step_subst(ch, after_dollar),
+            Context::Plain => self.step_open(ch, after_dollar),
+        }
+    }
+
+    fn step_double(&mut self, ch: char, after_dollar: bool) {
+        if ch == '"' {
+            self.stack.pop();
+        } else {
+            let _ = self.step_meta(ch, after_dollar);
+        }
+    }
+
+    fn step_backtick(&mut self, ch: char, after_dollar: bool) {
+        if ch == '`' {
+            self.stack.pop();
+        } else {
+            self.step_open(ch, after_dollar);
+        }
+    }
+
+    fn step_subst(&mut self, ch: char, after_dollar: bool) {
+        if ch == ')' {
+            self.stack.pop();
+        } else {
+            self.step_open(ch, after_dollar);
+        }
+    }
+
+    fn step_meta(&mut self, ch: char, after_dollar: bool) -> bool {
+        match ch {
+            '\\' => {
+                self.escaped = true;
+                true
+            }
+            '$' => {
+                self.after_dollar = true;
+                true
+            }
+            '(' if after_dollar => {
+                self.stack.push(Context::Substitution);
+                true
+            }
+            '`' => {
+                self.stack.push(Context::Backtick);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn step_open(&mut self, ch: char, after_dollar: bool) {
+        if self.step_meta(ch, after_dollar) {
             return;
         }
-        match (self.context(), ch) {
-            (Context::Single, '\'') | (Context::Double, '"') | (Context::Backtick, '`') => {
-                self.stack.pop();
-            }
-            (Context::Single, _) => {}
-            (_, '\\') => self.escaped = true,
-            (_, '$') => self.after_dollar = true,
-            (_, '(') if after_dollar => self.stack.push(Context::Substitution),
-            (_, '`') => self.stack.push(Context::Backtick),
-            (Context::Double, _) => {}
-            (Context::Substitution, ')') => {
-                self.stack.pop();
-            }
-            (_, '\'') => self.stack.push(Context::Single),
-            (_, '"') => self.stack.push(Context::Double),
+        match ch {
+            '\'' => self.stack.push(Context::Single),
+            '"' => self.stack.push(Context::Double),
             _ => {}
         }
     }

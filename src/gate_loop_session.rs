@@ -1,21 +1,32 @@
-use std::sync::{Mutex, PoisonError};
+use crate::sync_recover::MutexExt;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-static ACTIVE_GATE_ITERATION: Mutex<Option<usize>> = Mutex::new(None);
+#[derive(Debug, Clone, Default)]
+pub struct GateIterationCell(Arc<AtomicUsize>);
+
+impl GateIterationCell {
+    pub fn set(&self, iteration: usize) {
+        self.0.store(iteration, Ordering::Relaxed);
+    }
+
+    #[must_use]
+    pub fn get(&self) -> usize {
+        self.0.load(Ordering::Relaxed)
+    }
+}
+
 static QUALITY_GATES_JUST_RAN: Mutex<bool> = Mutex::new(false);
 static ROUTER_SESSION_START: Mutex<Option<Instant>> = Mutex::new(None);
 
 fn set_router_session_start(at: Option<Instant>) {
-    *ROUTER_SESSION_START
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner) = at;
+    *ROUTER_SESSION_START.lock_recover() = at;
 }
 
 #[must_use]
 pub fn router_session_elapsed() -> Option<Duration> {
-    let start = *ROUTER_SESSION_START
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner);
+    let start = *ROUTER_SESSION_START.lock_recover();
     elapsed_between(start, Instant::now())
 }
 
@@ -23,34 +34,16 @@ fn elapsed_between(start: Option<Instant>, now: Instant) -> Option<Duration> {
     start.map(|s| now.saturating_duration_since(s))
 }
 
-pub fn set_active_gate_iteration(iteration: Option<usize>) {
-    *ACTIVE_GATE_ITERATION
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner) = iteration;
-}
-
-#[must_use]
-pub fn active_gate_iteration() -> Option<usize> {
-    *ACTIVE_GATE_ITERATION
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-}
-
 pub fn set_quality_gates_just_ran(ran: bool) {
-    *QUALITY_GATES_JUST_RAN
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner) = ran;
+    *QUALITY_GATES_JUST_RAN.lock_recover() = ran;
 }
 
 #[must_use]
 pub fn quality_gates_just_ran() -> bool {
-    *QUALITY_GATES_JUST_RAN
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
+    *QUALITY_GATES_JUST_RAN.lock_recover()
 }
 
 pub fn reset_for_independent_run() {
-    set_active_gate_iteration(None);
     set_quality_gates_just_ran(false);
     set_router_session_start(Some(Instant::now()));
 }
@@ -59,12 +52,13 @@ pub fn reset_for_independent_run() {
 mod tests {
     use super::*;
     #[test]
-    fn active_gate_iteration_round_trip_and_quality_gates_just_ran_round_trip() {
+    fn gate_iteration_cell_clones_share_state_and_quality_gates_just_ran_round_trip() {
         {
-            set_active_gate_iteration(Some(3));
-            assert_eq!(active_gate_iteration(), Some(3));
-            set_active_gate_iteration(None);
-            assert_eq!(active_gate_iteration(), None);
+            let cell = GateIterationCell::default();
+            let watcher_copy = cell.clone();
+            assert_eq!(watcher_copy.get(), 0);
+            cell.set(3);
+            assert_eq!(watcher_copy.get(), 3);
         }
         {
             set_quality_gates_just_ran(true);
@@ -76,10 +70,8 @@ mod tests {
 
     #[test]
     fn reset_for_independent_run_clears_process_global_gate_flags() {
-        set_active_gate_iteration(Some(9));
         set_quality_gates_just_ran(true);
         reset_for_independent_run();
-        assert_eq!(active_gate_iteration(), None);
         assert!(!quality_gates_just_ran());
         assert!(router_session_elapsed().is_some_and(|d| d < Duration::from_mins(1)));
     }

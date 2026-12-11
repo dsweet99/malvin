@@ -1,6 +1,6 @@
 use std::path::Path;
 
-pub fn assert_acp_trace_schema(path: &Path) {
+pub fn assert_agent_trace_schema(path: &Path) {
     let text = std::fs::read_to_string(path).expect("read trace.jsonl");
     assert!(!text.is_empty(), "trace.jsonl must not be empty");
     let mut direction_count = 0;

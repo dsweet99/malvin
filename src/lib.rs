@@ -33,16 +33,23 @@
     clippy::needless_pass_by_ref_mut
 )]
 extern crate self as malvin;
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+compile_error!(
+    "malvin supports only Linux and macOS; its process-group, signal, and libc code has no fallback for other platforms"
+);
+
 pub mod clock;
 pub mod env_flag;
 #[cfg(test)]
 #[path = "env_flag_tests.rs"]
 mod env_flag_tests;
+pub mod poll_until;
+pub mod sync_recover;
 pub use config::workflow_name_aliases::{
     WORKSPACE_CONFIG_PATHS, canonical_workflow_name, resolve_session_log_path,
     resolve_workspace_malvin_config_path,
 };
-pub mod agent;
 pub mod backends;
 mod current_state;
 pub mod gate_loop_session;
@@ -54,11 +61,12 @@ pub use agent_process::sandbox_oom::{
 };
 pub use current_state::format_current_state;
 mod session_name;
-pub use agent_process::acp_spawn_lock::{
-    acquire_acp_spawn_lock_for_slot, active_acp_lock_slot, assert_no_peer_acp_spawn_lock_for_slot,
-    release_acp_spawn_lock, set_active_acp_lock_slot, wait_for_dir_entry_count,
+pub use agent_process::agent_spawn_lock::{
+    acquire_agent_spawn_lock_for_slot, active_agent_lock_slot,
+    assert_no_peer_agent_spawn_lock_for_slot, release_agent_spawn_lock, set_active_agent_lock_slot,
+    wait_for_dir_entry_count,
 };
-pub use agent_process::acp_spawn_sweep::sweep_stale_acp_spawn_locks;
+pub use agent_process::agent_spawn_sweep::sweep_stale_agent_spawn_locks;
 pub use session_name::{
     SessionNameGuard, acquire_name, acquire_session_name, assert_no_peer_name_lock,
     generate_auto_name, generate_auto_name_with, name_path, names_registry_root, parse_holder_pid,
@@ -72,13 +80,13 @@ pub use malvin_short_id::{
 mod malvin_constants;
 pub use workspace::workspace_paths::{
     MALVIN_ADVICE_REL, MALVIN_CHECKS_REL, MALVIN_CONFIG_REL, MALVIN_DIR, MALVIN_HOME_CONFIG_FILE,
-    MALVIN_LOGS_REL, MALVIN_TEST_ALLOW_HOME_CONFIG_MUTATION, MALVIN_USER_HOME_DIR,
-    WORK_DIR_MANIFEST, canonical_work_dir_for_logs, find_malvin_logs_root, git_worktree_toplevel,
-    is_malvin_workspace, legacy_malvin_checks_path, malvin_acp_spawn_chamber_dir,
-    malvin_advice_path, malvin_checks_path, malvin_data_root, malvin_home_config_path,
-    malvin_home_logs_root, malvin_logs_root, malvin_user_home_root,
-    migrate_legacy_malvin_user_home, read_work_dir_manifest, remove_legacy_malvin_checks_file,
-    resolve_malvin_checks_path, workspace_logs_hash, write_work_dir_manifest,
+    MALVIN_TEST_ALLOW_HOME_CONFIG_MUTATION, MALVIN_USER_HOME_DIR, WORK_DIR_MANIFEST,
+    canonical_work_dir_for_logs, find_malvin_logs_root, git_worktree_toplevel, is_malvin_workspace,
+    legacy_malvin_checks_path, logs_root_in, malvin_agent_spawn_chamber_dir, malvin_checks_path,
+    malvin_data_root, malvin_home_config_path, malvin_home_logs_root, malvin_logs_root,
+    malvin_user_home_root, migrate_legacy_malvin_user_home, read_work_dir_manifest,
+    remove_legacy_malvin_checks_file, resolve_malvin_checks_path, workspace_logs_hash,
+    write_work_dir_manifest,
 };
 pub mod terminal_palette;
 pub use workspace::run_id::{RunDirOptions, build_identifier, create_run_dir};
@@ -102,11 +110,17 @@ pub(crate) mod advice_registry;
 mod advice_registry_build;
 pub mod agent_process;
 pub mod ansi_strip;
+pub(crate) mod byte_size;
 pub(crate) mod desc_limit;
+pub mod env_settings;
+mod fnv1a;
 pub(crate) mod http_fetch;
 pub mod local_llm;
 pub mod modal_run;
+pub mod model_blacklist;
+pub mod model_fallback;
 mod npm_bridge_install;
+pub(crate) mod pid_lock;
 pub mod pricing;
 #[cfg(test)]
 pub(crate) mod sdk_bridge_build;
@@ -137,6 +151,7 @@ pub use run_timing::{
     print_summary_from_run_dir,
 };
 pub mod artifacts;
+pub(crate) mod atomic_file;
 mod cli;
 pub use cli::{Exit, entrypoint};
 #[cfg(any(test, debug_assertions))]
@@ -156,10 +171,8 @@ pub mod workflow_context;
 pub use orchestrator::check_abort;
 #[cfg(test)]
 pub use workflow_context::workflow_context;
-pub use workflow_context::{
-    PromptModelOpts, format_malvin_command, format_prompt_path, workflow_context_paths_only,
-};
-pub mod acp_trace_impersonation;
+pub use workflow_context::{PromptModelOpts, format_prompt_path, workflow_context_paths_only};
+pub mod agent_trace_impersonation;
 pub mod coder_prompt_phase;
 pub mod heartbeat;
 pub mod nested_budget_scopes;
@@ -170,11 +183,11 @@ pub mod prompts;
 pub mod reliability_tier;
 pub mod repo_gates;
 pub mod run_timing;
-pub mod acp_post_run {
-    pub use crate::run_timing::acp_post_run::*;
+pub mod agent_post_run {
+    pub use crate::run_timing::agent_post_run::*;
 }
 #[cfg(test)]
-mod acp_tests;
+mod agent_tests;
 #[cfg(test)]
 mod coverage_kiss;
 #[cfg(test)]

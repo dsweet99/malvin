@@ -45,7 +45,7 @@ pub(super) fn with_local_backend_hint(client: &SdkClient, message: String) -> St
 pub(super) fn backend_error_stop(client: &mut SdkClient, error: &str) -> Option<AgentError> {
     let label = client.model.backend.label();
     let message = if client.record_backend_error(error) {
-        format_backend_consecutive_error_message(label, error, client.max_acp_retries.get())
+        format_backend_consecutive_error_message(label, error, client.max_backend_retries.get())
     } else {
         let errors = is_keyless_local(client)
             .then(|| client.backend_error_tracker.local_retry_cap_errors())

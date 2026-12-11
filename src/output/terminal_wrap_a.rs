@@ -1,7 +1,7 @@
 use std::io::{IsTerminal, stderr, stdout};
 
+use super::terminal_wrap_tabs::{char_display_cell, expand_tabs, payload_display_width};
 use crate::ansi_strip::strip_ansi_escapes;
-use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
 
 fn columns_from_env() -> Option<usize> {
     std::env::var("COLUMNS")
@@ -59,7 +59,7 @@ pub fn line_wrap_for_prefix_len(
     allow_word_wrap: bool,
 ) -> (usize, bool) {
     let max_payload = terminal_columns().saturating_sub(prefix_len).max(1);
-    let wrap = allow_word_wrap && line.width() > max_payload;
+    let wrap = allow_word_wrap && payload_display_width(prefix_len, line) > max_payload;
     (max_payload, wrap)
 }
 
@@ -121,11 +121,6 @@ pub fn stderr_line_wrap_meta(ts: &str, who: &str, line: &str) -> (usize, bool) {
         );
     }
     line_wrap_meta_tagged_plain(ts, who, line, stderr_allows_log_word_wrap())
-}
-
-fn char_display_cell(ch: char) -> usize {
-    let w = UnicodeWidthChar::width(ch).unwrap_or(0);
-    if w == 0 && !ch.is_whitespace() { 1 } else { w }
 }
 
 pub(crate) fn display_width_prefix(chars: &[char]) -> Vec<usize> {
@@ -200,7 +195,10 @@ pub fn wrap_words_bounded(max_payload_chars: usize, text: &str) -> Vec<String> {
             out.push(String::new());
             continue;
         }
-        out.extend(wrap_words_single_line_no_newlines(max_payload_chars, para));
+        out.extend(wrap_words_single_line_no_newlines(
+            max_payload_chars,
+            &expand_tabs(para),
+        ));
     }
     if out.is_empty() {
         out.push(String::new());

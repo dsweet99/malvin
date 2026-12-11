@@ -4,7 +4,7 @@ use crate::config::log_gc_config::LogsGcConfig;
 use crate::config::model_id::parse_model_id;
 use crate::config::model_list::ModelList;
 use crate::terminal_palette::TerminalTheme;
-use crate::workspace::support_paths::{DEFAULT_CLI_MODEL, DEFAULT_MAX_ACP_RETRIES};
+use crate::workspace::support_paths::{DEFAULT_CLI_MODEL, DEFAULT_MAX_BACKEND_RETRIES};
 
 use super::malvin_config_file::TokenCostRates;
 
@@ -12,7 +12,7 @@ use super::malvin_config_file::TokenCostRates;
 pub struct AgentConfig {
     pub model: ModelList,
     pub model_lite: Option<ModelList>,
-    pub max_acp_retries: u32,
+    pub max_backend_retries: std::num::NonZeroU32,
 }
 
 impl Default for AgentConfig {
@@ -22,7 +22,7 @@ impl Default for AgentConfig {
                 .expect("DEFAULT_CLI_MODEL must parse")
                 .into(),
             model_lite: None,
-            max_acp_retries: DEFAULT_MAX_ACP_RETRIES,
+            max_backend_retries: DEFAULT_MAX_BACKEND_RETRIES,
         }
     }
 }

@@ -1,8 +1,12 @@
 #![allow(clippy::pedantic)]
 #![allow(clippy::nursery)]
 
+use crate::sync_recover::MutexExt;
 use std::path::Path;
 use std::sync::Mutex;
+
+#[path = "saved_env_vars.rs"]
+mod saved_env_vars;
 
 #[path = "test_utils_env.rs"]
 mod env;
@@ -16,9 +20,7 @@ pub use env::{
 pub static MALVIN_TEST_ENV_MUTEX: Mutex<()> = Mutex::new(());
 
 pub fn test_env_lock() -> std::sync::MutexGuard<'static, ()> {
-    MALVIN_TEST_ENV_MUTEX
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+    MALVIN_TEST_ENV_MUTEX.lock_recover()
 }
 
 #[cfg(test)]

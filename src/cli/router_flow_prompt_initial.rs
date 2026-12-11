@@ -9,6 +9,7 @@ use super::router_flow::router_flow_prompt::{
 
 #[allow(clippy::struct_excessive_bools)]
 pub(crate) struct RouterInitialPromptInput<'a> {
+    pub iteration: usize,
     pub store: &'a PromptStore,
     pub artifacts: &'a RunArtifacts,
     pub model: &'a str,
@@ -28,6 +29,7 @@ pub(crate) fn build_router_initial_prompt(
 
     if input.include_header {
         let header = build_router_header_prompt(RouterHeaderPromptInput {
+            iteration: Some(input.iteration),
             store: input.store,
             artifacts: input.artifacts,
             model: input.model,

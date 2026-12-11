@@ -1,13 +1,13 @@
 #![cfg_attr(test, allow(unsafe_code))]
 
-pub(crate) mod acp_spawn_lock;
-pub mod acp_spawn_sweep;
 pub(crate) mod active_agent_heartbeat;
 pub mod agent_cgroup;
 pub mod agent_cgroup_nest;
 pub mod agent_cgroup_tree;
 pub mod agent_scope;
 pub mod agent_scope_attach;
+pub(crate) mod agent_spawn_lock;
+pub mod agent_spawn_sweep;
 pub(crate) mod child_health;
 pub mod malvin_sandbox;
 #[cfg(test)]
@@ -21,17 +21,19 @@ pub(crate) mod sandbox_probe;
 pub mod scope_health;
 pub mod scope_target;
 
+mod backend_install;
+pub use backend_install::{agent_string_is_backend_not_installed, backend_not_installed_message};
 mod billing;
-pub use billing::agent_string_is_insufficient_funds;
-pub(crate) use billing::{
-    AccountDenial, account_denial, agent_string_is_upgrade_plan, agent_string_is_usage_limit,
-};
+mod model_fallback_reason;
+pub use billing::{AccountDenial, agent_string_is_insufficient_funds};
+pub(crate) use billing::{agent_string_is_upgrade_plan, agent_string_is_usage_limit};
+pub use model_fallback_reason::{ModelFallbackReason, model_fallback_reason};
 
 mod jsonl_trace;
 mod outgoing_prompt_trace;
 pub use outgoing_prompt_trace::CoderPromptOptions;
 
-pub(crate) use jsonl_trace::AcpJsonlTrace;
+pub(crate) use jsonl_trace::AgentJsonlTrace;
 
 #[cfg(unix)]
 #[path = "unix_process_ancestor.rs"]
@@ -56,7 +58,7 @@ pub(crate) use unix_process_group_kill_targets::{
     clear_session_spawn_affiliation, refresh_session_spawn_affiliation,
 };
 #[cfg(unix)]
-pub(crate) use unix_process_group_ps::pid_alive;
+pub(crate) use unix_process_group_ps::{pid_alive, signal_pid};
 pub use unix_process_group_ps::{signal_process_group, snapshot_pids, spawned_pids_since_baseline};
 pub use unix_process_group_teardown::{
     reap_baseline_amnestied_agent_orphans_blocking, terminate_agent_process_group,
@@ -104,10 +106,10 @@ pub(crate) use backoff::backoff_after_agent_failure;
 #[path = "hostile_orphan_test_util.rs"]
 pub mod hostile_orphan_test_util;
 
-#[path = "acp_spawn_lock_peer.rs"]
-pub(super) mod acp_spawn_lock_peer;
-#[path = "acp_spawn_lock_probe.rs"]
-pub(super) mod acp_spawn_lock_probe;
+#[path = "agent_spawn_lock_peer.rs"]
+pub(super) mod agent_spawn_lock_peer;
+#[path = "agent_spawn_lock_probe.rs"]
+pub(super) mod agent_spawn_lock_probe;
 #[path = "attempt_ceiling.rs"]
 pub(super) mod attempt_ceiling;
 #[cfg(target_os = "linux")]
@@ -116,9 +118,6 @@ pub(super) mod child_health_linux;
 #[cfg(target_os = "macos")]
 #[path = "child_health/macos.rs"]
 pub(super) mod child_health_macos;
-#[cfg(not(any(target_os = "linux", target_os = "macos")))]
-#[path = "child_health/other.rs"]
-pub(crate) mod child_health_other;
 #[cfg(all(unix, any(test, debug_assertions)))]
 #[path = "hostile_orphan_read_pid.rs"]
 pub(super) mod hostile_orphan_read_pid;

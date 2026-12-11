@@ -3,7 +3,7 @@ use std::path::Path;
 use crate::agent_process::{AgentError, AgentFault, CoderPromptOptions};
 use crate::nested_budget_scopes::BudgetScopeLayer;
 
-use super::agent_backend::acp_attempt_loop::{BackoffChoice, RetrySpec, retry_until_ok};
+use super::agent_backend::agent_attempt_loop::{BackoffChoice, RetrySpec, retry_until_ok};
 use super::agent_backend::sdk_client::SdkClient;
 use super::agent_backend::sdk_client_active::ActiveCoderSession;
 use super::agent_backend::sdk_client_prompt_io::{
@@ -24,8 +24,8 @@ impl ActiveCoderSession<'_> {
             !self.client.coder.is_idle(),
             "ActiveCoderSession must not wrap an idle coder slot"
         );
-        emit_prompt_stdout(self.client, prompt, who, &opts);
-        append_prompt_files(self.client, prompt, log_path, who)?;
+        emit_prompt_stdout(self.client, who, &opts);
+        append_prompt_files(self.client, log_path, who)?;
         execute_prompt_with_retries(self.client, prompt, &opts).await
     }
 }
@@ -40,7 +40,7 @@ async fn execute_prompt_with_retries(
     let phase = opts.llm_phase;
     let lead = format!("{} SDK prompt failed", client.model.backend.label());
     let spec = RetrySpec {
-        ceiling: BudgetScopeLayer::AcpAttempt.effective_attempt_ceiling(None, single),
+        ceiling: BudgetScopeLayer::AgentAttempt.effective_attempt_ceiling(None, single),
         failure_lead: &lead,
         backoff: if single {
             BackoffChoice::StopWithoutSleep
@@ -83,7 +83,7 @@ async fn run_one(
 ) -> Result<(), AgentError> {
     ensure_open_session(client).await?;
     let session = super::agent_backend::sdk_client::live_session(client)
-        .ok_or_else(|| AgentError("begin_coder_session was not called".into()))?;
+        .ok_or_else(|| AgentError::ordinary("begin_coder_session was not called"))?;
     let started = std::time::Instant::now();
     let result = session.send_prompt(prompt).await;
     if let Some(p) = phase {
@@ -98,7 +98,7 @@ async fn ensure_open_session(client: &mut SdkClient) -> Result<(), AgentError> {
     }
     let cwd = super::agent_backend::sdk_client::begun_cwd(client)
         .cloned()
-        .ok_or_else(|| AgentError("begin_coder_session was not called".into()))?;
+        .ok_or_else(|| AgentError::ordinary("begin_coder_session was not called"))?;
     client.begin_coder_session(&cwd).await?;
     send_bound_session_header(client).await
 }

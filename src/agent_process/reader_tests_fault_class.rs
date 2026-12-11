@@ -4,7 +4,7 @@ use crate::agent_process::{
 
 #[test]
 fn constructor_classifies_text_and_retry_uses_the_fault() {
-    let fatal = AgentError("upgrade your plan to continue".into());
+    let fatal = AgentError::classified("upgrade your plan to continue");
     assert_eq!(fatal.fault, AgentFault::NonRetryable);
     let err = plan_agent_retry(&fatal, 1, AttemptCeiling::unlimited()).expect_err("fatal");
     assert_eq!(err.message, fatal.message);
@@ -16,11 +16,11 @@ fn constructor_classifies_text_and_retry_uses_the_fault() {
         AgentRetryOutcome::Sleep(_)
     ));
 
-    let busy = AgentError("already has active run".into());
+    let busy = AgentError::classified("already has active run");
     assert_eq!(busy.fault, AgentFault::CursorBusy);
     assert!(busy.requires_coder_session_teardown());
 
-    let dead = AgentError("bridge stdout closed".into());
+    let dead = AgentError::classified("bridge stdout closed");
     assert_eq!(dead.fault, AgentFault::SessionDead);
     assert!(dead.requires_coder_session_teardown());
 }

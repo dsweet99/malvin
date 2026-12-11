@@ -1,17 +1,21 @@
 use std::process::Command;
+use std::time::Duration;
+
+use crate::command_output_timeout::command_output_with_timeout;
 
 use super::pi_backend::discover::{resolve_npm_pi_cli_entry, resolve_npm_pi_entry};
 use super::pi_backend::models_rpc::base_thinking_levels;
 
+fn pi_list_timeout() -> Duration {
+    crate::backends::model_list_timeout::model_list_timeout(crate::config::model_id::ModelBackend::Pi)
+}
+
 pub fn refresh_npm_pi_models() -> Result<(), String> {
     let entry = resolve_npm_pi_cli_entry()?;
     let node = crate::backends::cursor_sdk::node_resolve::resolve_node_bin()?;
-    let output = Command::new(node)
-        .arg(&entry)
-        .arg("update")
-        .arg("--models")
-        .output()
-        .map_err(|e| format!("spawn npm pi update --models: {e}"))?;
+    let mut cmd = Command::new(node);
+    cmd.arg(&entry).arg("update").arg("--models");
+    let output = command_output_with_timeout(cmd, pi_list_timeout(), "npm pi update --models")?;
     if !output.status.success() {
         let err = String::from_utf8_lossy(&output.stderr);
         let out = String::from_utf8_lossy(&output.stdout);
@@ -31,11 +35,9 @@ pub fn list_npm_pi_display_models() -> Result<Vec<(String, String)>, String> {
 fn list_table_models() -> Result<Vec<(String, String)>, String> {
     let entry = resolve_npm_pi_entry()?;
     let node = crate::backends::cursor_sdk::node_resolve::resolve_node_bin()?;
-    let output = Command::new(node)
-        .arg(&entry)
-        .arg("--list-models")
-        .output()
-        .map_err(|e| format!("spawn npm pi --list-models: {e}"))?;
+    let mut cmd = Command::new(node);
+    cmd.arg(&entry).arg("--list-models");
+    let output = command_output_with_timeout(cmd, pi_list_timeout(), "npm pi --list-models")?;
     if !output.status.success() {
         let err = String::from_utf8_lossy(&output.stderr);
         return Err(format!(

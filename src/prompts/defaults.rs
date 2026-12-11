@@ -97,11 +97,6 @@ mod advice_path_embed_tests {
             "header must render logs_dir to home logs bucket"
         );
         let workspace = ctx.get("workspace_dir").expect("workspace_dir");
-        assert_eq!(
-            Some(workspace.as_str()),
-            ctx.get("malvin_output_path").map(String::as_str),
-            "workspace_dir should be the per-run log directory"
-        );
         assert!(
             header.contains(workspace),
             "header must render workspace_dir to the per-run log directory"
@@ -175,6 +170,7 @@ mod router_header_embed_tests {
             "header must expand all placeholders"
         );
         let header_turn = build_router_header_prompt(RouterHeaderPromptInput {
+            iteration: None,
             store: &store,
             artifacts: &artifacts,
             model: DEFAULT_CLI_MODEL,

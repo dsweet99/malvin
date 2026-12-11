@@ -224,12 +224,5 @@ mod kiss_cov_auto {
     #[test]
     fn kiss_cov_named_file_tree_types() {
         let _: Option<NamedFileEntry> = None;
-        let _ = collect_workspace_named_file_relpaths;
-        let _ = collect_root_named_file_only;
-        let _ = walk_named_files;
-        let _ = stringify!(NamedFileBackup);
-        let _ = stringify!(restore_missing_named_files);
-        let _ = stringify!(restore_present_named_files);
-        let _ = stringify!(copy_rels_into_backup);
     }
 }

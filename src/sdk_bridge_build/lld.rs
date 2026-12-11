@@ -117,22 +117,14 @@ fn emit_mold_bin_linker_args() -> bool {
         return false;
     }
     let ld_shim = shim_dir.join("ld");
-    if !ld_shim.exists() {
-        #[cfg(unix)]
-        {
-            if let Err(e) = std::os::unix::fs::symlink(&mold, &ld_shim) {
-                eprintln!(
-                    "cargo:warning=malvin: mold shim symlink {}: {e}",
-                    ld_shim.display()
-                );
-                return false;
-            }
-        }
-        #[cfg(not(unix))]
-        {
-            let _ = mold;
-            return false;
-        }
+    if !ld_shim.exists()
+        && let Err(e) = std::os::unix::fs::symlink(&mold, &ld_shim)
+    {
+        eprintln!(
+            "cargo:warning=malvin: mold shim symlink {}: {e}",
+            ld_shim.display()
+        );
+        return false;
     }
     println!("cargo:rustc-link-arg-bins=-B{}", shim_dir.display());
     true

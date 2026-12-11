@@ -46,22 +46,43 @@ fn gates_only_short_q_is_router_quiet() {
 #[test]
 fn very_quiet_long_and_double_short_print_nothing() {
     let long = Cli::try_parse_from(["malvin", "--very-quiet", "hello"]).expect("parse");
-    assert_eq!(long.router.verbosity(), crate::cli::shared_opts::Verbosity::Silent);
-    assert_ne!(long.router.verbosity(), crate::cli::shared_opts::Verbosity::DmOnly);
+    assert_eq!(
+        long.router.verbosity(),
+        crate::cli::shared_opts::Verbosity::Silent
+    );
+    assert_ne!(
+        long.router.verbosity(),
+        crate::cli::shared_opts::Verbosity::DmOnly
+    );
     assert_eq!(long.first_request().map(String::as_str), Some("hello"));
 
     let short = Cli::try_parse_from(["malvin", "-qq", "hello"]).expect("parse");
-    assert_eq!(short.router.verbosity(), crate::cli::shared_opts::Verbosity::Silent);
-    assert_ne!(short.router.verbosity(), crate::cli::shared_opts::Verbosity::DmOnly);
+    assert_eq!(
+        short.router.verbosity(),
+        crate::cli::shared_opts::Verbosity::Silent
+    );
+    assert_ne!(
+        short.router.verbosity(),
+        crate::cli::shared_opts::Verbosity::DmOnly
+    );
 
     let clustered = Cli::try_parse_from(["malvin", "-gqq"]).expect("parse");
-    assert_eq!(clustered.router.verbosity(), crate::cli::shared_opts::Verbosity::Silent);
+    assert_eq!(
+        clustered.router.verbosity(),
+        crate::cli::shared_opts::Verbosity::Silent
+    );
     assert!(clustered.router.gates);
 
     let quiet_then_very =
         Cli::try_parse_from(["malvin", "-q", "--very-quiet", "hello"]).expect("parse");
-    assert_eq!(quiet_then_very.router.verbosity(), crate::cli::shared_opts::Verbosity::Silent);
-    assert_ne!(quiet_then_very.router.verbosity(), crate::cli::shared_opts::Verbosity::DmOnly);
+    assert_eq!(
+        quiet_then_very.router.verbosity(),
+        crate::cli::shared_opts::Verbosity::Silent
+    );
+    assert_ne!(
+        quiet_then_very.router.verbosity(),
+        crate::cli::shared_opts::Verbosity::DmOnly
+    );
 }
 
 #[test]

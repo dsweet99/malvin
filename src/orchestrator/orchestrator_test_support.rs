@@ -7,18 +7,16 @@ use crate::prompts::PromptStore;
 
 #[must_use]
 pub fn io_opts() -> AgentIoOptions {
-    AgentIoOptions {
-        no_tee: true,
-        raw_output: true,
-        show_thoughts_on_stdout: false,
-        emit_stdout_markdown: false,
-        log_full_outgoing_prompts: false,
-    }
+    AgentIoOptions::Silent
 }
 
 #[must_use]
 pub fn no_session_client() -> CursorSdkClient {
-    crate::backends::cursor_sdk::cursor_sdk_client_from_raw("cursor:auto", io_opts(), 1)
+    crate::backends::cursor_sdk::cursor_sdk_client_from_raw(
+        "cursor:auto",
+        io_opts(),
+        std::num::NonZeroU32::new(1).unwrap(),
+    )
 }
 
 #[must_use]
@@ -45,8 +43,8 @@ mod tests {
     fn io_opts_disables_tee_and_markdown_and_no_session_client_and_empty_backups_smoke() {
         {
             let o = io_opts();
-            assert!(o.no_tee);
-            assert!(!o.emit_stdout_markdown);
+            assert!(!o.tees());
+            assert!(!o.emit_stdout_markdown());
         }
         {
             let _ = no_session_client();
@@ -62,6 +60,6 @@ mod tests {
     fn workflow_ctx_for_smoke_builds_context() {
         let tmp = tempfile::tempdir().expect("tempdir");
         let (_artifacts, _store, ctx) = workflow_ctx_for_smoke(&tmp, "support_smoke");
-        assert!(ctx.contains_key("plan_path"));
+        assert!(ctx.contains_key("user_request_path"));
     }
 }

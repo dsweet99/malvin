@@ -9,8 +9,10 @@ pub struct ExperimentalFeatures {
 }
 
 #[must_use]
-pub fn parse_experimental_features(text: &str) -> ExperimentalFeatures {
-    let Ok(value) = text.parse::<toml::Value>() else {
+pub fn parse_experimental_features(
+    text: impl crate::config::config_toml::ConfigToml,
+) -> ExperimentalFeatures {
+    let Ok(value) = text.toml() else {
         return ExperimentalFeatures::default();
     };
     let Some(table) = value.get(EXPERIMENTAL_TABLE) else {

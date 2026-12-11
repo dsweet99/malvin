@@ -106,14 +106,4 @@ mod tests {
         let _idle = tests_set_idle_ms_for_test(5_000);
         assert_eq!(sdk_bridge_startup_timeout(), Duration::from_secs(5));
     }
-
-    #[test]
-    fn kiss_cov_sdk_drain_timeout() {
-        let _ = stringify!(DEFAULT_SDK_DRAIN_IDLE_TIMEOUT_MS);
-        let _ = stringify!(SDK_DRAIN_IDLE_SLICE_MAX_MS);
-        let _ = stringify!(sdk_drain_idle_timeout_from_env);
-        let _ = stringify!(sdk_drain_idle_slice);
-        let _ = stringify!(sdk_drain_idle_timeout_from_env_rejects_zero_and_garbage);
-        let _ = stringify!(sdk_drain_idle_slice_caps_at_max);
-    }
 }

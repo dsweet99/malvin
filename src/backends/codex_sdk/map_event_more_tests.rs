@@ -144,36 +144,3 @@ fn maps_collab_image_gen_and_write_tools() {
         [BridgeEvent::ToolCall { summary, .. }] if summary.as_deref() == Some("Edit a.rs")
     ));
 }
-
-#[test]
-fn kiss_cov_codex_map_event_helpers() {
-    let _ = stringify!(assistant_delta);
-    let _ = stringify!(thinking_delta);
-    let _ = stringify!(delta_text);
-    let _ = stringify!(item_tool_event);
-    let _ = stringify!(tool_from_item);
-    let _ = stringify!(tool_phase);
-    let _ = stringify!(tool_name_summary);
-    let _ = stringify!(misc_tool_summary);
-    let _ = stringify!(command_summary);
-    let _ = stringify!(file_change_summary);
-    let _ = stringify!(named_tool_summary);
-    let _ = stringify!(named_tool_label);
-    let _ = stringify!(web_search_summary);
-    let _ = stringify!(image_view_summary);
-    let _ = stringify!(collab_summary);
-    let _ = stringify!(command_from_args);
-    let _ = stringify!(path_from_args);
-    let _ = stringify!(codex_flatten_ws);
-    let _ = stringify!(item_completed_events);
-    let _ = stringify!(reasoning_from_item);
-    let _ = stringify!(joined_strings);
-    let _ = stringify!(usage_event);
-    let _ = stringify!(usage_from_codex);
-    let _ = stringify!(usage_from_turn);
-    let _ = stringify!(usage_object);
-    let _ = stringify!(copy_num);
-    let _ = stringify!(string_part);
-    let _ = stringify!(classified_command);
-    let _ = stringify!(unwrap_shell);
-}

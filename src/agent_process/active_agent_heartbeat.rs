@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::collections::HashSet;
 use std::sync::Mutex;
 
@@ -8,14 +9,12 @@ pub(crate) struct ActiveAgentSandbox {
 
 static ACTIVE_AGENT_SANDBOX: Mutex<Vec<ActiveAgentSandbox>> = Mutex::new(Vec::new());
 
-#[allow(dead_code)]
 pub(crate) fn register_active_agent_process_group(pgid: Option<u32>, spawn_baseline: HashSet<u32>) {
     let Some(pgid) = pgid.filter(|&id| id != 0) else {
         return;
     };
     ACTIVE_AGENT_SANDBOX
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .lock_recover()
         .push(ActiveAgentSandbox {
             pgid,
             spawn_baseline,
@@ -26,37 +25,29 @@ pub(crate) fn unregister_active_agent_process_group(pgid: Option<u32>) {
     let Some(pgid) = pgid.filter(|&id| id != 0) else {
         return;
     };
-    let mut stack = ACTIVE_AGENT_SANDBOX
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut stack = ACTIVE_AGENT_SANDBOX.lock_recover();
     if stack.last().is_some_and(|entry| entry.pgid == pgid) {
         stack.pop();
     }
 }
 
+/// Serializes tests that register, read, or clear the process-wide active-agent registry.
 #[cfg(test)]
 static ACTIVE_AGENT_TEST_LOCK: Mutex<()> = Mutex::new(());
 
-/// Serializes tests that register, read, or clear the process-wide active-agent registry.
 #[cfg(test)]
 pub(crate) fn lock_active_agent_registry_for_test() -> std::sync::MutexGuard<'static, ()> {
-    ACTIVE_AGENT_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+    ACTIVE_AGENT_TEST_LOCK.lock_recover()
 }
 
 #[cfg(test)]
 pub(crate) fn clear_active_agent_process_groups_for_test() {
-    ACTIVE_AGENT_SANDBOX
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .clear();
+    ACTIVE_AGENT_SANDBOX.lock_recover().clear();
 }
 
 fn current_active_agent_sandbox() -> Option<ActiveAgentSandbox> {
     ACTIVE_AGENT_SANDBOX
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .lock_recover()
         .last()
         .map(|entry| ActiveAgentSandbox {
             pgid: entry.pgid,
@@ -83,21 +74,15 @@ pub fn active_agent_heartbeat_stats() -> Option<String> {
     format_agent_stats(entry.pgid, &entry.spawn_baseline)
 }
 
-#[cfg(unix)]
 fn format_agent_stats(pgid: u32, spawn_baseline: &HashSet<u32>) -> Option<String> {
     let sample = crate::agent_process::malvin_sandbox::malvin_session_memory_sample(
         Some(pgid),
         spawn_baseline,
     )?;
     let procs = crate::agent_process::sandbox_monitor_pids(Some(pgid), spawn_baseline).len();
-    let bytes_label = crate::workspace::log_gc::format_freed(sample.bytes);
+    let bytes_label = crate::byte_size::format_bytes(sample.bytes);
     let metric = sample.metric.label();
     Some(format!("sandbox: {bytes_label} {metric}, {procs} procs"))
-}
-
-#[cfg(not(unix))]
-fn format_agent_stats(_pgid: u32, _: &HashSet<u32>) -> Option<String> {
-    None
 }
 
 #[cfg(test)]
@@ -108,11 +93,6 @@ mod kiss_cov_auto {
     #[test]
     fn kiss_cov_active_agent_heartbeat_privates() {
         let _: Option<ActiveAgentSandbox> = None;
-        let _ = current_active_agent_sandbox;
-        let _ = format_agent_stats;
-        let _ = register_active_agent_process_group;
-        let _ = unregister_active_agent_process_group;
-        let _ = active_agent_heartbeat_stats;
     }
 }
 
@@ -174,7 +154,5 @@ mod kiss_cov_gate_refs {
     fn kiss_cov_unit_names() {
         let _: Option<ActiveAgentSandbox> = None;
         let _: Option<ActiveAgentStatsSource> = None;
-        let _ = current_active_agent_sandbox;
-        let _ = format_agent_stats;
     }
 }

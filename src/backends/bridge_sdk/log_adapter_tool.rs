@@ -1,7 +1,8 @@
+use crate::sync_recover::MutexExt;
 use std::time::{Duration, Instant};
 
-use crate::agent_process::AcpJsonlTrace;
-use crate::output::{AcpTeeDirection, AcpTeeStdoutEvent, WHO_T};
+use crate::agent_process::AgentJsonlTrace;
+use crate::output::{AgentTeeDirection, AgentTeeStdoutEvent, WHO_T};
 use crate::tool_summary::{humanize_duration, tool_summary_stdout_display};
 
 use super::bridge_sdk::spawn_args::ToolCallStart;
@@ -11,7 +12,7 @@ pub(crate) fn append_trace_line(session: &StreamLog, line: &str) {
     let Some(path) = session.trace_path.as_ref() else {
         return;
     };
-    let trace = AcpJsonlTrace::new(path.clone(), "sdk".into());
+    let trace = AgentJsonlTrace::new(path.clone(), "sdk".into());
     trace.append_line("in", line);
 }
 
@@ -65,7 +66,7 @@ pub(crate) fn emit_tool(session: &StreamLog, fields: ToolCallFields<'_>) {
 
 fn finish_tool_call(session: &StreamLog, input: &DoneLineInput<'_>, error: Option<&str>) {
     let plain = format_tool_done_line(session, input);
-    if session.io.no_tee || session.io.raw_output {
+    if !session.io.tees() {
         return;
     }
     let plain = append_tool_error(plain, input.phase, error);
@@ -73,11 +74,7 @@ fn finish_tool_call(session: &StreamLog, input: &DoneLineInput<'_>, error: Optio
 }
 
 pub(crate) fn clear_tool_starts(session: &StreamLog) {
-    session
-        .tool_starts
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .clear();
+    session.tool_starts.lock_recover().clear();
 }
 
 const ANON_TOOL_ID: &str = "__malvin_anon_tool__";
@@ -86,10 +83,7 @@ fn note_tool_start(session: &StreamLog, tool_call_id: Option<&str>, summary: &st
     let id = tool_call_id
         .filter(|s| !s.is_empty())
         .unwrap_or(ANON_TOOL_ID);
-    let mut starts = session
-        .tool_starts
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut starts = session.tool_starts.lock_recover();
     starts.insert(
         id.to_string(),
         ToolCallStart {
@@ -100,10 +94,7 @@ fn note_tool_start(session: &StreamLog, tool_call_id: Option<&str>, summary: &st
 }
 
 fn take_tool_start(session: &StreamLog, tool_call_id: Option<&str>) -> Option<ToolCallStart> {
-    let mut starts = session
-        .tool_starts
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut starts = session.tool_starts.lock_recover();
     if let Some(id) = tool_call_id.filter(|s| !s.is_empty()) {
         return starts.remove(id);
     }
@@ -138,9 +129,7 @@ fn record_completed_tool_wall(session: &StreamLog, name: Option<&str>, elapsed: 
     let Some(timing) = session.timing.as_ref() else {
         return;
     };
-    let mut guard = timing
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut guard = timing.lock_recover();
     guard.add_tool_call_wall(crate::tool_summary::sdk_tool_kind(name), elapsed);
 }
 
@@ -177,13 +166,13 @@ pub(super) fn append_tool_error(line: String, phase: &str, error: Option<&str>) 
 fn tee_tool_line(session: &StreamLog, plain: &str) {
     let display = tool_summary_stdout_display(plain);
     let ts = crate::output::timestamp_now_string();
-    crate::output::print_stdout_acp_tool_summary_tee(
-        &AcpTeeStdoutEvent {
-            direction: AcpTeeDirection::FromAgent,
+    crate::output::print_stdout_agent_tool_summary_tee(
+        &AgentTeeStdoutEvent {
+            direction: AgentTeeDirection::FromAgent,
             who: WHO_T,
             line: plain,
             ts: &ts,
-            emit_stdout_markdown: session.io.emit_stdout_markdown,
+            emit_stdout_markdown: session.io.emit_stdout_markdown(),
             dim_payload: false,
         },
         &display,
@@ -243,13 +232,7 @@ mod tests {
         use super::super::bridge_sdk::stream_log::StreamLog;
         use std::sync::{Arc, Mutex};
         let timing = Arc::new(Mutex::new(crate::run_timing::RunTiming::default()));
-        let mut session = StreamLog::new(crate::agent_process::AgentIoOptions {
-            no_tee: true,
-            raw_output: true,
-            show_thoughts_on_stdout: false,
-            emit_stdout_markdown: false,
-            log_full_outgoing_prompts: false,
-        });
+        let mut session = StreamLog::new(crate::agent_process::AgentIoOptions::Silent);
         session.timing = Some(Arc::clone(&timing));
         super::emit_tool(
             &session,
@@ -272,7 +255,13 @@ mod tests {
                 error: None,
             },
         );
-        let ms = timing.lock().unwrap().counters.tool_walls.total().as_millis();
+        let ms = timing
+            .lock()
+            .unwrap()
+            .counters
+            .tool_walls
+            .total()
+            .as_millis();
         assert!(ms >= 10, "tool wall ms={ms}");
     }
 

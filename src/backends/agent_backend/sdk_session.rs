@@ -4,6 +4,7 @@ use std::pin::Pin;
 
 use crate::agent_process::AgentError;
 use crate::backends::bridge_sdk::{BridgeSession, ChildProcessSession, StreamLog};
+use crate::backends::agy_cli::AgySession;
 use crate::backends::codex_sdk::CodexSession;
 use crate::backends::pi_backend::NpmPiSession;
 
@@ -44,6 +45,16 @@ impl BackendSession for BridgeSession {
 }
 
 impl BackendSession for NpmPiSession {
+    fn send_prompt<'a>(&'a self, prompt: &'a str) -> SessionFuture<'a> {
+        Box::pin(Self::send_prompt(self, prompt))
+    }
+
+    fn shutdown(self: Box<Self>) -> SessionFuture<'static> {
+        Box::pin(Self::shutdown(*self))
+    }
+}
+
+impl BackendSession for AgySession {
     fn send_prompt<'a>(&'a self, prompt: &'a str) -> SessionFuture<'a> {
         Box::pin(Self::send_prompt(self, prompt))
     }

@@ -12,7 +12,10 @@ pub(crate) fn tidy_router_with_gates_forced(router: &RouterOpts) -> RouterOpts {
     forced
 }
 
-pub async fn run_tidy(max_loops: usize, opts: AgentRouteOpts<'_>) -> Result<(), crate::cli::CliError> {
+pub async fn run_tidy(
+    max_loops: usize,
+    opts: AgentRouteOpts<'_>,
+) -> Result<(), crate::cli::CliError> {
     let router = tidy_router_with_gates_forced(opts.router);
     run_router(
         RouterArgs {
@@ -25,16 +28,4 @@ pub async fn run_tidy(max_loops: usize, opts: AgentRouteOpts<'_>) -> Result<(), 
         },
     )
     .await
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn kiss_cov_run_tidy_symbol() {
-        let _ = run_tidy;
-        let _ = TIDY_ROUTER_REQUEST;
-        let _ = tidy_router_with_gates_forced;
-    }
 }

@@ -18,6 +18,11 @@ fn remote_paths_mirror_local_paths() {
         p.logs_dir
             .ends_with(&crate::workspace_logs_hash(Path::new("/home/alice/proj")))
     );
+    let local = crate::malvin_logs_root(Path::new("/home/alice/proj"));
+    let local_rel = local
+        .strip_prefix(crate::malvin_user_home_root())
+        .expect("local logs root under malvin home");
+    assert!(Path::new(&p.logs_dir).ends_with(local_rel));
     assert_eq!(p.config_path(), "/home/alice/.malvinconf/config.toml");
     assert_eq!(p.script_env()["MALVIN_MODAL_WORK"], "/home/alice/proj");
     let env = p.malvin_env([("K".to_string(), "v".to_string())].into());
@@ -150,4 +155,46 @@ fn model_lists_prepare_each_backend_once_and_copy_all_login_files() {
     assert!(layers[1][0].contains("pi-coding-agent@"));
     assert!(login_files_for(models, tmp.path()).unwrap().contains(&auth));
     assert!(setups_for("cursor:auto,").is_err());
+}
+
+#[test]
+fn agy_models_are_refused_on_modal_with_a_clear_message() {
+    let home = tempfile::tempdir().expect("tempdir");
+    let setup = setup_for("agy:gemini-4-hydrogen").expect("setup");
+    let model = crate::config::model_id::parse_model_id("agy:gemini-4-hydrogen").expect("model");
+    let err = setup
+        .credential_preflight(&model, home.path())
+        .expect_err("agy is local-only");
+    assert!(err.contains("does not support agy:"), "{err}");
+    assert!(setup.image_layer(home.path()).is_none());
+    assert!(setup.sandbox_env().is_empty());
+    assert!(setup.login_files(home.path()).is_empty());
+}
+
+#[test]
+fn custom_credential_dirs_are_copied_and_forwarded_to_the_sandbox() {
+    let _g = crate::test_support::test_utils::test_env_lock();
+    let home = tempfile::tempdir().unwrap();
+    let codex_dir = home.path().join("custom-codex");
+    let pi_dir = home.path().join("custom-pi");
+    std::fs::create_dir_all(&codex_dir).unwrap();
+    std::fs::create_dir_all(&pi_dir).unwrap();
+    std::fs::write(codex_dir.join("auth.json"), "{}").unwrap();
+    std::fs::write(pi_dir.join("auth.json"), "{}").unwrap();
+    let codex_var = codex_dir.display().to_string();
+    let pi_var = pi_dir.display().to_string();
+    crate::agent_process::with_env("CODEX_HOME", Some(&codex_var), || {
+        crate::agent_process::with_env("PI_CODING_AGENT_DIR", Some(&pi_var), || {
+            crate::agent_process::with_env("OPENAI_API_KEY", None, || {
+                let codex = setup_for("codex:x").unwrap();
+                assert_eq!(codex.login_files(home.path()), vec![codex_dir.join("auth.json")]);
+                assert_eq!(codex.sandbox_env()["CODEX_HOME"], codex_var);
+                let model = crate::config::model_id::parse_model_id("codex:x").unwrap();
+                assert!(codex.credential_preflight(&model, home.path()).is_ok());
+                let pi = setup_for("pi:openai/x").unwrap();
+                assert_eq!(pi.login_files(home.path()), vec![pi_dir.join("auth.json")]);
+                assert_eq!(pi.sandbox_env()["PI_CODING_AGENT_DIR"], pi_var);
+            });
+        });
+    });
 }

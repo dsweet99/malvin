@@ -62,8 +62,8 @@ fn done_line_bolds_read_verb_without_colon_prefix() {
 fn byte_size_suffixes_use_dim_grey() {
     for (plain, segment) in [
         ("Read file.bbb · 123 B · 1ms", "123 B"),
-        ("Read x · 4 KB · 1ms", "4 KB"),
-        ("Read x · 2 MB · 1ms", "2 MB"),
+        ("Read x · 4 KiB · 1ms", "4 KiB"),
+        ("Read x · 2.5 MiB · 1ms", "2.5 MiB"),
     ] {
         let styled = apply_tool_summary_ansi(plain);
         let dim = format!("{ANSI_DIM}{segment}{ANSI_RESET}");
@@ -112,7 +112,7 @@ fn split_outer_brackets_and_byte_size_segments() {
     assert_eq!(split_outer_brackets("plain"), ("", "plain", ""));
     assert!(is_byte_size_segment("123 B"));
     assert!(!is_byte_size_segment("foo"));
-    let styled = apply_tool_summary_ansi("[Read x · 4 KB]");
+    let styled = apply_tool_summary_ansi("[Read x · 4 KiB]");
     assert!(styled.contains('[') && styled.contains(']'));
     let dimmed = format!(
         "{ANSI_DIM}{}{ANSI_RESET}",

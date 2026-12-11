@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
@@ -89,9 +90,7 @@ fn run_dir_session_id(run_dir: &Path) -> Option<String> {
 }
 
 fn activate(env: &HerdrEnv, agent_session_id: Option<&str>, run_dir: Option<&Path>) {
-    let mut guard = session_mutex()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut guard = session_mutex().lock_recover();
     guard.active = true;
     guard.pane_id = env.pane_id.clone();
     guard.socket_path = env.socket_path.clone();
@@ -199,9 +198,7 @@ struct Snapshot {
 }
 
 fn active_snapshot() -> Option<Snapshot> {
-    let guard = session_mutex()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let guard = session_mutex().lock_recover();
     if !guard.active {
         return None;
     }
@@ -214,9 +211,7 @@ fn active_snapshot() -> Option<Snapshot> {
 }
 
 fn take_teardown_snapshot() -> Option<Snapshot> {
-    let mut guard = session_mutex()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut guard = session_mutex().lock_recover();
     if guard.pane_id.is_empty() || guard.socket_path.as_os_str().is_empty() {
         return None;
     }
@@ -230,9 +225,7 @@ fn take_teardown_snapshot() -> Option<Snapshot> {
 }
 
 fn clear_session() {
-    let mut guard = session_mutex()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut guard = session_mutex().lock_recover();
     *guard = Session::default();
 }
 
@@ -243,17 +236,12 @@ pub(crate) fn reset_session_for_test() {
 
 #[cfg(test)]
 pub(crate) fn session_active_for_test() -> bool {
-    session_mutex()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .active
+    session_mutex().lock_recover().active
 }
 
 #[cfg(test)]
 pub(crate) fn session_has_binding_for_test() -> bool {
-    let guard = session_mutex()
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let guard = session_mutex().lock_recover();
     !guard.pane_id.is_empty() && !guard.socket_path.as_os_str().is_empty()
 }
 

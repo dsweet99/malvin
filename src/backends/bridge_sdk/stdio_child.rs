@@ -15,6 +15,7 @@ pub(crate) struct MemWatchArgs<'a> {
     pub reader_dead: &'a std::sync::Arc<std::sync::atomic::AtomicBool>,
     pub spawn_pid_baseline: &'a std::collections::HashSet<u32>,
     pub run_dir: Option<&'a std::path::Path>,
+    pub gate_iteration: &'a crate::gate_loop_session::GateIterationCell,
 }
 
 pub(crate) struct SpawnedStdio {
@@ -71,6 +72,7 @@ impl StdioChild {
             reader_dead: &self.reader_dead,
             spawn_pid_baseline: &self.spawn_pid_baseline,
             run_dir: self.log.run_dir.as_deref(),
+            gate_iteration: &self.log.gate_iteration,
         }
     }
 

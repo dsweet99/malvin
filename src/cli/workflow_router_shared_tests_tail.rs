@@ -49,18 +49,6 @@ macro_rules! router_workflow_context_without_gates {
 }
 
 #[macro_export]
-macro_rules! write_checks_do_not_pass_for_artifacts {
-    ($artifacts:expr) => {{
-        let path = $artifacts.artifact_review_md();
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).expect("review parent");
-        }
-        std::fs::write(path, b"Checks do not pass\n").expect("review marker");
-        Ok::<(), String>(())
-    }};
-}
-
-#[macro_export]
 macro_rules! gate_iteration_context {
     ($base:expr, $artifacts:expr, $path:expr, $iteration:expr) => {{
         let mut ctx = $base.clone();
@@ -142,4 +130,32 @@ pub(crate) fn gitignore_restore_failure_fixture(
     std::fs::remove_file(work.join(".gitignore")).expect("remove gitignore");
     std::fs::create_dir(work.join(".gitignore")).expect("gitignore dir");
     (artifacts, backups)
+}
+
+pub(crate) fn post_gate_restore_keeps_gitignore_created_by_gate_command() {
+    malvin::test_support::test_utils::with_isolated_home(|_| {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let work = tmp.path();
+        malvin::test_support::test_utils::ensure_git_repo(work);
+        std::fs::write(work.join(".gitignore"), "target/\n").expect("root gitignore");
+        std::fs::create_dir_all(work.join(".malvin")).expect("mkdir");
+        std::fs::write(
+            work.join(".malvin/gates"),
+            "mkdir -p .pytest_cache && printf '*\\n' > .pytest_cache/.gitignore\n",
+        )
+        .expect("gates");
+        let artifacts = malvin::artifacts::create_run_artifacts_from_text("code", Some(work))
+            .expect("artifacts");
+        let backups = malvin::artifacts::SessionDotfileBackups::snapshot(work).expect("snapshot");
+        run_router_workspace_gates(&artifacts, &backups, true).expect("gates pass");
+        assert_eq!(
+            std::fs::read_to_string(work.join(".pytest_cache/.gitignore")).ok(),
+            Some("*\n".to_string()),
+            "a .gitignore written by a gate command (pytest's cache) must survive the post-gate restore"
+        );
+        assert_eq!(
+            std::fs::read_to_string(work.join(".gitignore")).expect("root"),
+            "target/\n"
+        );
+    });
 }

@@ -106,8 +106,7 @@ fn leftover_lock_file_does_not_block_but_a_held_lock_times_out() {
     std::fs::write(dir.path().join("facts.jsonl.lock"), "").expect("leftover lock file");
     let first = parse_args(&args(&["fact_id=one", "fact=x"])).expect("parse");
     append_fact_at(&path, &first).expect("a lock file left by a killed process must not block");
-    let held =
-        crate::cli::atomic_file::lock_beside(&path, std::time::Duration::ZERO).expect("hold");
+    let held = crate::atomic_file::lock_beside(&path, std::time::Duration::ZERO).expect("hold");
     let second = parse_args(&args(&["fact_id=two", "fact=x"])).expect("parse");
     let err = append_fact_at(&path, &second).expect_err("locked");
     assert!(err.contains("locked"), "{err}");

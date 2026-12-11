@@ -1,6 +1,4 @@
-use super::session_turn::{
-    TurnState, agent_message_from_turn, rpc_error, thread_became_idle, turn_is_complete,
-};
+use super::session_turn::{TurnState, agent_message_from_turn, rpc_error, turn_is_complete};
 use super::session_turn_done::{finish_codex_status, turn_duration_ms};
 use crate::agent_process::agent_string_is_insufficient_funds;
 use serde_json::json;
@@ -74,14 +72,6 @@ fn agent_text_comes_from_items_not_last_agent_message() {
         agent_message_from_turn(&json!({}), "delta".into()).as_deref(),
         Some("delta")
     );
-    assert!(thread_became_idle(
-        "thread/status/changed",
-        &json!({"params":{"status":{"type":"idle"}}})
-    ));
-    assert!(!thread_became_idle(
-        "thread/status/changed",
-        &json!({"params":{"status":{"type":"active"}}})
-    ));
 }
 
 fn idle_status_does_not_complete_a_turn() {
@@ -163,11 +153,6 @@ fn run_done_uses_shared_finished_status_and_usage() {
     }
 }
 
-fn kiss_cov_run_done_status_serde() {
-    let _ = stringify!(serialize);
-    let _ = stringify!(deserialize);
-}
-
 #[test]
 fn merged_failed_and_interrupted_turns_are_errors() {
     failed_and_interrupted_turns_are_errors();
@@ -177,5 +162,4 @@ fn merged_failed_and_interrupted_turns_are_errors() {
     idle_status_does_not_complete_a_turn();
     turn_duration_and_canonical_failure_status();
     run_done_uses_shared_finished_status_and_usage();
-    kiss_cov_run_done_status_serde();
 }

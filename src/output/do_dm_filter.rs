@@ -1,8 +1,9 @@
+use crate::sync_recover::MutexExt;
 use std::sync::Mutex;
 
-use super::stdout_mode::{StdoutMode, StdoutModeGuard, enter_stdout_mode};
 #[cfg(test)]
 use super::stdout_mode::set_stdout_mode;
+use super::stdout_mode::{StdoutMode, StdoutModeGuard, enter_stdout_mode};
 
 use super::code_fence::CodeFence;
 use super::sentinel::{DM_END, DM_START, is_sentinel_line, may_become_sentinel_line};
@@ -36,9 +37,7 @@ pub fn set_do_dm_stdout_mode(enabled: bool) {
 }
 
 pub(crate) fn reset_do_dm_filter() {
-    let mut guard = FILTER
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut guard = FILTER.lock_recover();
     *guard = DmFilter::default();
 }
 
@@ -52,17 +51,13 @@ pub fn feed_do_dm_stdout_text(text: &str) {
 }
 
 fn take_filter_appending(text: &str) -> DmFilter {
-    let mut guard = FILTER
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut guard = FILTER.lock_recover();
     guard.buf.push_str(text);
     std::mem::take(&mut *guard)
 }
 
 fn store_filter(mut filter: DmFilter) {
-    let mut guard = FILTER
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut guard = FILTER.lock_recover();
     if !guard.buf.is_empty() {
         filter.buf.push_str(&guard.buf);
     }
@@ -89,9 +84,8 @@ fn take_outside_progress(filter: &mut DmFilter) -> bool {
     };
     let line = &filter.buf[..nl];
     let rest = filter.buf[nl + 1..].to_string();
-    let opens_dm = !filter.fence.observe(line)
-        && !filter.fence.is_open()
-        && is_sentinel_line(line, DM_START);
+    let opens_dm =
+        !filter.fence.observe(line) && !filter.fence.is_open() && is_sentinel_line(line, DM_START);
     filter.buf = rest;
     filter.inside = opens_dm;
     true

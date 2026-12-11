@@ -112,18 +112,6 @@ impl PromptStore {
         )))
     }
 
-    pub fn render(
-        &self,
-        filename: &str,
-        context: &HashMap<String, String>,
-    ) -> Result<String, PromptError> {
-        let prompt_text = self.prompt_text(filename)?;
-        let mut render_context: HashMap<String, String> = context.clone();
-        render_context.insert("coding_rules".to_string(), String::new());
-        enforce_template_placeholders_resolved_in(&prompt_text, &render_context, Some(filename))?;
-        Ok(render_template(&prompt_text, &render_context))
-    }
-
     pub fn render_prompt_only(
         &self,
         filename: &str,

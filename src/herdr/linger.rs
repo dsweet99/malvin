@@ -1,6 +1,6 @@
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use super::request::{next_seq, pane_get, pane_read, release_agent};
 use super::send::send_request_reply;
@@ -80,29 +80,27 @@ fn linger_ending(socket: &Path, pane: &str, poll: Duration, max_linger: Duration
     let Some(baseline) = read_visible(socket, pane) else {
         return Verdict::Release;
     };
-    let deadline = Instant::now() + max_linger;
     let mut errors = 0_u32;
-    while Instant::now() < deadline {
-        std::thread::sleep(poll);
+    crate::poll_until::poll_until(max_linger, poll, || {
         match poll_pane(socket, pane, &baseline) {
-            Ok(Verdict::Wait) => errors = 0,
-            Ok(ending) => return ending,
+            Ok(Verdict::Wait) => {
+                errors = 0;
+                None
+            }
+            Ok(ending) => Some(ending),
             Err(()) => {
                 errors += 1;
-                if errors >= MAX_CONSECUTIVE_ERRORS {
-                    return Verdict::Release;
-                }
+                (errors >= MAX_CONSECUTIVE_ERRORS).then_some(Verdict::Release)
             }
         }
-    }
-    Verdict::Release
+    })
+    .unwrap_or(Verdict::Release)
 }
 
 fn wait_for_parent_exit(pid: u32) {
-    let deadline = Instant::now() + PARENT_EXIT_WAIT;
-    while crate::agent_process::pid_alive(pid) && Instant::now() < deadline {
-        std::thread::sleep(POLL);
-    }
+    let _ = crate::poll_until::poll_until(PARENT_EXIT_WAIT, POLL, || {
+        (!crate::agent_process::pid_alive(pid)).then_some(())
+    });
 }
 
 #[derive(Debug, PartialEq, Eq)]

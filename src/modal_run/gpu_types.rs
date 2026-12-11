@@ -58,11 +58,7 @@ pub fn load_record(path: &Path) -> Option<GpuTypesRecord> {
 }
 
 pub fn save_record(path: &Path, record: &GpuTypesRecord) -> Result<(), String> {
-    if let Some(parent) = path.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
-    let json = serde_json::to_string_pretty(record).map_err(|e| e.to_string())?;
-    std::fs::write(path, json).map_err(|e| format!("write {}: {e}", path.display()))
+    crate::atomic_file::write_json_pretty(path, record)
 }
 
 fn fetch_record(url: &str, now_secs: u64) -> Option<GpuTypesRecord> {
@@ -75,7 +71,11 @@ fn fetch_record(url: &str, now_secs: u64) -> Option<GpuTypesRecord> {
 }
 
 const fn is_fresh(record: &GpuTypesRecord, now_secs: u64) -> bool {
-    now_secs.saturating_sub(record.fetched_secs) < GPU_TYPES_REFRESH_INTERVAL_SECS
+    crate::clock::age_is_within(
+        record.fetched_secs,
+        now_secs,
+        GPU_TYPES_REFRESH_INTERVAL_SECS,
+    )
 }
 
 #[must_use]

@@ -19,24 +19,7 @@ pub(super) fn has_cumulative_usage(value: &Value) -> bool {
         || params.pointer("/turn/tokenUsage/total").is_some()
 }
 
-pub(super) fn cumulative_usage_delta(slot: &mut Option<Value>, next: &Value) -> Value {
-    let prior = slot.replace(next.clone());
-    let Some(prior) = prior else {
-        return next.clone();
-    };
-    let (Some(previous), Some(current)) = (prior.as_object(), next.as_object()) else {
-        return next.clone();
-    };
-    let delta = current
-        .iter()
-        .filter_map(|(key, value)| {
-            let current = value.as_u64()?;
-            let previous = previous.get(key).and_then(Value::as_u64).unwrap_or(0);
-            Some((key.clone(), Value::from(current.saturating_sub(previous))))
-        })
-        .collect();
-    Value::Object(delta)
-}
+pub(super) use crate::backends::bridge_sdk::cumulative_usage_delta;
 
 fn usage_from_codex(params: &Value) -> Option<Value> {
     let last = usage_object(params)?;
@@ -116,17 +99,6 @@ mod tests {
         usage_from_codex,
     };
     use serde_json::json;
-
-    #[test]
-    fn kiss_cov_map_event_usage() {
-        let _ = stringify!(usage_event);
-        let _ = stringify!(usage_from_turn);
-        let _ = stringify!(usage_from_codex);
-        let _ = stringify!(usage_object);
-        let _ = stringify!(copy_num);
-        let _ = stringify!(has_cumulative_usage);
-        let _ = stringify!(cumulative_usage_delta);
-    }
 
     #[test]
     fn token_usage_total_wins_over_last() {

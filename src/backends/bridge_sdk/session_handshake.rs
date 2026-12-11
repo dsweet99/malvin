@@ -1,3 +1,4 @@
+use crate::sync_recover::MutexExt;
 use tokio::time::Instant;
 
 use crate::agent_process::AgentError;
@@ -15,7 +16,7 @@ async fn read_event_with_timeout(
     tokio::time::timeout(timeout, read_event(session))
         .await
         .unwrap_or_else(|_| {
-            Err(AgentError(format!(
+            Err(AgentError::session_dead(format!(
                 "{} waiting for {waiting_for} after {timeout:?} of silence",
                 crate::config::model_id::ModelBackend::Cursor.drain_idle_prefix()
             )))
@@ -27,7 +28,7 @@ async fn wait_for_ok(session: &BridgeSession) -> Result<(), AgentError> {
     loop {
         let remaining = deadline.saturating_duration_since(Instant::now());
         if remaining.is_zero() {
-            return Err(AgentError(format!(
+            return Err(AgentError::session_dead(format!(
                 "{} waiting for ok after {:?} (startup handshake deadline)",
                 crate::config::model_id::ModelBackend::Cursor.drain_idle_prefix(),
                 sdk_bridge_startup_timeout()
@@ -36,14 +37,11 @@ async fn wait_for_ok(session: &BridgeSession) -> Result<(), AgentError> {
         match read_event_with_timeout(session, "ok", remaining).await? {
             BridgeEvent::Ok { agent_id } => {
                 if let Some(id) = agent_id {
-                    *session
-                        .agent_id
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(id);
+                    *session.agent_id.lock_recover() = Some(id);
                 }
                 return Ok(());
             }
-            BridgeEvent::Fatal { message, .. } => return Err(AgentError(message)),
+            BridgeEvent::Fatal { message, .. } => return Err(AgentError::classified(message)),
             _ => {}
         }
     }

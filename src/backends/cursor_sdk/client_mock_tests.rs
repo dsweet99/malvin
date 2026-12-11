@@ -1,34 +1,34 @@
 use crate::agent_process::{AgentIoOptions, CoderPromptOptions};
 use crate::backends::cursor_sdk::CursorSdkClient;
+use crate::sync_recover::MutexExt;
 
 pub(super) fn mock_io() -> AgentIoOptions {
-    AgentIoOptions {
-        no_tee: true,
-        raw_output: true,
-        show_thoughts_on_stdout: false,
-        emit_stdout_markdown: false,
-        log_full_outgoing_prompts: false,
-    }
+    AgentIoOptions::Silent
 }
 
-pub(super) fn install_mock_bridge_env(mock: &std::path::Path) {
+pub(super) fn install_mock_bridge_env(
+    mock: &std::path::Path,
+) -> crate::test_support::test_utils::SavedEnvVars {
+    let saved = crate::test_support::test_utils::SavedEnvVars::capture(&[
+        "MALVIN_CURSOR_SDK_BRIDGE",
+        "CURSOR_API_KEY",
+        crate::agent_process::MALVIN_TEST_NO_REAL_AGENT_ENV,
+        "MOCK_BRIDGE_ONCE_DIR",
+    ]);
     unsafe {
         std::env::set_var("MALVIN_CURSOR_SDK_BRIDGE", mock);
         std::env::set_var("CURSOR_API_KEY", "test-key");
         std::env::set_var(crate::agent_process::MALVIN_TEST_NO_REAL_AGENT_ENV, "1");
     }
-}
-
-pub(super) fn clear_mock_bridge_env() {
-    unsafe {
-        std::env::remove_var("MALVIN_CURSOR_SDK_BRIDGE");
-        std::env::remove_var("MOCK_BRIDGE_ONCE_DIR");
-    }
+    saved
 }
 
 pub(super) fn mock_client(run_dir: &std::path::Path) -> CursorSdkClient {
-    let mut client =
-        crate::backends::cursor_sdk::cursor_sdk_client_from_raw("cursor:auto", mock_io(), 1);
+    let mut client = crate::backends::cursor_sdk::cursor_sdk_client_from_raw(
+        "cursor:auto",
+        mock_io(),
+        std::num::NonZeroU32::new(1).unwrap(),
+    );
     client.prompts_log_run_dir = Some(run_dir.to_path_buf());
     client
 }
@@ -93,7 +93,7 @@ async fn run_prompt_and_assert_usage(
 #[tokio::test]
 async fn cursor_sdk_client_mock_bridge_prompt_records_usage() {
     let _guard = crate::test_support::test_utils::test_env_lock();
-    install_mock_bridge_env(&mock_bridge_path());
+    let _env = install_mock_bridge_env(&mock_bridge_path());
     let tmp = tempfile::tempdir().expect("tmp");
     let mut client = mock_client(tmp.path());
     let timing = client.attach_run_timing_for_session();
@@ -104,13 +104,12 @@ async fn cursor_sdk_client_mock_bridge_prompt_records_usage() {
         Some("mock reply")
     );
     client.end_coder_session().await.expect("end");
-    clear_mock_bridge_env();
 }
 
 #[tokio::test]
 async fn cursor_sdk_client_mock_bridge_reuses_one_process_for_many_prompts() {
     let _guard = crate::test_support::test_utils::test_env_lock();
-    install_mock_bridge_env(&mock_bridge_path());
+    let _env = install_mock_bridge_env(&mock_bridge_path());
     let tmp = tempfile::tempdir().expect("tmp");
     let mut client = mock_client(tmp.path());
     let timing = client.attach_run_timing_for_session();
@@ -122,20 +121,23 @@ async fn cursor_sdk_client_mock_bridge_reuses_one_process_for_many_prompts() {
     assert!(client.has_open_coder_session());
     let (steps, tokens_in, tokens_out) = {
         let g = timing.lock().unwrap();
-        (g.counters.steps, g.counters.tokens_in, g.counters.tokens_out)
+        (
+            g.counters.steps,
+            g.counters.tokens_in,
+            g.counters.tokens_out,
+        )
     };
     assert!(steps >= 2);
     assert_eq!(tokens_in, Some(22));
     assert_eq!(tokens_out, Some(14));
     client.end_coder_session().await.expect("end");
     assert!(!client.has_open_coder_session());
-    clear_mock_bridge_env();
 }
 
 #[tokio::test]
 async fn cursor_sdk_warm_start_attach_after_begin_records_usage() {
     let _guard = crate::test_support::test_utils::test_env_lock();
-    install_mock_bridge_env(&mock_bridge_path());
+    let _env = install_mock_bridge_env(&mock_bridge_path());
     let tmp = tempfile::tempdir().expect("tmp");
     let mut client = mock_client(tmp.path());
     client.begin_coder_session(tmp.path()).await.expect("begin");
@@ -144,7 +146,6 @@ async fn cursor_sdk_warm_start_attach_after_begin_records_usage() {
     client.set_run_timing(Some(std::sync::Arc::clone(&timing)));
     assert_session_timing_synced(&client);
     client.end_coder_session().await.expect("end");
-    clear_mock_bridge_env();
 }
 
 #[allow(clippy::future_not_send)]
@@ -152,9 +153,7 @@ async fn prompt_need_dm_with_capture(
     client: &mut CursorSdkClient,
     log: &std::path::Path,
 ) -> String {
-    let _dm = crate::output::DO_DM_TEST_LOCK
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _dm = crate::output::DO_DM_TEST_LOCK.lock_recover();
     crate::output::set_do_dm_stdout_mode(true);
     crate::output::enable_stdout_capture();
     client
@@ -187,7 +186,7 @@ fn assert_dm_hello(out: &str, client: &CursorSdkClient) {
 #[tokio::test]
 async fn cursor_sdk_run_done_result_feeds_do_dm_stdout() {
     let _guard = crate::test_support::test_utils::test_env_lock();
-    install_mock_bridge_env(&mock_bridge_path());
+    let _env = install_mock_bridge_env(&mock_bridge_path());
     let tmp = tempfile::tempdir().expect("tmp");
     let mut client = mock_client(tmp.path());
     let _ = client.attach_run_timing_for_session();
@@ -195,5 +194,4 @@ async fn cursor_sdk_run_done_result_feeds_do_dm_stdout() {
     let out = prompt_need_dm_with_capture(&mut client, &tmp.path().join("prompts.log")).await;
     assert_dm_hello(&out, &client);
     client.end_coder_session().await.expect("end");
-    clear_mock_bridge_env();
 }

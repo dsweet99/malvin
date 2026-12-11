@@ -15,8 +15,8 @@ pub(super) fn dm_emit_enabled() -> bool {
 
 #[cfg(test)]
 pub(crate) use dm_relay_mark::mark_line;
-pub(super) use dm_relay_mark::publish_mark;
 pub(crate) use dm_relay_mark::parse_dm_emit_mark;
+pub(super) use dm_relay_mark::publish_mark;
 
 #[cfg(test)]
 thread_local! {

@@ -28,5 +28,4 @@ fn kiss_cov_repo_gates_test_helpers() {
     git_init(w);
     write_checks(w, "true\n");
     write_legacy_checks(w, "legacy\n");
-    let _ = stringify!(write_legacy_cwd_checks);
 }

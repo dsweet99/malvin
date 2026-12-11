@@ -8,5 +8,4 @@ fn kiss_cov_prompt_quality_gates_markdown_ok_path() {
         let md = prompt_quality_gates_markdown(w).unwrap();
         assert!(md.contains("make lint"));
     });
-    let _ = stringify!(prompt_quality_gates_markdown);
 }

@@ -1,24 +1,11 @@
 #[cfg(test)]
 pub fn install_exit_gate_bin(bin_dir: &std::path::Path, name: &str, code: i32) {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let path = bin_dir.join(name);
-        std::fs::write(&path, format!("#!/bin/sh\nexit {code}\n")).expect("write fake bin");
-        let mut perms = std::fs::metadata(&path).expect("bin meta").permissions();
-        perms.set_mode(0o755);
-        std::fs::set_permissions(&path, perms).expect("chmod fake bin");
-    }
-    #[cfg(windows)]
-    {
-        let path = bin_dir.join(format!("{name}.cmd"));
-        std::fs::write(&path, format!("@exit {code}\r\n")).expect("write fake bin");
-    }
-    #[cfg(not(any(unix, windows)))]
-    {
-        let path = bin_dir.join(name);
-        std::fs::write(&path, format!("#!/bin/sh\nexit {code}\n")).expect("write fake bin");
-    }
+    use std::os::unix::fs::PermissionsExt;
+    let path = bin_dir.join(name);
+    std::fs::write(&path, format!("#!/bin/sh\nexit {code}\n")).expect("write fake bin");
+    let mut perms = std::fs::metadata(&path).expect("bin meta").permissions();
+    perms.set_mode(0o755);
+    std::fs::set_permissions(&path, perms).expect("chmod fake bin");
 }
 
 #[cfg(test)]

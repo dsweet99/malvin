@@ -1,3 +1,4 @@
+use crate::config::agy_model_caps::{agy_effort_suffix, cached_agy_model_caps, find_agy_model};
 use crate::config::claude_model_caps::{cached_claude_model_caps, find_claude_model};
 use crate::config::codex_model_caps::{cached_codex_model_caps, find_codex_model};
 use crate::config::model_id_types::ModelParam;
@@ -48,7 +49,10 @@ pub(crate) fn pi_params(raw: &[(String, String)]) -> Result<Vec<ModelParam>, Str
         .collect()
 }
 
-pub(crate) fn codex_params(slug: &str, raw: &[(String, String)]) -> Result<Vec<ModelParam>, String> {
+pub(crate) fn codex_params(
+    slug: &str,
+    raw: &[(String, String)],
+) -> Result<Vec<ModelParam>, String> {
     raw.iter()
         .map(|(id, value)| match id.as_str() {
             THINKING => codex_thinking(slug, value).map(ModelParam::Thinking),
@@ -61,7 +65,10 @@ pub(crate) fn codex_params(slug: &str, raw: &[(String, String)]) -> Result<Vec<M
         .collect()
 }
 
-pub(crate) fn claude_params(slug: &str, raw: &[(String, String)]) -> Result<Vec<ModelParam>, String> {
+pub(crate) fn claude_params(
+    slug: &str,
+    raw: &[(String, String)],
+) -> Result<Vec<ModelParam>, String> {
     raw.iter()
         .map(|(id, value)| match id.as_str() {
             EFFORT => claude_effort(slug, value).map(ModelParam::Effort),
@@ -71,6 +78,34 @@ pub(crate) fn claude_params(slug: &str, raw: &[(String, String)]) -> Result<Vec<
             )),
         })
         .collect()
+}
+
+pub(crate) fn agy_params(slug: &str, raw: &[(String, String)]) -> Result<Vec<ModelParam>, String> {
+    if let Some((base, level)) = agy_effort_suffix(slug) {
+        if raw.iter().any(|(id, _)| id == EFFORT) {
+            return Err(format!(
+                "agy model slug `{slug}` already names an effort level; omit `[effort=…]` or use base slug `{base}` with `[effort=…]`"
+            ));
+        }
+        let caps = cached_agy_model_caps();
+        if let Some(model) = find_agy_model(&caps, base) {
+            model.check_effort(level)?;
+        }
+    }
+    raw.iter()
+        .map(|(id, value)| match id.as_str() {
+            EFFORT => agy_effort(slug, value).map(ModelParam::Effort),
+            other => Err(format!(
+                "agy model bracket overrides only support `effort` (got `{other}`)"
+            )),
+        })
+        .collect()
+}
+
+fn agy_effort(slug: &str, value: &str) -> Result<ThinkingLevel, String> {
+    let level = parse_level(EFFORT, &ThinkingLevel::AGY_EFFORT, value)?;
+    let caps = cached_agy_model_caps();
+    find_agy_model(&caps, slug).map_or(Ok(level), |model| model.check_effort(level).map(|()| level))
 }
 
 fn codex_thinking(slug: &str, value: &str) -> Result<ThinkingLevel, String> {
@@ -84,9 +119,8 @@ fn codex_thinking(slug: &str, value: &str) -> Result<ThinkingLevel, String> {
 fn claude_effort(slug: &str, value: &str) -> Result<ThinkingLevel, String> {
     let level = parse_level(EFFORT, &ThinkingLevel::CLAUDE_EFFORT, value)?;
     let caps = cached_claude_model_caps();
-    find_claude_model(&caps, slug).map_or(Ok(level), |model| {
-        model.check_effort(level).map(|()| level)
-    })
+    find_claude_model(&caps, slug)
+        .map_or(Ok(level), |model| model.check_effort(level).map(|()| level))
 }
 
 fn claude_fast(slug: &str, value: &str) -> Result<bool, String> {
@@ -99,7 +133,11 @@ fn claude_fast(slug: &str, value: &str) -> Result<bool, String> {
     find_claude_model(&caps, slug).map_or(Ok(fast), |model| model.check_fast(fast).map(|()| fast))
 }
 
-fn parse_level(label: &str, allowed: &[ThinkingLevel], value: &str) -> Result<ThinkingLevel, String> {
+fn parse_level(
+    label: &str,
+    allowed: &[ThinkingLevel],
+    value: &str,
+) -> Result<ThinkingLevel, String> {
     ThinkingLevel::parse(value)
         .filter(|level| allowed.contains(level))
         .ok_or_else(|| {

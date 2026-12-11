@@ -21,6 +21,7 @@ pub(crate) fn emit_router_summary_line(
 #[cfg(test)]
 mod tests {
     use super::{ROUTER_SUMMARY_PREFIX, emit_router_summary_line, format_router_summary_line};
+    use crate::sync_recover::MutexExt;
     use malvin::output::{STDOUT_LOG_TEST_LOCK, set_stdout_log_path};
 
     #[test]
@@ -32,9 +33,7 @@ mod tests {
 
     #[test]
     fn emit_router_summary_line_writes_stdout_log() {
-        let _lock = STDOUT_LOG_TEST_LOCK
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let _lock = STDOUT_LOG_TEST_LOCK.lock_recover();
         malvin::test_support::test_utils::with_isolated_home(|_| {
             let tmp = tempfile::tempdir().expect("tempdir");
             let artifacts =
