@@ -38,3 +38,5 @@ _reports
 # Local operator scratch (not for crates.io)
 iml.sh
 loops.md
+*.pdf
+*.tex
