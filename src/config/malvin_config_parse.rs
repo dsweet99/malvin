@@ -12,7 +12,7 @@ use super::{
 
 pub(crate) fn parse_malvin_config(text: &str) -> MalvinConfig {
     let empty = toml::Value::Table(toml::map::Map::new());
-    let parsed = text.parse::<toml::Value>();
+    let parsed = crate::config::config_toml::parse_toml_document(text);
     if let Err(e) = &parsed {
         warn_config_once(&format!(
             "could not parse config: invalid TOML: {e}; using defaults"

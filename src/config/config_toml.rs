@@ -1,12 +1,16 @@
 use std::borrow::Cow;
 
+pub(crate) fn parse_toml_document(text: &str) -> Result<toml::Value, toml::de::Error> {
+    toml::from_str::<toml::Table>(text).map(toml::Value::Table)
+}
+
 pub trait ConfigToml {
     fn toml(&self) -> Result<Cow<'_, toml::Value>, String>;
 }
 
 impl ConfigToml for &str {
     fn toml(&self) -> Result<Cow<'_, toml::Value>, String> {
-        self.parse::<toml::Value>()
+        parse_toml_document(self)
             .map(Cow::Owned)
             .map_err(|e| format!("invalid TOML: {e}"))
     }

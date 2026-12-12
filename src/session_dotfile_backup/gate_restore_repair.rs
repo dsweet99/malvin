@@ -10,7 +10,7 @@ fn malvin_home_config_bytes_need_repair(bytes: &[u8]) -> bool {
     let Ok(text) = std::str::from_utf8(bytes) else {
         return true;
     };
-    text.parse::<toml::Value>().is_err()
+    crate::config::config_toml::parse_toml_document(text).is_err()
 }
 
 fn invalid_config_backup_path(config: &Path) -> PathBuf {
