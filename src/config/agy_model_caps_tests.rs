@@ -32,14 +32,21 @@ fn groups_effort_variants_and_keeps_bare_models() {
                 "gemini-4-carbon".into(),
                 "Gemini 4 Carbon effort=low|medium|high".into()
             ),
-            ("gemini-pro-orchestrator".into(), "Orchestrator (Carbon)".into()),
+            (
+                "gemini-pro-orchestrator".into(),
+                "Orchestrator (Carbon)".into()
+            ),
         ]
     );
 }
 
 #[test]
 fn listed_models_accept_only_their_levels() {
-    assert!(model("gemini-4-neon").check_effort(ThinkingLevel::Xhigh).is_ok());
+    assert!(
+        model("gemini-4-neon")
+            .check_effort(ThinkingLevel::Xhigh)
+            .is_ok()
+    );
     let err = model("gemini-4-neon")
         .check_effort(ThinkingLevel::Max)
         .expect_err("neon lacks max");
@@ -90,7 +97,10 @@ fn a_cache_from_older_malvin_still_reads() {
         )
         .expect("write");
         let caps = cached_agy_model_caps();
-        assert_eq!(caps[0].effort, LevelSupport::Levels(vec![ThinkingLevel::Low]));
+        assert_eq!(
+            caps[0].effort,
+            LevelSupport::Levels(vec![ThinkingLevel::Low])
+        );
         assert_eq!(caps[1].effort, LevelSupport::Unsupported);
     });
 }

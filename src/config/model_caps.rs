@@ -1,4 +1,3 @@
-
 use std::path::{Path, PathBuf};
 
 use serde_json::Value;
@@ -151,8 +150,14 @@ mod tests {
             let row = serde_json::json!({ "id": "m", "levels": support.to_cache_value() });
             assert_eq!(LevelSupport::from_cache_row(&row), Some(support));
         }
-        assert_eq!(LevelSupport::from_cache_row(&serde_json::json!({ "id": "m" })), None);
+        assert_eq!(
+            LevelSupport::from_cache_row(&serde_json::json!({ "id": "m" })),
+            None
+        );
         assert_eq!(LevelSupport::from_listed(None), LevelSupport::Unknown);
-        assert_eq!(LevelSupport::from_listed(Some(vec![])), LevelSupport::Unsupported);
+        assert_eq!(
+            LevelSupport::from_listed(Some(vec![])),
+            LevelSupport::Unsupported
+        );
     }
 }

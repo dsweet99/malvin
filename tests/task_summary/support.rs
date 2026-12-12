@@ -81,7 +81,6 @@ pub(super) fn command(work: &Path) -> tokio::process::Command {
         .env("MALVIN_NO_CGROUP", "1")
         .env("MALVIN_TEST_FAST_TEARDOWN", "1")
         .env("MALVIN_NO_HERDR", "1")
-        .env_remove("MALVIN_SUMMARY_WORKER_REQUEST")
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
@@ -89,11 +88,17 @@ pub(super) fn command(work: &Path) -> tokio::process::Command {
     command
 }
 
+/// `malvin __summary-worker <work>/request.md`: the argv protocol the binary dispatches on.
+pub(super) fn worker_command(work: &Path) -> tokio::process::Command {
+    let mut command = command(work);
+    command
+        .arg(malvin::self_worker::Worker::Summary.marker())
+        .arg(work.join("request.md"));
+    command
+}
+
 pub(super) fn worker(work: &Path) -> tokio::process::Child {
-    command(work)
-        .env("MALVIN_SUMMARY_WORKER_REQUEST", work.join("request.md"))
-        .spawn()
-        .unwrap()
+    worker_command(work).spawn().unwrap()
 }
 
 pub(super) async fn finish(child: &mut tokio::process::Child) -> std::process::ExitStatus {

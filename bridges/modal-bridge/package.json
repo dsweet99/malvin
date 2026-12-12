@@ -13,7 +13,7 @@
     "test": "node --test dist/*_test.js"
   },
   "dependencies": {
-    "modal": "0.11.0"
+    "modal": "0.12.0"
   },
   "devDependencies": {
     "@types/node": "^22.13.0",

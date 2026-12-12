@@ -21,7 +21,7 @@ pub(crate) fn read_on_disk_config_value(path: &Path) -> Result<toml::Value, Stri
     }
     let text =
         std::fs::read_to_string(path).map_err(|e| format!("read {}: {e}", path.display()))?;
-    text.parse::<toml::Value>()
+    crate::config::config_toml::parse_toml_document(&text)
         .map_err(|e| format!("invalid TOML in {}: {e}", path.display()))
 }
 
@@ -49,8 +49,7 @@ pub(crate) fn write_config_value(path: &Path, value: &toml::Value) -> Result<(),
 }
 
 pub(crate) fn parse_template_value() -> Result<toml::Value, String> {
-    DEFAULT_MALVIN_CONFIG_TEMPLATE
-        .parse()
+    crate::config::config_toml::parse_toml_document(DEFAULT_MALVIN_CONFIG_TEMPLATE)
         .map_err(|e| format!("invalid bundled config template: {e}"))
 }
 

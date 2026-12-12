@@ -143,7 +143,10 @@ fn lines_with_tabs_never_run_past_the_terminal_edge() {
     let short_with_many_tabs = format!("{}end", "x\t".repeat(10));
     let long_with_indent_tabs = format!("\t\t\t{}", "word ".repeat(20));
     for prefix in [0usize, 13, 30] {
-        for line in [short_with_many_tabs.as_str(), long_with_indent_tabs.as_str()] {
+        for line in [
+            short_with_many_tabs.as_str(),
+            long_with_indent_tabs.as_str(),
+        ] {
             let (max, wrap) = line_wrap_for_prefix_len(prefix, line, true);
             let segments = if wrap {
                 wrap_words_bounded(max, line)

@@ -63,7 +63,9 @@ mod tests {
 
     #[test]
     fn hand_written_flag_survives_merge_with_bundled_template() {
-        let mut on_disk: toml::Value = "[experimental]\nfacts = true\n".parse().expect("toml");
+        let mut on_disk =
+            crate::config::config_toml::parse_toml_document("[experimental]\nfacts = true\n")
+                .expect("toml");
         let template = crate::config::malvin_config_io::parse_template_value().expect("template");
         crate::config::malvin_config_io::merge_missing_keys(&mut on_disk, &template);
         let merged = toml::to_string(&on_disk).expect("serialize");
@@ -77,9 +79,10 @@ mod tests {
 
     #[test]
     fn bundled_template_does_not_ship_the_experimental_table() {
-        let template: toml::Value = crate::config::malvin_config_io::DEFAULT_MALVIN_CONFIG_TEMPLATE
-            .parse()
-            .expect("template");
+        let template = crate::config::config_toml::parse_toml_document(
+            crate::config::malvin_config_io::DEFAULT_MALVIN_CONFIG_TEMPLATE,
+        )
+        .expect("template");
         assert!(template.get(super::EXPERIMENTAL_TABLE).is_none());
     }
 }

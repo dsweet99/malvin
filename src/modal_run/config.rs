@@ -130,8 +130,7 @@ pub fn remote_config_text(root: &toml::Value, cfg: &ModalConfig) -> Result<Strin
 
 pub fn read_config_root(path: &std::path::Path) -> Result<toml::Value, String> {
     match std::fs::read_to_string(path) {
-        Ok(text) => text
-            .parse()
+        Ok(text) => crate::config::config_toml::parse_toml_document(&text)
             .map_err(|e| format!("{}: invalid TOML: {e}", path.display())),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             Ok(toml::Value::Table(toml::map::Map::new()))

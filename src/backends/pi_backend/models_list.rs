@@ -7,7 +7,9 @@ use super::pi_backend::discover::{resolve_npm_pi_cli_entry, resolve_npm_pi_entry
 use super::pi_backend::models_rpc::base_thinking_levels;
 
 fn pi_list_timeout() -> Duration {
-    crate::backends::model_list_timeout::model_list_timeout(crate::config::model_id::ModelBackend::Pi)
+    crate::backends::model_list_timeout::model_list_timeout(
+        crate::config::model_id::ModelBackend::Pi,
+    )
 }
 
 pub fn refresh_npm_pi_models() -> Result<(), String> {

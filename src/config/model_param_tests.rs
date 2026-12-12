@@ -91,7 +91,10 @@ fn agy_models_accept_only_cli_effort_levels() {
         assert_eq!(model.slug, "gemini-4-hydrogen");
         assert_eq!(model.params, [ModelParam::Effort(ThinkingLevel::Xhigh)]);
         assert_eq!(model.canonical(), "agy:gemini-4-hydrogen[effort=xhigh]");
-        assert_eq!(parse_model_id("agy:gemini-4-neon").expect("bare").params, []);
+        assert_eq!(
+            parse_model_id("agy:gemini-4-neon").expect("bare").params,
+            []
+        );
         assert!(parse_model_id("agy:claude-opus-5-5[effort=max]").is_ok());
         let minimal = parse_model_id("agy:gemini-4-neon[effort=minimal]").expect_err("minimal");
         assert!(minimal.contains("low|medium|high|xhigh|max"), "{minimal}");

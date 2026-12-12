@@ -54,7 +54,10 @@ fn build_artifacts_are_recognised_by_magic_or_wheel_extension() {
 fn only_runs_older_than_the_minimum_age_are_trimmed() {
     let now = chrono::Utc::now();
     assert!(run_is_old_enough_to_trim(Path::new(OLD_RUN), now));
-    assert!(!run_is_old_enough_to_trim(Path::new(&recent_run_name()), now));
+    assert!(!run_is_old_enough_to_trim(
+        Path::new(&recent_run_name()),
+        now
+    ));
     let edge = now - chrono::Duration::days(ARTIFACT_MIN_AGE_DAYS) + chrono::Duration::hours(1);
     let edge_name = format!("{}_edgerun1", edge.format("%Y%m%d_%H%M%S"));
     assert!(!run_is_old_enough_to_trim(Path::new(&edge_name), now));
@@ -73,10 +76,18 @@ fn trim_removes_only_build_output_under_run_scratch_and_does_not_follow_symlinks
 
     assert_eq!(freed, u64::try_from(ARTIFACT_LEN).expect("fits"));
     assert!(!run.join("_run/build/lib.so").exists());
-    for kept in ["_run/exp_log.md", "_run/data.npz", "main/stdout.log", "main/tool"] {
+    for kept in [
+        "_run/exp_log.md",
+        "_run/data.npz",
+        "main/stdout.log",
+        "main/tool",
+    ] {
         assert!(run.join(kept).is_file(), "{kept} must be kept");
     }
-    assert!(outside.is_file(), "a symlinked directory must not be followed");
+    assert!(
+        outside.is_file(),
+        "a symlinked directory must not be followed"
+    );
 }
 
 fn byte_cap_config(max_bytes: u64) -> LogsGcConfig {
@@ -100,10 +111,19 @@ fn byte_cap_trims_build_output_before_deleting_whole_runs() {
 
     let tally = prune_run_dirs(&mut runs, &config, None);
 
-    assert_eq!(tally.removed, 0, "trimming one run's build output is enough");
+    assert_eq!(
+        tally.removed, 0,
+        "trimming one run's build output is enough"
+    );
     assert_eq!(tally.freed, artifact);
-    assert!(!older.join("_run/build/lib.so").exists(), "the oldest run is trimmed first");
-    assert!(old.join("_run/build/lib.so").is_file(), "trimming stops once under the cap");
+    assert!(
+        !older.join("_run/build/lib.so").exists(),
+        "the oldest run is trimmed first"
+    );
+    assert!(
+        old.join("_run/build/lib.so").is_file(),
+        "trimming stops once under the cap"
+    );
     assert!(recent.join("_run/build/lib.so").is_file());
     assert!(older.join("main/stdout.log").is_file());
 }
@@ -121,9 +141,18 @@ fn byte_cap_still_deletes_runs_when_trimming_is_not_enough_and_spares_recent_and
 
     let tally = prune_run_dirs(&mut runs, &config, Some(old.as_path()));
 
-    assert!(old.join("_run/build/lib.so").is_file(), "the protected run is never trimmed");
-    assert!(recent.join("_run/build/lib.so").is_file(), "recent runs keep build output");
-    assert!(!older.exists(), "the byte cap still deletes whole runs when needed");
+    assert!(
+        old.join("_run/build/lib.so").is_file(),
+        "the protected run is never trimmed"
+    );
+    assert!(
+        recent.join("_run/build/lib.so").is_file(),
+        "recent runs keep build output"
+    );
+    assert!(
+        !older.exists(),
+        "the byte cap still deletes whole runs when needed"
+    );
     assert_eq!(tally.removed, 1);
     assert!(old.is_dir() && recent.is_dir());
 }
@@ -140,7 +169,10 @@ fn prune_message_reports_trimming_even_when_no_run_was_removed() {
         freed: 2048,
     };
     let message = prune_result_message(trimmed).expect("message");
-    assert!(message.starts_with("Removed rebuildable build output"), "{message}");
+    assert!(
+        message.starts_with("Removed rebuildable build output"),
+        "{message}"
+    );
     let pruned = PruneResult {
         removed: 2,
         freed: 2048,

@@ -191,7 +191,9 @@ fn time_since_last_call_seconds_is_parsed_and_invalid_values_fall_back() {
 #[test]
 fn read_whole_number_tells_a_missing_key_from_an_invalid_value() {
     use super::read_whole_number;
-    let v = |text: &str| text.parse::<toml::Value>().expect("toml")["k"].clone();
+    let v = |text: &str| {
+        crate::config::config_toml::parse_toml_document(text).expect("toml")["k"].clone()
+    };
     assert_eq!(read_whole_number::<u64>(None, "k bad"), Ok(None));
     assert_eq!(
         read_whole_number::<u64>(Some(&v("k = 3")), "k bad"),

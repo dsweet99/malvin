@@ -142,7 +142,10 @@ mod tests {
         assert!(backend_is_due(&record, "bad", now));
         let later = now + 60;
         let failures = refresh_backends(&mut record, &[("good", fail)], later, false);
-        assert!(failures.is_empty(), "fresh backend is skipped unless forced");
+        assert!(
+            failures.is_empty(),
+            "fresh backend is skipped unless forced"
+        );
         let failures = refresh_backends(&mut record, &[("good", fail)], later, true);
         assert_eq!(failures.len(), 1);
         assert_eq!(record.backends.get("good"), Some(&now));

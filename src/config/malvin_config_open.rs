@@ -65,7 +65,7 @@ fn load_agent_config_repaired(text: &str, path: &Path) -> AgentConfig {
     let Ok(template) = parse_template_value() else {
         return AgentConfig::default();
     };
-    let Ok(mut on_disk) = text.parse::<toml::Value>() else {
+    let Ok(mut on_disk) = crate::config::config_toml::parse_toml_document(text) else {
         return AgentConfig::default();
     };
     let _ = merge_missing_keys(&mut on_disk, &template);

@@ -35,7 +35,6 @@ impl BackendSpec for ClaudeSpec {
     }
 }
 
-
 impl BackendSpec for AgySpec {
     fn prefix(&self) -> &'static str {
         AGY_PREFIX

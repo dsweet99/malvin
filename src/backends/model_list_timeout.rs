@@ -1,4 +1,3 @@
-
 use std::time::Duration;
 
 use crate::command_output_timeout::timeout_ms_from_env;

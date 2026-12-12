@@ -79,7 +79,10 @@ impl ModalBackendSetup for PiSetup {
 
     fn sandbox_env(&self) -> BTreeMap<String, String> {
         let mut env = BTreeMap::from([("MALVIN_PI".to_string(), PI_ENTRY.to_string())]);
-        env.extend(dir_override_env(PI_CODING_AGENT_DIR, pi_agent_dir_override()));
+        env.extend(dir_override_env(
+            PI_CODING_AGENT_DIR,
+            pi_agent_dir_override(),
+        ));
         env
     }
 

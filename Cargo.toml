@@ -1,6 +1,6 @@
 [package]
 name = "malvin"
-version = "0.3.7"
+version = "0.3.8"
 edition = "2024"
 rust-version = "1.95"
 description = "Non-interactive research and coding agent"
@@ -57,7 +57,7 @@ serde_json = "1"
 tempfile = "3"
 terminal_size = "0.4"
 thiserror = "2"
-toml = "0.8"
+toml = "1"
 tokio = { version = "1", features = [
     "fs",
     "io-util",
@@ -69,7 +69,7 @@ tokio = { version = "1", features = [
     "time",
 ] }
 tracing = { version = "0.1", default-features = false, features = ["std"] }
-termimad = "0.34"
+termimad = "0.35"
 unicode-width = "0.2"
 
 [dev-dependencies]
@@ -99,4 +99,4 @@ libc = "0.2"
 [target.'cfg(target_os = "macos")'.dependencies]
 errno = "0.3"
 libc = "0.2"
-libproc = "0.14"
+libproc = "0.15"

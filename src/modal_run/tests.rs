@@ -10,7 +10,10 @@ use super::image::{
 use super::options::{ModalOptions, parse_modal_spec};
 
 fn cfg(text: &str, mem: u64) -> Result<ModalConfig, String> {
-    parse_modal_config(&text.parse::<toml::Value>().unwrap(), mem)
+    parse_modal_config(
+        &crate::config::config_toml::parse_toml_document(text).unwrap(),
+        mem,
+    )
 }
 
 fn modal_config_defaults_to_8_gib_and_shrinks_the_remote_cap() {
@@ -112,12 +115,13 @@ fn cli_suboptions_override_config_defaults() {
 }
 
 fn remote_config_keeps_settings_and_sets_the_cap() {
-    let root: toml::Value = "theme = \"dark\"\nmem_limit_gb = 16\n[modal]\nmem = \"8GiB\""
-        .parse()
-        .unwrap();
+    let root = crate::config::config_toml::parse_toml_document(
+        "theme = \"dark\"\nmem_limit_gb = 16\n[modal]\nmem = \"8GiB\"",
+    )
+    .unwrap();
     let c = parse_modal_config(&root, 16).unwrap();
     let text = remote_config_text(&root, &c).unwrap();
-    let back: toml::Value = text.parse().unwrap();
+    let back = crate::config::config_toml::parse_toml_document(&text).unwrap();
     assert_eq!(back["mem_limit_gb"].as_integer(), Some(6));
     assert_eq!(back["theme"].as_str(), Some("dark"));
 }
@@ -133,6 +137,12 @@ fn read_config_root_treats_a_missing_file_as_empty() {
     );
     std::fs::write(tmp.path().join("bad.toml"), "= x").unwrap();
     assert!(read_config_root(&tmp.path().join("bad.toml")).is_err());
+    // A real config file is a multi-key document with tables, not a single TOML value.
+    let good = tmp.path().join("config.toml");
+    std::fs::write(&good, "theme = \"dark\"\n[modal]\nmem = \"8GiB\"\n").unwrap();
+    let root = read_config_root(&good).unwrap();
+    assert_eq!(root["theme"].as_str(), Some("dark"));
+    assert_eq!(root["modal"]["mem"].as_str(), Some("8GiB"));
 }
 
 fn image_name_changes_with_every_input() {

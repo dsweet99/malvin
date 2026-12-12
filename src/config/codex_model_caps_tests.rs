@@ -75,7 +75,10 @@ fn a_cache_from_older_malvin_still_reads_with_its_old_meaning() {
         )
         .expect("write");
         let caps = cached_codex_model_caps();
-        assert_eq!(caps[0].thinking, LevelSupport::Levels(vec![ThinkingLevel::Low]));
+        assert_eq!(
+            caps[0].thinking,
+            LevelSupport::Levels(vec![ThinkingLevel::Low])
+        );
         assert_eq!(caps[1].thinking, LevelSupport::Unknown);
     });
 }
