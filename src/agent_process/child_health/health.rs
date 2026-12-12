@@ -10,14 +10,6 @@ pub enum ProcState {
 
 impl ProcState {
     #[must_use]
-    pub const fn from_proc_state_char(state: char) -> Self {
-        match state {
-            'Z' | 'X' | 'x' => Self::Exited,
-            _ => Self::Live,
-        }
-    }
-
-    #[must_use]
     pub const fn has_exited(self) -> bool {
         matches!(self, Self::Absent | Self::Exited)
     }
