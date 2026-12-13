@@ -14,11 +14,11 @@ fn parse_agent_config_ignores_legacy_model_key_and_parse_agent_config_rejects_ba
     {
         let text = r#"
         [agent]
-        model = "cursor:gpt-5"
+        model = "grok:gpt-5"
         "model-mini" = "openai/gpt-4o"
         "#;
         let agent = parse_agent(text).expect("parse");
-        assert_eq!(agent.model.first().canonical(), "cursor:gpt-5");
+        assert_eq!(agent.model.first().canonical(), "grok:gpt-5");
     }
     {
         let text = r#"
@@ -27,7 +27,7 @@ fn parse_agent_config_ignores_legacy_model_key_and_parse_agent_config_rejects_ba
         "#;
         let err = parse_agent(text).expect_err("bare");
         assert!(
-            err.contains("cursor:") || err.contains("mini:") || err == UNPREFIXED_MODEL_MESSAGE,
+            err.contains("grok:") || err.contains("mini:") || err == UNPREFIXED_MODEL_MESSAGE,
             "{err}"
         );
     }
@@ -68,7 +68,7 @@ fn open_malvin_config_writes_prefixed_model_on_fresh_init() {
         open_malvin_config().expect("open");
         let text = std::fs::read_to_string(&path).expect("read");
         assert!(
-            text.contains("model = [\"cursor:auto\"]"),
+            text.contains("model = [\"grok:auto\"]"),
             "expected prefixed model in config, got:\n{text}"
         );
         assert!(!text.contains("model-mini"));
@@ -81,14 +81,14 @@ fn open_malvin_config_writes_prefixed_model_on_fresh_init() {
 fn parse_agent_config_reads_values_with_prefixed_default_shape() {
     let text = r#"
 [agent]
-model = "cursor:gpt-5"
+model = "grok:gpt-5"
 max_backend_retries = 5
 "#;
     let agent = parse_agent(text).expect("parse");
     assert_eq!(
         agent,
         AgentConfig {
-            model: crate::config::model_id::parse_model_id("cursor:gpt-5")
+            model: crate::config::model_id::parse_model_id("grok:gpt-5")
                 .expect("model")
                 .into(),
             model_lite: None,

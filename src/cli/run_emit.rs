@@ -137,8 +137,8 @@ mod tests {
     #[test]
     fn format_model_line_shows_prefixed_model() {
         assert_eq!(
-            format_model_line("cursor:composer-2"),
-            "Model: cursor:composer-2"
+            format_model_line("grok:composer-2"),
+            "Model: grok:composer-2"
         );
         assert_eq!(
             format_model_line("pi:openai/gpt-4o"),
@@ -174,7 +174,7 @@ mod tests {
                 RunStartupEmitOpts {
                     tee_stdout: false,
                     host_resources: true,
-                    model: "cursor:composer-2".into(),
+                    model: "grok:composer-2".into(),
                 },
                 "hi",
             )
@@ -197,14 +197,14 @@ mod tests {
                 RunStartupEmitOpts {
                     tee_stdout: false,
                     host_resources: true,
-                    model: "cursor:composer-2".into(),
+                    model: "grok:composer-2".into(),
                 },
                 "hi",
             )
             .expect("startup");
             let log = std::fs::read_to_string(artifacts.run_dir.join("command.log")).expect("log");
             assert!(log.contains("Command:") && log.contains("Memory:") && log.contains("CPUs:"));
-            assert!(log.contains("Model: cursor:composer-2"));
+            assert!(log.contains("Model: grok:composer-2"));
             assert!(log.find("Model:").expect("model") > log.find("Memory:").expect("memory"));
         });
     }

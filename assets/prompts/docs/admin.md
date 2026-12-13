@@ -30,7 +30,7 @@ malvin admin rh
 
 ### `models`
 
-List `cursor:`, `pi:`, and `codex:` model ids. See `malvin admin models --doc` for the full contract.
+List `grok:`, `pi:`, and `codex:` model ids. See `malvin admin models --doc` for the full contract.
 
 ### `remotes`
 

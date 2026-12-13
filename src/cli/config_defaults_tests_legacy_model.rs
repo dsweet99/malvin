@@ -32,7 +32,7 @@ fn bare_cli_model_is_rejected() {
         .try_get_matches_from(["malvin", "--model", "auto", "hello"])
         .expect_err("bare");
     let msg = err.to_string();
-    assert!(msg.contains("cursor:") || msg.contains("pi:"), "{msg}");
+    assert!(msg.contains("grok:") || msg.contains("pi:"), "{msg}");
 }
 
 #[test]
@@ -54,7 +54,7 @@ model = "auto"
         let matches = Cli::command().get_matches_from(["malvin", "hello"]);
         let mut cli = Cli::from_arg_matches(&matches).expect("cli");
         let err = apply_workspace_config_defaults(&matches, &mut cli).expect_err("bare config");
-        assert!(err.contains("cursor:") || err.contains("pi:"), "{err}");
+        assert!(err.contains("grok:") || err.contains("pi:"), "{err}");
         let after = std::fs::read_to_string(&path).expect("read");
         assert!(
             after.contains("model = \"auto\""),
@@ -81,10 +81,10 @@ max_loops = 9
         .expect("write");
         std::env::set_current_dir(work).expect("cd");
         let matches =
-            Cli::command().get_matches_from(["malvin", "--model", "cursor:composer-2", "-g"]);
+            Cli::command().get_matches_from(["malvin", "--model", "grok:composer-2", "-g"]);
         let mut cli = Cli::from_arg_matches(&matches).expect("cli");
         apply_workspace_config_defaults(&matches, &mut cli).expect("cli model wins");
-        assert_eq!(cli.shared.model.first().canonical(), "cursor:composer-2");
+        assert_eq!(cli.shared.model.first().canonical(), "grok:composer-2");
         let after = std::fs::read_to_string(&path).expect("read");
         assert!(
             after.contains("model = \"auto\""),

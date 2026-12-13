@@ -29,6 +29,6 @@ fn lifecycle_capability_matrix() {
 
 #[test]
 fn kiss_cov_backend_lifecycle() {
-    let model = parse_model_id("cursor:auto").expect("model");
+    let model = parse_model_id("grok:auto").expect("model");
     assert_eq!(model.backend.bridge_wire_model(&model), "auto");
 }

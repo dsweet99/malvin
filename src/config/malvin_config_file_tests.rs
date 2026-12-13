@@ -39,7 +39,7 @@ fn open_malvin_config_creates_file_with_all_sections() {
         let text = std::fs::read_to_string(&path).expect("read");
         assert!(text.contains("[logs]"));
         assert!(text.contains("[agent]"));
-        assert!(text.contains("[agent.cursor.auto]"));
+        assert!(text.contains("[agent.grok.auto]"));
         assert!(!text.contains("mpc"));
         assert!(!text.contains("max_loops"));
         assert!(!text.contains("max_hypotheses"));
@@ -81,11 +81,11 @@ fn open_malvin_config_merges_missing_agent_in_memory_only() {
 fn parse_agent_config_reads_values() {
     let text = r#"
 [agent]
-model = "cursor:gpt-5"
+model = "grok:gpt-5"
 max_backend_retries = 5
 "#;
     let agent = parse_agent(text).expect("parse");
-    assert_eq!(agent.model.first().canonical(), "cursor:gpt-5");
+    assert_eq!(agent.model.first().canonical(), "grok:gpt-5");
     assert_eq!(
         agent.max_backend_retries,
         std::num::NonZeroU32::new(5).unwrap()
@@ -95,7 +95,7 @@ max_backend_retries = 5
 fn parse_agent_config_accepts_string_numbers() {
     let text = r#"
 [agent]
-model = "cursor:m"
+model = "grok:m"
 max_backend_retries = "4"
 "#;
     let agent = parse_agent(text).expect("parse");
@@ -167,7 +167,7 @@ fn load_malvin_config_reads_light_theme() {
 fn parse_agent_config_ignores_legacy_max_loops_keys() {
     let text = r#"
 [agent]
-model = "cursor:m"
+model = "grok:m"
 max_loops = 1
 max_loops_code = 4
 max_hypotheses = 9

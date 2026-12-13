@@ -22,7 +22,7 @@ pub(super) fn write_agent_config() {
             .collect::<Vec<_>>()
             .join("\n");
     }
-    text.push_str("\n[agent]\nmodel = \"cursor:cfg-model\"\nmax_backend_retries = 8\n");
+    text.push_str("\n[agent]\nmodel = \"grok:cfg-model\"\nmax_backend_retries = 8\n");
     std::fs::write(&path, text).expect("write");
 }
 
@@ -45,7 +45,7 @@ fn write_agent_config_adds_agent_section_to_partial_file() {
         write_agent_config();
         let text = std::fs::read_to_string(&path).expect("read");
         assert!(text.contains("[agent]"));
-        assert!(text.contains("model = \"cursor:cfg-model\""));
+        assert!(text.contains("model = \"grok:cfg-model\""));
     });
 }
 
@@ -54,14 +54,14 @@ fn flag_and_shared_helpers_detect_and_apply_defaults() {
     assert!(!global_flag_from_command_line(&matches, "model"));
 
     let agent = AgentConfig {
-        model: malvin::config::model_id::parse_model_id("cursor:cfg")
+        model: malvin::config::model_id::parse_model_id("grok:cfg")
             .expect("model")
             .into(),
         model_lite: None,
         max_backend_retries: std::num::NonZeroU32::new(6).unwrap(),
     };
     let mut shared = SharedOpts {
-        model: malvin::config::model_id::parse_model_id("cursor:old")
+        model: malvin::config::model_id::parse_model_id("grok:old")
             .expect("model")
             .into(),
         no_auto_costs: false,
@@ -75,7 +75,7 @@ fn flag_and_shared_helpers_detect_and_apply_defaults() {
         remote: None,
     };
     apply_shared_config_defaults(&matches, &mut shared, &agent);
-    assert_eq!(shared.model.first().canonical(), "cursor:cfg");
+    assert_eq!(shared.model.first().canonical(), "grok:cfg");
     assert_eq!(
         shared.max_backend_retries,
         std::num::NonZeroU32::new(6).unwrap()
@@ -87,7 +87,7 @@ fn apply_workspace_config_defaults_overrides_unset_flags_for_gates_only() {
         let matches = Cli::command().get_matches_from(["malvin", "-g"]);
         let mut cli = Cli::from_arg_matches(&matches).expect("cli");
         apply_workspace_config_defaults(&matches, &mut cli).expect("apply");
-        assert_eq!(cli.shared.model.first().canonical(), "cursor:cfg-model");
+        assert_eq!(cli.shared.model.first().canonical(), "grok:cfg-model");
         assert_eq!(
             cli.shared.max_backend_retries,
             std::num::NonZeroU32::new(8).unwrap()
@@ -101,14 +101,14 @@ fn apply_workspace_config_defaults_respects_explicit_cli_flags_for_gates_only() 
         let matches = Cli::command().get_matches_from([
             "malvin",
             "--model",
-            "cursor:cli-model",
+            "grok:cli-model",
             "--max-backend-retries",
             "2",
             "-g",
         ]);
         let mut cli = Cli::from_arg_matches(&matches).expect("cli");
         apply_workspace_config_defaults(&matches, &mut cli).expect("apply");
-        assert_eq!(cli.shared.model.first().canonical(), "cursor:cli-model");
+        assert_eq!(cli.shared.model.first().canonical(), "grok:cli-model");
         assert_eq!(
             cli.shared.max_backend_retries,
             std::num::NonZeroU32::new(2).unwrap()
@@ -121,7 +121,7 @@ fn apply_workspace_config_defaults_for_admin_command() {
         let matches = Cli::command().get_matches_from(["malvin", "admin", "models"]);
         let mut cli = Cli::from_arg_matches(&matches).expect("cli");
         apply_workspace_config_defaults(&matches, &mut cli).expect("apply");
-        assert_eq!(cli.shared.model.first().canonical(), "cursor:cfg-model");
+        assert_eq!(cli.shared.model.first().canonical(), "grok:cfg-model");
         assert!(matches!(cli.command, Some(crate::cli::Commands::Admin(_))));
     });
 }
@@ -156,19 +156,18 @@ fn model_list_config_and_cli_override_preserve_order() {
     malvin::test_support::test_utils::with_isolated_home(|_| {
         let path = malvin::malvin_home_config_path();
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(path, "[agent]\nmodel = ['cursor:primary', 'claude:sonnet']\n[aliases.models]\nbackup = 'codex:gpt-5.6'\n").unwrap();
+        std::fs::write(path, "[agent]\nmodel = ['grok:primary', 'claude:sonnet']\n[aliases.models]\nbackup = 'codex:gpt-5.6'\n").unwrap();
         let (configured, _) = parse_cli_with_config_defaults(["malvin", "task"]).unwrap();
         assert_eq!(
             configured.shared.model.cli_value(),
-            "cursor:primary,claude:sonnet"
+            "grok:primary,claude:sonnet"
         );
         let (single, _) =
             parse_cli_with_config_defaults(["malvin", "--model=backup", "task"]).unwrap();
         assert_eq!(single.shared.model.cli_value(), "codex:gpt-5.6");
         let (list, _) =
-            parse_cli_with_config_defaults(["malvin", "--model=backup,cursor:auto", "task"])
-                .unwrap();
-        assert_eq!(list.shared.model.cli_value(), "codex:gpt-5.6,cursor:auto");
+            parse_cli_with_config_defaults(["malvin", "--model=backup,grok:auto", "task"]).unwrap();
+        assert_eq!(list.shared.model.cli_value(), "codex:gpt-5.6,grok:auto");
     });
 }
 

@@ -34,11 +34,11 @@ fn check_carried_timing(timing: &RunTiming, start: Instant) {
 fn replacement_preserves_timing(closed: bool) {
     let tmp = tempfile::tempdir().unwrap();
     let mut slot = None;
-    let first = attach_new_run_timing(&mut slot, "cursor:first");
+    let first = attach_new_run_timing(&mut slot, "grok:first");
     let start = seed_timing(&first, closed);
     let mut totals = Ledger::default();
     absorb(&mut first.lock().unwrap(), &mut totals);
-    for model in ["cursor:backup", "cursor:last"] {
+    for model in ["grok:backup", "grok:last"] {
         let next = attach_new_run_timing(&mut slot, model);
         let mut g = next.lock().unwrap();
         check_carried_timing(&g, start);

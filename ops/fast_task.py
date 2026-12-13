@@ -7,7 +7,7 @@ Usage::
     python ops/fast_task.py solve FT-01 --dry-run
     python ops/fast_task.py solve FT-01 --agent=cursor
     python ops/fast_task.py solve FT-01 --main
-    python ops/fast_task.py solve FT-01 --model cursor:auto
+    python ops/fast_task.py solve FT-01 --model grok:auto
     python ops/fast_task.py solve FT-01 --model pi:openrouter/~x-ai/grok-latest
     python ops/fast_task.py solve FT-01 --model pi:openrouter/x-ai/grok-4.6
     python ops/fast_task.py solve FT-01 --model codex:gpt-5.6-terra

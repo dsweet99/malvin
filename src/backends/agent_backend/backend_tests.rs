@@ -10,7 +10,7 @@ fn test_io_returns_agent_io_options_with_expected_flags() {
 #[test]
 fn cursor_and_pi_backends_construct_from_prefixed_models() {
     let sdk = crate::backends::cursor_sdk::cursor_sdk_client_from_raw(
-        "cursor:auto",
+        "grok:auto",
         test_io(),
         std::num::NonZeroU32::new(1).unwrap(),
     );

@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 #[test]
 fn drop_folds_open_timing_into_the_process_ledger() {
-    let mut client = SdkClient::new(parse_model_id("cursor:auto").expect("model"), test_io());
+    let mut client = SdkClient::new(parse_model_id("grok:auto").expect("model"), test_io());
     let timing = client.attach_run_timing_for_session();
     timing.lock().expect("lock").counters.tokens_out = Some(9);
     drop(client);
@@ -23,7 +23,7 @@ fn drop_folds_open_timing_into_the_process_ledger() {
 #[test]
 fn service_wire_is_codex_only() {
     let cursor = SdkClient::with_max_retries(
-        parse_model_id("cursor:auto[service=priority]").expect("cursor"),
+        parse_model_id("grok:auto[service=priority]").expect("cursor"),
         test_io(),
         std::num::NonZeroU32::new(1).unwrap(),
     );
@@ -49,7 +49,7 @@ fn service_wire_is_codex_only() {
 
 #[test]
 fn force_fresh_coder_agent_drops_resume_id_and_header_satisfaction() {
-    let mut client = SdkClient::new(parse_model_id("cursor:auto").expect("model"), test_io());
+    let mut client = SdkClient::new(parse_model_id("grok:auto").expect("model"), test_io());
     client.bind_session_header(
         "header".into(),
         PathBuf::from("/tmp/header.log"),

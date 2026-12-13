@@ -25,7 +25,7 @@ pub(super) fn install_mock_bridge_env(
 
 pub(super) fn mock_client(run_dir: &std::path::Path) -> CursorSdkClient {
     let mut client = crate::backends::cursor_sdk::cursor_sdk_client_from_raw(
-        "cursor:auto",
+        "grok:auto",
         mock_io(),
         std::num::NonZeroU32::new(1).unwrap(),
     );

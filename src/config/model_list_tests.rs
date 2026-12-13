@@ -12,12 +12,7 @@ fn model_list_keeps_bracket_parameters_together() {
             "claude:sonnet"
         ]
     );
-    for raw in [
-        "",
-        ",cursor:auto",
-        "cursor:auto,",
-        "cursor:auto,,claude:sonnet",
-    ] {
+    for raw in ["", ",grok:auto", "grok:auto,", "grok:auto,,claude:sonnet"] {
         assert!(split_model_list(raw).is_err(), "{raw}");
     }
     assert!(ModelList::new(vec![]).is_err());
@@ -25,17 +20,17 @@ fn model_list_keeps_bracket_parameters_together() {
 
 #[test]
 fn config_models_preserve_order_and_expand_aliases() {
-    let aliases = BTreeMap::from([("cheap".into(), "cursor:auto".into())]);
+    let aliases = BTreeMap::from([("cheap".into(), "grok:auto".into())]);
     let config =
         parse_agent_config("[agent]\nmodel = ['cheap', 'claude:sonnet']", &aliases).unwrap();
-    assert_eq!(config.model.first().canonical(), "cursor:auto");
-    assert_eq!(config.model.cli_value(), "cursor:auto,claude:sonnet");
+    assert_eq!(config.model.first().canonical(), "grok:auto");
+    assert_eq!(config.model.cli_value(), "grok:auto,claude:sonnet");
     for value in [
         "[]",
         "['']",
-        "['cursor:auto', 1]",
+        "['grok:auto', 1]",
         "1",
-        "['cursor:auto', 'bad']",
+        "['grok:auto', 'bad']",
     ] {
         assert!(
             parse_agent_config(&format!("[agent]\nmodel = {value}"), &aliases).is_err(),
@@ -47,7 +42,7 @@ fn config_models_preserve_order_and_expand_aliases() {
 #[test]
 fn cli_models_parse_single_and_multiple_models() {
     with_isolated_home(|_| {
-        let single = parse_model_list_cli_arg("cursor:auto").unwrap();
+        let single = parse_model_list_cli_arg("grok:auto").unwrap();
         assert_eq!(single.iter().count(), 1);
         let models =
             parse_model_list_cli_arg("codex:gpt-5.6[thinking=high,service=priority],claude:sonnet")
@@ -57,18 +52,18 @@ fn cli_models_parse_single_and_multiple_models() {
             models.cli_value(),
             "codex:gpt-5.6[thinking=high,service=priority],claude:sonnet"
         );
-        assert!(parse_model_list_cli_arg("cursor:auto,bad").is_err());
+        assert!(parse_model_list_cli_arg("grok:auto,bad").is_err());
     });
 }
 
 #[test]
 fn lite_models_use_the_same_order_aliases_and_validation_as_models() {
-    let aliases = BTreeMap::from([("cheap".into(), "cursor:auto".into())]);
+    let aliases = BTreeMap::from([("cheap".into(), "grok:auto".into())]);
     let config =
         parse_agent_config("[agent]\nmodel_lite = ['cheap', 'claude:sonnet']", &aliases).unwrap();
     assert_eq!(
         config.model_lite.unwrap().cli_value(),
-        "cursor:auto,claude:sonnet"
+        "grok:auto,claude:sonnet"
     );
     assert!(
         parse_agent_config("[agent]", &aliases)
@@ -82,7 +77,7 @@ fn lite_models_use_the_same_order_aliases_and_validation_as_models() {
             .model_lite
             .unwrap()
             .cli_value(),
-        "cursor:auto"
+        "grok:auto"
     );
     for value in ["[]", "['']", "['unknown']", "[1]", "true"] {
         assert!(

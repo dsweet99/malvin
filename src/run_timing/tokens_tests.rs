@@ -92,7 +92,7 @@ fn zero_policy_records_zero_cost_from_agent_usage() {
 
 fn cost_policy_for_model_maps_prefixes() {
     assert_eq!(
-        crate::run_timing::cost_policy_for_model("cursor:auto"),
+        crate::run_timing::cost_policy_for_model("grok:auto"),
         CostPolicy::EstimateFromRates
     );
     assert_eq!(

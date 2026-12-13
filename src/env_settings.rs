@@ -69,7 +69,7 @@ pub const ENV_SETTINGS: &[EnvSetting] = &[
     ),
     user(
         "MALVIN_CURSOR_LIST_MODELS_TIMEOUT_MS",
-        "Time limit for listing `cursor:` models, in ms (default 60000).",
+        "Time limit for listing `grok:` models, in ms (default 60000).",
     ),
     user(
         "MALVIN_CURSOR_SDK_BRIDGE",

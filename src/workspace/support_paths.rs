@@ -91,7 +91,7 @@ pub fn command_line() -> Option<&'static str> {
     COMMAND_LINE.get().map(String::as_str)
 }
 
-pub const DEFAULT_CLI_MODEL: &str = "cursor:auto";
+pub const DEFAULT_CLI_MODEL: &str = "grok:auto";
 
 pub const DEFAULT_MAX_BACKEND_RETRIES: std::num::NonZeroU32 =
     std::num::NonZeroU32::new(3).expect("3 is not zero");

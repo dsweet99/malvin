@@ -5,7 +5,7 @@ pub(super) const LEGACY_OPENROUTER_HINT: &str =
 pub(super) const LEGACY_RPI_HINT: &str = "`rpi:` backend removed; use `pi:` with the same provider/model (for example `pi:local/ollama/<model>`)";
 pub(super) const LEGACY_LOCAL_HINT: &str =
     "legacy `local:` prefix removed; local GGUF models are no longer supported";
-pub(super) const LEGACY_PRIME_HINT: &str = "legacy `prime:` prefix removed; use `cursor:` or `pi:`";
+pub(super) const LEGACY_PRIME_HINT: &str = "legacy `prime:` prefix removed; use `grok:` or `pi:`";
 
 use super::{
     LOCAL_PREFIX, MINI_PREFIX, OPENROUTER_PREFIX, PRIME_PREFIX, RPI_PREFIX,

@@ -6,7 +6,7 @@ Node ≥ 22.13 sidecar that speaks malvin's JSONL bridge protocol and drives
 ## Install
 
 The malvin binary embeds `package.json`, `package-lock.json`, and the non-test
-`dist/*.js` files. The first time a `cursor:` model runs, it writes them to
+`dist/*.js` files. The first time a `grok:` model runs, it writes them to
 `~/.malvinconf/sdk-bridges/cursor-sdk-bridge/` and runs `npm ci --omit=dev`
 there. The build does not run npm, so commit `dist/` after changing `src/`.
 For a manual in-tree rebuild:
@@ -20,7 +20,7 @@ npm run build
 Entry points:
 
 - `node dist/bridge.js` — long-lived session bridge (stdin/stdout JSONL)
-- `node dist/models.js` — one-shot `cursor:` model listing
+- `node dist/models.js` — one-shot `grok:` model listing
 
 Malvin resolves the bridge relative to the repo / install prefix, or via
 `MALVIN_CURSOR_SDK_BRIDGE`.

@@ -16,19 +16,19 @@ cargo install malvin
 ## Set up a backend
 
 malvin runs models through five backends. A model id starts with the
-backend's prefix, for example `cursor:auto` or `claude:sonnet`. Set up at least
-one backend. The default model is `cursor:auto`.
+backend's prefix, for example `grok:auto` or `claude:sonnet`. Set up at least
+one backend. The default model is `grok:auto`.
 
 | Backend | Install                                     | Credentials                                |
 |---------|---------------------------------------------|--------------------------------------------|
-| cursor  | Node.js ≥ 22.13 with npm                    | `CURSOR_API_KEY`                           |
+| grok    | Node.js ≥ 22.13 with npm                    | `CURSOR_API_KEY`                           |
 | claude  | Node.js ≥ 22.13 with npm                    | `ANTHROPIC_API_KEY`, or run `claude login` |
 | codex   | the `codex` CLI                             | `codex login`, or `OPENAI_API_KEY`         |
 | pi      | Node.js ≥ 22.19 with npm, plus the Pi agent | the key for your Pi provider               |
 | agy     | the `agy` CLI (Google Antigravity)          | run `agy` once and sign in with Google     |
 
-**cursor.** The first time a `cursor:` model runs, malvin installs the Cursor
-SDK under `~/.malvinconf/sdk-bridges/`. You do not need the `cursor-agent` CLI.
+**grok.** The first time a `grok:` model runs, malvin installs the Cursor SDK
+under `~/.malvinconf/sdk-bridges/`. You do not need the `cursor-agent` CLI.
 
 **claude.** The first time a `claude:` model runs, malvin installs the Claude
 Agent SDK under `~/.malvinconf/sdk-bridges/`. Instead of `ANTHROPIC_API_KEY`,

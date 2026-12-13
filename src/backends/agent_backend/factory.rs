@@ -26,7 +26,7 @@ mod tests {
 
     #[test]
     fn build_agent_backend_selects_cursor_sdk() {
-        let model = sample_model("cursor:auto");
+        let model = sample_model("grok:auto");
         let backend =
             build_agent_backend(model.clone(), std::num::NonZeroU32::new(3).unwrap(), false);
         assert!(matches!(backend.model.backend, ModelBackend::Cursor));
@@ -44,7 +44,7 @@ mod tests {
         let timing = client.attach_run_timing_for_session();
         let rates = timing.lock_recover().token_cost_rates;
         let expected = crate::config::malvin_config_file::load_malvin_config()
-            .token_cost_rates_for("cursor:auto");
+            .token_cost_rates_for("grok:auto");
         assert_eq!(rates, expected);
     }
     #[test]

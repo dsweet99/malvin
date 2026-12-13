@@ -107,7 +107,7 @@ pub(crate) mod test_hooks {
 
     pub fn print_cursor_models_via_cli_for_test(filter: Option<&str>) -> Result<(), String> {
         let listing = super::models_cmd_cursor::cursor_listing_via_cli()?;
-        super::models_cmd_catalog::print_listing("cursor:", &listing, filter);
+        super::models_cmd_catalog::print_listing("grok:", &listing, filter);
         Ok(())
     }
 

@@ -24,7 +24,7 @@ mod tests {
     use std::path::PathBuf;
 
     fn test_client() -> SdkClient {
-        let model = parse_model_id("cursor:auto").expect("model");
+        let model = parse_model_id("grok:auto").expect("model");
         SdkClient::new(model, test_io())
     }
     #[test]

@@ -9,7 +9,7 @@ use crate::config::model_id::{ParsedModel, parse_model_id};
 use crate::test_support::test_stderr_capture::capture_stderr_output;
 
 fn cursor() -> ParsedModel {
-    parse_model_id("cursor:auto").expect("model")
+    parse_model_id("grok:auto").expect("model")
 }
 
 fn open_config() -> MalvinConfig {
@@ -17,7 +17,7 @@ fn open_config() -> MalvinConfig {
 }
 
 fn priced_config() -> MalvinConfig {
-    parse_malvin_config("[agent.cursor.auto]\nusd_per_megatoken_in = 1.0")
+    parse_malvin_config("[agent.grok.auto]\nusd_per_megatoken_in = 1.0")
 }
 
 fn config(auto_setup_costs: bool) -> MalvinConfig {
@@ -71,7 +71,7 @@ fn drive(env: &CostSetupEnv<'_>, configs: Vec<MalvinConfig>, outcome: CostSetupO
 
 fn rendered_request_names_the_model_and_forbids_repo_edits() {
     let text = render_set_costs_request(&cursor()).expect("render");
-    assert!(text.contains("cursor:auto"));
+    assert!(text.contains("grok:auto"));
     assert!(text.contains("~/.malvinconf/config.toml"));
     assert!(text.contains("Do not change repository files"));
     assert!(!text.contains("{{"));
@@ -88,7 +88,7 @@ fn setup_is_guarded_by_switches_live_prices_and_configured_rates() {
     assert!(!should_setup_costs(&config(true), &openrouter, false));
     assert!(!should_setup_costs(&config(true), &portkey, false));
 
-    let priced = parse_malvin_config("[agent.cursor.auto]\nusd_per_megatoken_in = 1.0");
+    let priced = parse_malvin_config("[agent.grok.auto]\nusd_per_megatoken_in = 1.0");
     assert!(!should_setup_costs(&priced, &cursor, false));
 }
 
@@ -251,8 +251,8 @@ fn zero_rates_and_unrelated_legacy_tables_count_as_configured() {
     );
     assert!(!should_setup_costs(&zero, &local, false));
     let legacy = parse_malvin_config(
-        "auto_setup_costs = true\n[agent.cursor.auto]\nusd_per_megatoken_in = 3.0\n\
-         [agent.cursor.old]\nusd_per_microtoken_in = 1.0\n",
+        "auto_setup_costs = true\n[agent.grok.auto]\nusd_per_megatoken_in = 3.0\n\
+         [agent.grok.old]\nusd_per_microtoken_in = 1.0\n",
     );
     assert!(!should_setup_costs(&legacy, &cursor(), false));
 }

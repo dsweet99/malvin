@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Malvin JSONL bridge to @cursor/sdk for cursor: models",
+  "description": "Malvin JSONL bridge to @cursor/sdk for grok: models",
   "engines": {
     "node": ">=22.13.0"
   },

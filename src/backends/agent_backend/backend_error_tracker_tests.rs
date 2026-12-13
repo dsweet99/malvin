@@ -114,7 +114,7 @@ fn one_retry_is_one_try_for_the_client_and_the_tracker() {
     assert_eq!(tracker.max_consecutive(), 1);
     tracker.set_max_consecutive(retries.as_consecutive_limit());
     assert_eq!(tracker.max_consecutive(), 1);
-    let model = crate::config::model_id::parse_model_id("cursor:auto").expect("model");
+    let model = crate::config::model_id::parse_model_id("grok:auto").expect("model");
     let client = crate::backends::agent_backend::SdkClient::with_max_retries(
         model,
         crate::backends::agent_backend::test_support::test_io(),
@@ -153,7 +153,7 @@ fn merged_tracker_starts_with_zero_count_and_no_error() {
 
 #[tokio::test]
 async fn client_error_tracking_stops_and_exits_on_consecutive_same_errors() {
-    let model = crate::config::model_id::parse_model_id("cursor:auto").expect("model");
+    let model = crate::config::model_id::parse_model_id("grok:auto").expect("model");
     let mut client = crate::backends::agent_backend::SdkClient::new(
         model,
         crate::backends::agent_backend::test_support::test_io(),
@@ -177,7 +177,7 @@ async fn client_error_tracking_stops_and_exits_on_consecutive_same_errors() {
 
 #[tokio::test]
 async fn spawn_style_success_clears_consecutive_streak_before_next_error() {
-    let model = crate::config::model_id::parse_model_id("cursor:auto").expect("model");
+    let model = crate::config::model_id::parse_model_id("grok:auto").expect("model");
     let mut client = crate::backends::agent_backend::SdkClient::new(
         model,
         crate::backends::agent_backend::test_support::test_io(),

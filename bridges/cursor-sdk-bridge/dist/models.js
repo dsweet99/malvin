@@ -21,7 +21,7 @@ export function formatModelParams(parameters) {
 }
 export function formatModelListLine(m) {
     const params = formatModelParams(m.parameters);
-    return params ? `cursor:${m.id}\t${params}` : `cursor:${m.id}`;
+    return params ? `grok:${m.id}\t${params}` : `grok:${m.id}`;
 }
 async function main() {
     installQuietSignalHandlers();

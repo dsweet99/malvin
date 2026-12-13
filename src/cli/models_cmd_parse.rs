@@ -101,17 +101,17 @@ mod banner_tests {
     fn models_display_lines_skips_no_models_available_status() {
         let text = "No models available for this account.\n";
         assert!(
-            models_display_lines(text, "cursor:").is_none(),
+            models_display_lines(text, "grok:").is_none(),
             "status line must not become a model row"
         );
         let mixed = "No models available for this account.\nauto - Auto (current, default)\n";
-        let lines = models_display_lines(mixed, "cursor:").expect("keep real rows");
+        let lines = models_display_lines(mixed, "grok:").expect("keep real rows");
         assert_eq!(
             lines,
-            vec!["cursor:auto\tAuto (current, default)".to_string()]
+            vec!["grok:auto\tAuto (current, default)".to_string()]
         );
         assert!(
-            !lines.iter().any(|l| l.starts_with("cursor:No")),
+            !lines.iter().any(|l| l.starts_with("grok:No")),
             "must not keep No-models status as a row: {lines:?}"
         );
         assert!(is_non_model_banner_line(

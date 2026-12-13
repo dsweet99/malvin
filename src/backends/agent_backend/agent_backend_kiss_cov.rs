@@ -4,7 +4,7 @@ use crate::config::model_id::parse_model_id;
 
 #[test]
 fn agent_backend_tracks_consecutive_errors_via_ops() {
-    let model = parse_model_id("cursor:auto").expect("model");
+    let model = parse_model_id("grok:auto").expect("model");
     let mut backend = crate::backends::agent_backend::SdkClient::new(model, test_io());
     assert!(!backend.backend_error_tracker().should_stop_and_exit());
     assert!(!backend.record_backend_error("test_err"));
@@ -21,7 +21,7 @@ fn agent_backend_tracks_consecutive_errors_via_ops() {
 #[test]
 fn ensure_run_timing_for_session_installs_when_missing() {
     let mut backend = crate::backends::cursor_sdk::cursor_sdk_client_from_raw(
-        "cursor:auto",
+        "grok:auto",
         test_io(),
         std::num::NonZeroU32::new(1).unwrap(),
     );
@@ -33,9 +33,9 @@ fn ensure_run_timing_for_session_installs_when_missing() {
 
 #[test]
 fn kiss_witness_unified_sdk_client_and_backend() {
-    let model = parse_model_id("cursor:auto").expect("model");
+    let model = parse_model_id("grok:auto").expect("model");
     let cursor = crate::backends::agent_backend::SdkClient::new(model, test_io());
-    assert_eq!(cursor.model.canonical(), "cursor:auto");
+    assert_eq!(cursor.model.canonical(), "grok:auto");
     assert!(matches!(cursor.model.backend, ModelBackend::Cursor));
 
     let pi_model = parse_model_id("pi:openai/gpt-4o").expect("pi");

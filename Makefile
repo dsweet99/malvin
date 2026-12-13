@@ -21,7 +21,7 @@ MODAL_BRIDGE_JS := bridges/modal-bridge/dist/bridge.js
 
 deps:
 	@echo "Build deps (Ubuntu): sudo apt-get install gcc-10 g++-10 libcap-ng-dev"
-	@echo "cursor: models need Node >= 22.13 and npm at run time (not at build time)."
+	@echo "grok: models need Node >= 22.13 and npm at run time (not at build time)."
 	@echo "malvin installs @cursor/sdk into ~/.malvinconf/sdk-bridges/ on first use."
 	@echo "Manual: npm ci && npm run build in bridges/cursor-sdk-bridge/"
 

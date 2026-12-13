@@ -2,9 +2,9 @@ use super::*;
 use crate::config::thinking_level::ThinkingLevel;
 
 fn parse_cursor_and_pi() {
-    let c = parse_model_id("cursor:auto").expect("cursor");
+    let c = parse_model_id("grok:auto").expect("cursor");
     assert_eq!(c.backend, ModelBackend::Cursor);
-    assert_eq!(c.canonical(), "cursor:auto");
+    assert_eq!(c.canonical(), "grok:auto");
     assert!(c.params.is_empty());
     let npm = parse_model_id("pi:openai/gpt-4o").expect("npm pi");
     assert!(npm.is_pi());
@@ -42,7 +42,7 @@ fn parse_cursor_and_pi() {
 }
 
 fn parse_bracket_overrides() {
-    let c = parse_model_id("cursor:claude-opus-5[effort=high,fast=true]").expect("cursor params");
+    let c = parse_model_id("grok:claude-opus-5[effort=high,fast=true]").expect("cursor params");
     assert_eq!(c.slug, "claude-opus-5");
     assert_eq!(
         c.params,
@@ -57,7 +57,7 @@ fn parse_bracket_overrides() {
             },
         ]
     );
-    assert_eq!(c.canonical(), "cursor:claude-opus-5[effort=high,fast=true]");
+    assert_eq!(c.canonical(), "grok:claude-opus-5[effort=high,fast=true]");
     assert_eq!(
         c.cursor_bridge_model(),
         "claude-opus-5[effort=high,fast=true]"
@@ -92,7 +92,7 @@ fn parse_bracket_overrides() {
         Some(ThinkingLevel::Ultra)
     );
     assert!(
-        parse_model_id("cursor:opus[")
+        parse_model_id("grok:opus[")
             .expect_err("unbalanced")
             .contains(']')
     );
@@ -137,7 +137,7 @@ fn format_and_split_bracket_params_helpers() {
 
 fn reject_bare_legacy_and_empty_slug() {
     assert!(parse_model_id("auto").is_err());
-    assert!(parse_model_id("cursor:").is_err());
+    assert!(parse_model_id("grok:").is_err());
     assert!(parse_model_id("pi:openai").is_err());
     assert!(
         parse_model_id("prime:openai/gpt-4o")
@@ -177,7 +177,7 @@ fn require_config_and_helpers() {
     let pi = parse_model_id("pi:openai/gpt-4o").expect("pi");
     assert_eq!(pi.slug, "openai/gpt-4o");
     assert!(pi.is_pi());
-    assert!(!parse_model_id("cursor:auto").expect("cursor").is_pi());
+    assert!(!parse_model_id("grok:auto").expect("cursor").is_pi());
 }
 
 fn model_backend_and_parsed_model_debug() {
@@ -196,8 +196,8 @@ fn model_backend_and_parsed_model_debug() {
 
 fn parse_canonical_metamorphic_roundtrip() {
     let samples = [
-        "cursor:auto",
-        "  cursor:claude-opus-5[effort=high,fast=true]  ",
+        "grok:auto",
+        "  grok:claude-opus-5[effort=high,fast=true]  ",
         "pi:openai/gpt-4o",
         "pi:openrouter/anthropic/claude-3-haiku[thinking=medium]",
         "codex:gpt-5.6[thinking=high,service=priority]",
@@ -211,7 +211,7 @@ fn parse_canonical_metamorphic_roundtrip() {
 }
 
 fn backend_labels_drain_prefixes_and_provider_split() {
-    assert_eq!(ModelBackend::Cursor.label(), "cursor");
+    assert_eq!(ModelBackend::Cursor.label(), "grok");
     assert_eq!(ModelBackend::Pi.label(), "pi");
     assert_eq!(ModelBackend::Codex.label(), "codex");
     assert!(
@@ -230,7 +230,7 @@ fn backend_labels_drain_prefixes_and_provider_split() {
             .contains("codex timed out")
     );
     assert!(
-        parse_model_id("cursor:auto")
+        parse_model_id("grok:auto")
             .expect("cursor")
             .pi_provider_and_model()
             .is_none()
@@ -257,14 +257,14 @@ fn backend_labels_drain_prefixes_and_provider_split() {
         crate::workspace::support_paths::DEFAULT_CLI_MODEL
     );
     assert_eq!(
-        require_prefixed_model("cursor:auto").expect("ok"),
-        "cursor:auto"
+        require_prefixed_model("grok:auto").expect("ok"),
+        "grok:auto"
     );
     assert!(require_prefixed_model("auto").is_err());
 }
 
 fn bridge_wire_model_follows_backend_policy() {
-    let cursor = parse_model_id("cursor:auto[thinking=high]").expect("cursor");
+    let cursor = parse_model_id("grok:auto[thinking=high]").expect("cursor");
     assert_eq!(
         cursor.backend.bridge_wire_model(&cursor),
         cursor.cursor_bridge_model()
@@ -350,7 +350,7 @@ fn repeated_bracket_key_is_rejected_for_every_backend() {
         "claude:opus[effort=high,effort=low]",
         "claude:opus[fast=true,fast=false]",
         "pi:openai/gpt-4o[thinking=high,thinking=low]",
-        "cursor:claude-opus-5[effort=high,fast=true,effort=low]",
+        "grok:claude-opus-5[effort=high,fast=true,effort=low]",
     ] {
         let err = parse_model_id(id).expect_err(id);
         assert!(err.contains("is given more than once"), "{id}: {err}");
@@ -358,4 +358,17 @@ fn repeated_bracket_key_is_rejected_for_every_backend() {
         assert!(err.contains(unprefixed), "{id}: {err}");
     }
     assert!(parse_model_id("claude:opus[effort=high,fast=true]").is_ok());
+}
+
+#[test]
+fn cursor_alias_parses_as_grok() {
+    let legacy = parse_model_id("cursor:gpt-5[effort=high]").expect("cursor alias id");
+    let current = parse_model_id("grok:gpt-5[effort=high]").expect("grok id");
+    assert_eq!(legacy, current);
+    assert_eq!(legacy.canonical(), "grok:gpt-5[effort=high]");
+    assert_eq!(legacy.backend, ModelBackend::Cursor);
+    assert!(UNPREFIXED_MODEL_MESSAGE.contains("`grok:`"));
+    assert!(!UNPREFIXED_MODEL_MESSAGE.contains("cursor"));
+    let err = parse_model_id("cursor:").expect_err("empty slug");
+    assert!(!err.contains("cursor"), "alias stays unadvertised: {err}");
 }

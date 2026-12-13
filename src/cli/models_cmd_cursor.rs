@@ -6,7 +6,7 @@ use malvin::agent_or_cursor_agent_bin;
 use malvin::ansi_strip::strip_ansi_escapes;
 use malvin::backends::model_list_timeout::model_list_timeout;
 use malvin::command_output_timeout::command_output_with_timeout;
-use malvin::config::model_id::{CURSOR_PREFIX, ModelBackend};
+use malvin::config::model_id::{GROK_PREFIX, ModelBackend};
 
 use super::models_cmd::models_cmd_parse::{models_display_lines_filtered, trim_trailing_tip_lines};
 use super::models_cmd_listing::ModelListing;
@@ -60,13 +60,13 @@ pub(super) fn sdk_model_rows_from_stdout(raw: &str) -> Vec<String> {
             continue;
         }
         let id = t.split('\t').next().unwrap_or(t).trim();
-        if id == "cursor:auto" {
+        if id == "grok:auto" {
             saw_auto = true;
         }
         rows.push(t.to_string());
     }
     if !saw_auto {
-        rows.insert(0, format!("{CURSOR_PREFIX}auto"));
+        rows.insert(0, format!("{GROK_PREFIX}auto"));
     }
     rows
 }
@@ -102,7 +102,7 @@ pub(super) fn cursor_listing_via_cli() -> Result<ModelListing, String> {
     let raw = String::from_utf8_lossy(&output.stdout);
     let text = strip_ansi_escapes(raw.as_ref());
     let cleaned = trim_trailing_tip_lines(&text);
-    Ok(listing_from_cli_text(&cleaned, CURSOR_PREFIX))
+    Ok(listing_from_cli_text(&cleaned, GROK_PREFIX))
 }
 
 pub(super) fn listing_from_cli_text(text: &str, prefix: &str) -> ModelListing {

@@ -12,7 +12,7 @@ fn prepare_retry_test_client(
         std::env::set_var("MOCK_BRIDGE_ONCE_DIR", once_dir);
     }
     let mut client = crate::backends::cursor_sdk::cursor_sdk_client_from_raw(
-        "cursor:auto",
+        "grok:auto",
         mock_io(),
         std::num::NonZeroU32::new(3).unwrap(),
     );

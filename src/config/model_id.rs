@@ -10,9 +10,9 @@ mod model_id_spec;
 pub use model_id_spec::BackendSpec;
 
 pub use super::model_id_types::{
-    AGY_PREFIX, CLAUDE_PREFIX, CODEX_PREFIX, CURSOR_PREFIX, LOCAL_PREFIX, MINI_PREFIX,
-    ModelBackend, ModelParam, OPENROUTER_PREFIX, PI_PREFIX, PRIME_PREFIX, ParsedModel, RPI_PREFIX,
-    UNPREFIXED_MODEL_MESSAGE,
+    AGY_PREFIX, CLAUDE_PREFIX, CODEX_PREFIX, CURSOR_ALIAS_PREFIX, GROK_PREFIX, LOCAL_PREFIX,
+    MINI_PREFIX, ModelBackend, ModelParam, OPENROUTER_PREFIX, PI_PREFIX, PRIME_PREFIX, ParsedModel,
+    RPI_PREFIX, UNPREFIXED_MODEL_MESSAGE,
 };
 
 impl ModelBackend {
@@ -128,6 +128,9 @@ pub fn parse_model_id(raw: &str) -> Result<ParsedModel, String> {
     let raw = raw.trim();
     if raw.is_empty() {
         return Err(UNPREFIXED_MODEL_MESSAGE.to_string());
+    }
+    if let Some(rest) = raw.strip_prefix(CURSOR_ALIAS_PREFIX) {
+        return ModelBackend::Cursor.spec().parse_slug(rest);
     }
     for backend in ModelBackend::ALL {
         let spec = backend.spec();

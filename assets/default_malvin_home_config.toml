@@ -19,15 +19,15 @@ auto_setup_costs = true
 
 [agent]
 # Try models in order; move to the next when funds are insufficient, including a usage limit or plan upgrade.
-model = ["cursor:auto"]
+model = ["grok:auto"]
 # Optional cheap models for 20-character herdr task and status summaries; same aliases and quota fallback as model.
-# model_lite = ["cursor:auto"]
+# model_lite = ["grok:auto"]
 max_backend_retries = 3
 
-# Cursor-mode USD cost rates ($ per million tokens) for model `cursor:auto`.
+# Grok (Cursor SDK) USD cost rates ($ per million tokens) for model `grok:auto`.
 # COST uses usd_per_megatoken_* × counts / 1e6 (0.0000 when all are 0).
-# Add `[agent.cursor.<name>]` or `[agent.pi."<provider/model>"]` for other models.
-[agent.cursor.auto]
+# Add `[agent.grok.<name>]` or `[agent.pi."<provider/model>"]` for other models.
+[agent.grok.auto]
 usd_per_megatoken_in = 0
 usd_per_megatoken_out = 0
 usd_per_megatoken_cache_read = 0

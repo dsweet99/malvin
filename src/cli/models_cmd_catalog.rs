@@ -100,7 +100,7 @@ pub(super) fn print_models_sections(filter: Option<&str>) {
 
 fn no_match_hint(filter: &str) -> String {
     format!(
-        "(no model id starts with `{filter}`; PREFIX matches the start of an id, such as `cursor:`, `pi:`, or `codex:`)"
+        "(no model id starts with `{filter}`; PREFIX matches the start of an id, such as `grok:`, `pi:`, or `codex:`)"
     )
 }
 
