@@ -182,7 +182,7 @@ Durations on the `TIMING` line are seconds. A span of 0 ms prints as `0.0s`. A s
 Each run writes two parallel channels with different contracts:
 
 - **`stdout.log` (narrative):** lossy, human-oriented lines with who-tags (`m|`, `t|`, `u|`, `b|`, `a|`, `r|`, …); `r|` marks untagged output relayed from a `--remote=modal:sandbox` Sandbox. Use for skimming a run and vocabulary/ordering checks. An `a|<provider>:<model>` line (for example `a|grok:auto`) is written each time a fresh agent context is started.
-- **`trace.jsonl` (audit):** machine-authoritative JSONL (bridge events such as `assistant` / `thinking` / `tool_call` / `progress` / `run_done`). Use for tool results, shrink/fork events, and gate-loop audit tooling.
+- **`trace.jsonl` (audit):** machine-authoritative JSONL (bridge events such as `assistant` / `thinking` / `tool_call` / `progress` / `run_done`). Use for tool results, shrink/fork events, and gate-loop audit tooling. Each `tool_call` record keeps the backend's real tool name in `name` and a backend-independent name in `tool` (`shell`, `read`, `write`, `edit`, `delete`, `grep`, `glob`, `web_search`, `web_fetch`, `todo`, `agent`, `task_control`, `skill`, `tool_search`, `monitor`, `schedule`, or `other`), so `grep '"tool":"shell"'` finds every shell command whatever the backend.
 
 Consumers must know which file to trust for which question. Named types live in `src/observability/` (`ObservabilityChannel`, `AuditEventKind`).
 

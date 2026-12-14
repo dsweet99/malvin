@@ -36,6 +36,7 @@ pub(crate) fn emit_tool(session: &StreamLog, fields: ToolCallFields<'_>) {
         "event": "tool_call",
         "phase": phase,
         "name": name,
+        "tool": crate::tool_summary::std_tool_name(name),
         "summary": summary,
         "toolCallId": tool_call_id,
     });
@@ -263,6 +264,28 @@ mod tests {
             .total()
             .as_millis();
         assert!(ms >= 10, "tool wall ms={ms}");
+    }
+
+    #[test]
+    fn trace_record_carries_real_and_standard_tool_names() {
+        use super::super::bridge_sdk::stream_log::StreamLog;
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("trace.jsonl");
+        let mut session = StreamLog::new(crate::agent_process::AgentIoOptions::Silent);
+        session.trace_path = Some(path.clone());
+        super::emit_tool(
+            &session,
+            super::ToolCallFields {
+                phase: "start",
+                name: Some("run_command"),
+                summary: Some("Run ls"),
+                tool_call_id: Some("t-std"),
+                error: None,
+            },
+        );
+        let trace = std::fs::read_to_string(path).unwrap();
+        assert!(trace.contains("\"name\":\"run_command\""), "{trace}");
+        assert!(trace.contains("\"tool\":\"shell\""), "{trace}");
     }
 
     #[test]

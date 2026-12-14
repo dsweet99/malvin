@@ -1,7 +1,7 @@
 mod ansi;
 mod classify_bash;
-mod classify_sdk;
-pub(crate) use classify_sdk::sdk_tool_kind;
+mod std_tool;
+pub(crate) use std_tool::{sdk_tool_kind, std_tool_name};
 mod duration;
 mod types;
 
