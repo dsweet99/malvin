@@ -37,4 +37,14 @@ description: Problems Worth Solving for writing
 - **Roads not taken**: You mention the parts you've removed and the uncorrected versions of corrections.
     Example: The user says, "Write about apples, not bananas."   Bad: You write, "This paper is about apples. All discussion of bananas has been removed."  Good: "This paper is about apples."
 - **When in Rome**: Use the same names, terms, notations, etc. as are use by the context most familiar to the reader.
+- **Orphan acronyms**: You define a parenthetical acronym at first mention and never use it again. Define an acronym only if you reuse it later; otherwise write the full phrase and omit the abbreviation.
+    Example: Bad: "We used atomic force microscopy (AFM) to image the sample." (when AFM never appears again).  Good: "We used atomic force microscopy to image the sample."
+- **Unanchored time**: You use relative time words ("to date", "yet", "now", "recently") for claims from an older source, silently extending that snapshot to the present. Anchor time-sensitive claims to the source's reporting date.
+    Example: Bad: "No drugs in this class have been approved to date."  Good: "As of April 2025, no drugs in this class had been approved."
+- **Baselineless comparisons**: You report a relative gain or conditional measurement without stating the baseline or test condition. Always state what a result is compared against or measured under.
+    Example: Bad: "The new algorithm achieved a 10x speedup."  Good: "The new algorithm achieved a 10x speedup compared with brute-force search."
+- **Float-prose drift**: Tables, figures, and captions fall out of sync with the body text in definitions, units, terminology, dates, or coverage. Keep floats aligned with prose, and define any term that first appears in a float.
+    Example: Bad: Table 2 reports "runs" while Section 4 reports "reactions".  Good: Table 2 and Section 4 both report "reactions".
+- **Scope bleed**: You merge multiple accurate sources into one sentence so that a method or qualifier from one source attaches to items it does not cover. Keep each claim scoped to the sources that support it.
+    Example: Bad: "Gradient boosting enabled Models A, B, and C." (when only Model A used gradient boosting).  Good: "Model A used gradient boosting; Models B and C used random forests."
 
