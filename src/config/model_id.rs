@@ -69,6 +69,17 @@ impl ParsedModel {
     }
 
     #[must_use]
+    pub fn identity_key(&self) -> String {
+        let mut params = self.params.clone();
+        params.sort_by(|a, b| a.id().cmp(b.id()));
+        Self {
+            params,
+            ..self.clone()
+        }
+        .canonical()
+    }
+
+    #[must_use]
     pub const fn is_pi(&self) -> bool {
         matches!(self.backend, ModelBackend::Pi)
     }
@@ -151,6 +162,11 @@ pub fn require_config_model(raw: &str) -> Result<ParsedModel, String> {
         return parse_model_id(crate::workspace::support_paths::DEFAULT_CLI_MODEL);
     }
     parse_model_id(raw)
+}
+
+#[must_use]
+pub fn model_identity_key(raw: &str) -> String {
+    parse_model_id(raw).map_or_else(|_| raw.trim().to_string(), |model| model.identity_key())
 }
 
 pub fn require_prefixed_model(raw: &str) -> Result<String, String> {

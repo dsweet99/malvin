@@ -33,3 +33,18 @@ fn blacklist_is_per_model_and_reaches_workers() {
     assert!(all_blacklisted_error(&models).starts_with("ABORT: every model in `pi:a/b,"));
     clear_for_test();
 }
+
+#[test]
+fn blacklist_ignores_bracket_override_order() {
+    let _lock = crate::test_support::test_utils::test_env_lock();
+    clear_for_test();
+    let models = parse_model_list_cli_arg(
+        "claude:opus[effort=medium,fast=true],claude:opus[fast=true,effort=medium]",
+    )
+    .unwrap();
+    let [typed, reversed] = [models.first(), models.iter().nth(1).unwrap()];
+    blacklist(typed);
+    assert!(is_blacklisted(reversed));
+    assert!(all_blacklisted(&models));
+    clear_for_test();
+}

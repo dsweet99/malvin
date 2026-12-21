@@ -116,7 +116,7 @@ fn rates_key(provider: &str, model_name: &str) -> String {
     } else {
         provider
     };
-    format!("{provider}:{model_name}")
+    crate::config::model_id::model_identity_key(&format!("{provider}:{model_name}"))
 }
 
 fn add_model_rates(

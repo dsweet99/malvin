@@ -256,3 +256,20 @@ fn zero_rates_and_unrelated_legacy_tables_count_as_configured() {
     );
     assert!(!should_setup_costs(&legacy, &cursor(), false));
 }
+
+#[test]
+fn rates_typed_in_another_bracket_order_count_as_configured() {
+    let priced = parse_malvin_config(
+        "auto_setup_costs = true\n[agent.claude.\"opus[fast=true,effort=medium]\"]\n\
+         usd_per_megatoken_in = 5.0\n",
+    );
+    for id in [
+        "claude:opus[effort=medium,fast=true]",
+        "claude:opus[fast=true,effort=medium]",
+    ] {
+        let model = parse_model_id(id).expect("model");
+        assert!(!should_setup_costs(&priced, &model, false), "{id}");
+    }
+    let different = parse_model_id("claude:opus[fast=false,effort=medium]").expect("model");
+    assert!(should_setup_costs(&priced, &different, false));
+}

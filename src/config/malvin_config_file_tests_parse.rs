@@ -282,3 +282,20 @@ fn cursor_alias_rate_tables_price_grok_models() {
     assert!(!legacy.rates.keys().any(|k| k.starts_with("cursor:")));
     assert!(legacy.table_errors.is_empty(), "{:?}", legacy.table_errors);
 }
+
+#[test]
+fn token_cost_rates_match_bracket_overrides_in_any_order() {
+    let cfg = super::parse_malvin_config(
+        "[agent.cursor.\"grok-4.7[reasoning_effort=medium,fast=false]\"]\nusd_per_megatoken_in = 2.0\n",
+    );
+    for id in [
+        "grok:grok-4.7[reasoning_effort=medium,fast=false]",
+        "grok:grok-4.7[fast=false,reasoning_effort=medium]",
+        "grok:grok-4.7[ fast = false , reasoning_effort = medium ]",
+    ] {
+        let rate = cfg.token_cost_rates_for(id).usd_per_megatoken_in;
+        assert!((rate - 2.0).abs() < f64::EPSILON, "{id} got in rate {rate}");
+    }
+    let other = cfg.token_cost_rates_for("grok:grok-4.7[fast=true,reasoning_effort=medium]");
+    assert_eq!(other, super::TokenCostRates::default());
+}

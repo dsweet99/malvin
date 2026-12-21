@@ -9,7 +9,7 @@ use malvin::prompts::{PromptError, PromptStore};
 const SET_COSTS_PROMPT: &str = "set_costs.md";
 
 fn rates_are_unset(config: &MalvinConfig, model: &ParsedModel) -> bool {
-    !config.token_cost_rates.contains_key(&model.canonical())
+    !config.token_cost_rates.contains_key(&model.identity_key())
 }
 
 fn model_has_live_costs(model: &ParsedModel) -> bool {

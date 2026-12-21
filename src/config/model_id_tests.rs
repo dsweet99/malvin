@@ -372,3 +372,24 @@ fn cursor_alias_parses_as_grok() {
     let err = parse_model_id("cursor:").expect_err("empty slug");
     assert!(!err.contains("cursor"), "alias stays unadvertised: {err}");
 }
+
+#[test]
+fn identity_key_ignores_override_order_but_canonical_keeps_it() {
+    let typed = parse_model_id("claude:opus[fast=true,effort=medium]").unwrap();
+    let reversed = parse_model_id("claude:opus[ effort=medium , fast=true ]").unwrap();
+    assert_eq!(typed.canonical(), "claude:opus[fast=true,effort=medium]");
+    assert_eq!(typed.identity_key(), "claude:opus[effort=medium,fast=true]");
+    assert_eq!(reversed.identity_key(), typed.identity_key());
+    assert_eq!(
+        parse_model_id("claude:opus").unwrap().identity_key(),
+        "claude:opus"
+    );
+    assert_eq!(
+        super::model_identity_key(" cursor:gpt-5[fast=true,reasoning_effort=low] "),
+        "grok:gpt-5[fast=true,reasoning_effort=low]"
+    );
+    assert_eq!(
+        super::model_identity_key(" not a model id "),
+        "not a model id"
+    );
+}
