@@ -38,7 +38,7 @@ describe("formatModelParams", () => {
     });
     it("formats list lines", () => {
         const bare = { id: "auto", displayName: "Auto" };
-        assert.equal(formatModelListLine(bare), "cursor:auto");
+        assert.equal(formatModelListLine(bare), "grok:auto");
         const withParams = {
             id: "composer-2.5",
             displayName: "Composer 2.5",
@@ -49,6 +49,6 @@ describe("formatModelParams", () => {
                 },
             ],
         };
-        assert.equal(formatModelListLine(withParams), "cursor:composer-2.5\tfast=false|true");
+        assert.equal(formatModelListLine(withParams), "grok:composer-2.5\tfast=false|true");
     });
 });

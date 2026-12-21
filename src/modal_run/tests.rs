@@ -161,7 +161,7 @@ fn image_spec_layers_toolchain_setup_and_source() {
     std::fs::write(&bin, b"binary").unwrap();
     let mut c = cfg("", 4).unwrap();
     c.setup = vec!["RUN extra".to_string()];
-    let spec = image_spec(&c, "cursor:auto", Some(bin.clone())).unwrap();
+    let spec = image_spec(&c, "grok:auto", Some(bin.clone())).unwrap();
     assert_eq!(spec.base, base_for_host_glibc(spec.min_glibc.as_deref()));
     assert_eq!(
         spec.layers,
@@ -329,12 +329,7 @@ fn file_logins_depend_on_the_backend() {
             setup_for("pi:openai/x").unwrap().login_files(home),
             vec![home.join(".pi/agent/auth.json")]
         );
-        assert!(
-            setup_for("cursor:auto")
-                .unwrap()
-                .login_files(home)
-                .is_empty()
-        );
+        assert!(setup_for("grok:auto").unwrap().login_files(home).is_empty());
     });
 }
 
@@ -385,7 +380,7 @@ fn preflight_names_missing_modal_credentials() {
             crate::agent_process::with_env("CURSOR_AGENT_API_KEY", None, || {
                 crate::agent_process::with_env("AGENT_API_KEY", None, || {
                     assert!(
-                        preflight("cursor:auto", tmp.path())
+                        preflight("grok:auto", tmp.path())
                             .unwrap_err()
                             .contains("CURSOR_API_KEY")
                     );

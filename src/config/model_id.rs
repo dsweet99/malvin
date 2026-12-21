@@ -10,9 +10,9 @@ mod model_id_spec;
 pub use model_id_spec::BackendSpec;
 
 pub use super::model_id_types::{
-    AGY_PREFIX, CLAUDE_PREFIX, CODEX_PREFIX, CURSOR_PREFIX, LOCAL_PREFIX, MINI_PREFIX,
-    ModelBackend, ModelParam, OPENROUTER_PREFIX, PI_PREFIX, PRIME_PREFIX, ParsedModel, RPI_PREFIX,
-    UNPREFIXED_MODEL_MESSAGE,
+    AGY_PREFIX, CLAUDE_PREFIX, CODEX_PREFIX, CURSOR_ALIAS_PREFIX, GROK_PREFIX, LOCAL_PREFIX,
+    MINI_PREFIX, ModelBackend, ModelParam, OPENROUTER_PREFIX, PI_PREFIX, PRIME_PREFIX, ParsedModel,
+    RPI_PREFIX, UNPREFIXED_MODEL_MESSAGE,
 };
 
 impl ModelBackend {
@@ -66,6 +66,17 @@ impl ParsedModel {
         } else {
             format!("{base}{}", format_bracket_params(&self.params))
         }
+    }
+
+    #[must_use]
+    pub fn identity_key(&self) -> String {
+        let mut params = self.params.clone();
+        params.sort_by(|a, b| a.id().cmp(b.id()));
+        Self {
+            params,
+            ..self.clone()
+        }
+        .canonical()
     }
 
     #[must_use]
@@ -129,6 +140,10 @@ pub fn parse_model_id(raw: &str) -> Result<ParsedModel, String> {
     if raw.is_empty() {
         return Err(UNPREFIXED_MODEL_MESSAGE.to_string());
     }
+    model_id_params::reject_model_list_in_id(raw)?;
+    if let Some(rest) = raw.strip_prefix(CURSOR_ALIAS_PREFIX) {
+        return ModelBackend::Cursor.spec().parse_slug(rest);
+    }
     for backend in ModelBackend::ALL {
         let spec = backend.spec();
         if let Some(rest) = raw.strip_prefix(spec.prefix()) {
@@ -148,6 +163,11 @@ pub fn require_config_model(raw: &str) -> Result<ParsedModel, String> {
         return parse_model_id(crate::workspace::support_paths::DEFAULT_CLI_MODEL);
     }
     parse_model_id(raw)
+}
+
+#[must_use]
+pub fn model_identity_key(raw: &str) -> String {
+    parse_model_id(raw).map_or_else(|_| raw.trim().to_string(), |model| model.identity_key())
 }
 
 pub fn require_prefixed_model(raw: &str) -> Result<String, String> {

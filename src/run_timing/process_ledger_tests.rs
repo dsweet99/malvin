@@ -108,9 +108,9 @@ fn missing_usage_stays_na_on_the_cost_line() {
 
 fn attach_syncs_the_cursor_to_carried_tokens() {
     let mut slot = None;
-    let first = crate::run_timing::attach_new_run_timing(&mut slot, "cursor:auto");
+    let first = crate::run_timing::attach_new_run_timing(&mut slot, "grok:auto");
     first.lock().expect("lock").counters.tokens_in = Some(10);
-    let second = crate::run_timing::attach_new_run_timing(&mut slot, "cursor:auto");
+    let second = crate::run_timing::attach_new_run_timing(&mut slot, "grok:auto");
     let cursor_tokens = {
         let guard = second.lock().expect("lock");
         assert_eq!(guard.counters.tokens_in, Some(10));

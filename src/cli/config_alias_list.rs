@@ -50,7 +50,7 @@ mod tests {
             MODEL_ALIAS_SECTION,
             &BTreeMap::from([
                 ("nova".to_string(), "pi:openai/gpt-5".to_string()),
-                ("astra".to_string(), "cursor:gpt-5".to_string()),
+                ("astra".to_string(), "grok:gpt-5".to_string()),
             ]),
         );
         assert_eq!(
@@ -58,7 +58,7 @@ mod tests {
             vec![
                 String::new(),
                 "~/.malvinconf/config.toml [aliases.models]".to_string(),
-                "astra\tcursor:gpt-5".to_string(),
+                "astra\tgrok:gpt-5".to_string(),
                 "nova\tpi:openai/gpt-5".to_string(),
             ]
         );

@@ -7,6 +7,16 @@ pub(crate) struct CompletedDirectMessage {
 }
 
 pub(crate) fn completed_direct_messages(text: &str) -> Vec<CompletedDirectMessage> {
+    direct_message_bodies(text)
+        .into_iter()
+        .map(|body| CompletedDirectMessage {
+            attachment: final_attachment_line(&body).map(str::to_string),
+            body: body_without_final_attachment_line(body),
+        })
+        .collect()
+}
+
+pub(crate) fn direct_message_bodies(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut inside = false;
     let mut fence = CodeFence::new();
@@ -26,12 +36,7 @@ pub(crate) fn completed_direct_messages(text: &str) -> Vec<CompletedDirectMessag
     out
 }
 
-fn take_marker(
-    inside: &mut bool,
-    body: &mut String,
-    out: &mut Vec<CompletedDirectMessage>,
-    line: &str,
-) -> bool {
+fn take_marker(inside: &mut bool, body: &mut String, out: &mut Vec<String>, line: &str) -> bool {
     if !*inside && is_sentinel_line(line, DM_START) {
         *inside = true;
         body.clear();
@@ -39,11 +44,7 @@ fn take_marker(
     }
     if *inside && is_sentinel_line(line, DM_END) {
         drop_trailing_blank_lines(body);
-        let body = std::mem::take(body);
-        out.push(CompletedDirectMessage {
-            attachment: final_attachment_line(&body).map(str::to_string),
-            body: body_without_final_attachment_line(body),
-        });
+        out.push(std::mem::take(body));
         *inside = false;
         return true;
     }

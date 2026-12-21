@@ -63,7 +63,7 @@ impl ModalBackendSetup for CursorSetup {
             return Ok(());
         }
         Err(format!(
-            "malvin --remote=modal:sandbox with a cursor: model needs {}; `agent login` does not reach the Sandbox.",
+            "malvin --remote=modal:sandbox with a grok: model needs {}; `agent login` does not reach the Sandbox.",
             CURSOR_KEYS.join(" or "),
         ))
     }

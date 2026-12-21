@@ -93,12 +93,12 @@ fn empty_cli_maps_to_none() {
 
 #[test]
 fn admin_workflow_payload_carries_model_only() {
-    let cli = Cli::try_parse_from(["malvin", "--model", "cursor:auto", "admin", "models"])
-        .expect("parse");
+    let cli =
+        Cli::try_parse_from(["malvin", "--model", "grok:auto", "admin", "models"]).expect("parse");
     let workflow = malvin_workflow_from_cli(cli).expect("admin workflow");
     match workflow {
         MalvinWorkflow::Admin { model, .. } => {
-            assert_eq!(model.canonical(), "cursor:auto");
+            assert_eq!(model.canonical(), "grok:auto");
         }
         other => panic!("expected Admin, got {other:?}"),
     }

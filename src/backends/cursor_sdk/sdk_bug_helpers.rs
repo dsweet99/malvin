@@ -50,7 +50,7 @@ pub(super) fn bug_bridge_js() -> std::path::PathBuf {
 pub(super) fn bug_client(run_dir: &std::path::Path, retries: u32) -> CursorSdkClient {
     let retries = std::num::NonZeroU32::new(retries).expect("retries must be positive");
     let mut client = crate::backends::cursor_sdk::cursor_sdk_client_from_raw(
-        "cursor:auto",
+        "grok:auto",
         bug_mock_io_forced(),
         retries,
     );

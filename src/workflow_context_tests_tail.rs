@@ -48,7 +48,7 @@ fn format_pi_extra_only_for_pi_models() {
     assert_eq!(format_pi_extra("pi:openai/gpt-4o"), PI_HEADER_MD);
     assert_eq!(format_pi_extra("pi:local/ollama/qwen3:8b"), PI_HEADER_MD);
     assert_eq!(format_pi_extra("rpi:openai/gpt-4o"), "");
-    assert_eq!(format_pi_extra("cursor:auto"), "");
+    assert_eq!(format_pi_extra("grok:auto"), "");
     assert_eq!(format_pi_extra("codex:gpt-5"), "");
     assert_eq!(format_pi_extra("not a model"), "");
 }
@@ -66,7 +66,7 @@ fn header_embeds_pi_extra_only_for_pi_models() {
     };
     let marker = PI_HEADER_MD.trim();
     assert!(render("pi:openai/gpt-4o").contains(marker));
-    assert!(!render("cursor:auto").contains(marker));
+    assert!(!render("grok:auto").contains(marker));
 }
 
 fn header_embeds_advice_list_shown_by_advice_flag() {

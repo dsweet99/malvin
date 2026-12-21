@@ -19,6 +19,8 @@ mod line_format;
 mod md_table;
 mod prompt_log;
 mod sentinel;
+mod shell_heredoc;
+mod shell_scan;
 pub(crate) mod stderr_log;
 mod stdout_display;
 mod stdout_display_md;
@@ -51,7 +53,7 @@ pub(crate) use dm_relay::{clear_test_marks, force_modal_mark, take_test_marks};
 pub(crate) use do_dm_emit::emit_wrapped_do_dm_line;
 #[cfg(test)]
 pub use do_dm_filter::set_do_dm_stdout_mode;
-pub use do_dm_filter::{enter_dm_only_stdout_mode, feed_do_dm_stdout_text};
+pub use do_dm_filter::{enter_dm_only_stdout_mode, feed_do_dm_reply};
 mod stdout_mode;
 pub use do_dm_on_emit::set_dm_on_emit_command;
 #[cfg(test)]

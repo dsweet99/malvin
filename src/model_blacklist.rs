@@ -13,7 +13,7 @@ static BLACKLIST: LazyLock<Mutex<BTreeSet<String>>> = LazyLock::new(|| {
         inherited
             .lines()
             .filter(|id| !id.is_empty())
-            .map(str::to_string)
+            .map(crate::config::model_id::model_identity_key)
             .collect(),
     )
 });
@@ -24,11 +24,11 @@ fn with_blacklist<T>(body: impl FnOnce(&mut BTreeSet<String>) -> T) -> T {
 
 #[must_use]
 pub fn is_blacklisted(model: &ParsedModel) -> bool {
-    with_blacklist(|ids| ids.contains(&model.canonical()))
+    with_blacklist(|ids| ids.contains(&model.identity_key()))
 }
 
 pub fn blacklist(model: &ParsedModel) {
-    with_blacklist(|ids| ids.insert(model.canonical()));
+    with_blacklist(|ids| ids.insert(model.identity_key()));
 }
 
 #[must_use]

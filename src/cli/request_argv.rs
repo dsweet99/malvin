@@ -62,11 +62,11 @@ mod tests {
     fn repeated_model_applies_to_following_prompts() {
         let got = models(&[
             "malvin",
-            "--model=cursor:opus",
+            "--model=grok:opus",
             "--ml=inf",
             "a.md",
             "--model",
-            "cursor:sonnet",
+            "grok:sonnet",
             "b.md",
             "c.md",
         ]);
@@ -81,9 +81,9 @@ mod tests {
         let got = models(&[
             "malvin",
             "a.md",
-            "--model=cursor:opus",
+            "--model=grok:opus",
             "b.md",
-            "--model=cursor:sonnet",
+            "--model=grok:sonnet",
             "c.md",
         ]);
         assert_eq!(got[0], got[1]);
@@ -171,10 +171,10 @@ mod tests {
         let argv = [
             "malvin",
             "--ml=3",
-            "--model=cursor:opus",
+            "--model=grok:opus",
             "t1.md",
             "t2.md",
-            "--model=cursor:sonnet",
+            "--model=grok:sonnet",
             "-g",
             "t3.md",
         ];
@@ -200,18 +200,18 @@ mod tests {
         let got = models(&[
             "malvin",
             "-qq",
-            "--model=cursor:opus",
+            "--model=grok:opus",
             "a.md",
-            "--model=cursor:sonnet",
+            "--model=grok:sonnet",
             "b.md",
         ]);
         assert!(got[0].as_deref().is_some_and(|m| m.contains("opus")));
         assert!(got[1].as_deref().is_some_and(|m| m.contains("sonnet")));
         let got = models(&[
             "malvin",
-            "--model=cursor:opus",
+            "--model=grok:opus",
             "a.md",
-            "--model=cursor:sonnet",
+            "--model=grok:sonnet",
             "--",
             "b.md",
         ]);
@@ -232,8 +232,8 @@ mod tests {
 
     #[test]
     fn single_model_leaves_requests_untagged() {
-        let got = models(&["malvin", "--model=cursor:opus", "a.md", "b.md"]);
+        let got = models(&["malvin", "--model=grok:opus", "a.md", "b.md"]);
         assert_eq!(got, vec![None, None]);
-        assert!(Cli::try_parse_from(["malvin", "--model=cursor:opus", "a.md"]).is_ok());
+        assert!(Cli::try_parse_from(["malvin", "--model=grok:opus", "a.md"]).is_ok());
     }
 }

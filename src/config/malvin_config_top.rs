@@ -106,6 +106,19 @@ pub(crate) fn parse_model_token_cost_rates(
     Ok(out)
 }
 
+fn is_cursor_alias_provider(provider: &str) -> bool {
+    crate::config::model_id::CURSOR_ALIAS_PREFIX.strip_suffix(':') == Some(provider)
+}
+
+fn rates_key(provider: &str, model_name: &str) -> String {
+    let provider = if is_cursor_alias_provider(provider) {
+        crate::config::model_id::ModelBackend::Cursor.label()
+    } else {
+        provider
+    };
+    crate::config::model_id::model_identity_key(&format!("{provider}:{model_name}"))
+}
+
 fn add_model_rates(
     out: &mut ModelTokenCostRates,
     (provider, model_name): (&str, &str),
@@ -124,7 +137,12 @@ fn add_model_rates(
     }
     match token_cost_rates_from_value(model_val) {
         Ok(rates) => {
-            out.rates.insert(format!("{provider}:{model_name}"), rates);
+            let key = rates_key(provider, model_name);
+            if is_cursor_alias_provider(provider) {
+                out.rates.entry(key).or_insert(rates);
+            } else {
+                out.rates.insert(key, rates);
+            }
         }
         Err(e) => out.table_errors.push(format!("[agent.{label}]: {e}")),
     }

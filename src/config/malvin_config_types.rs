@@ -47,7 +47,7 @@ impl MalvinConfig {
     #[must_use]
     pub fn token_cost_rates_for(&self, model: &str) -> TokenCostRates {
         self.token_cost_rates
-            .get(model)
+            .get(&crate::config::model_id::model_identity_key(model))
             .copied()
             .unwrap_or_default()
     }

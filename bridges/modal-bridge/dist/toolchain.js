@@ -20,7 +20,7 @@ export function toolchainProblem(probeOutput, minGlibc, needNode) {
     if (needNode) {
         const have = parseVersion(nodeLine);
         if (!nodeLine.startsWith("v") || !have || !atLeast(have, MIN_NODE)) {
-            return `The Modal image needs Node >= ${MIN_NODE.join(".")} for cursor: models, but it has ${nodeLine.trim() || "no node"}.`;
+            return `The Modal image needs Node >= ${MIN_NODE.join(".")} for grok: models, but it has ${nodeLine.trim() || "no node"}.`;
         }
     }
     return null;

@@ -27,7 +27,7 @@ export function formatModelParams(parameters?: ModelParameterDefinition[]): stri
 
 export function formatModelListLine(m: ModelListItem): string {
   const params = formatModelParams(m.parameters);
-  return params ? `cursor:${m.id}\t${params}` : `cursor:${m.id}`;
+  return params ? `grok:${m.id}\t${params}` : `grok:${m.id}`;
 }
 
 async function main(): Promise<void> {

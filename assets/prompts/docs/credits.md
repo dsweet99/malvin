@@ -12,6 +12,8 @@ pws_writing
 
 Frankfurt, H. G. (2005). On bulls--t. Princeton University Press. (Original work published 1986)
 
+Lingenics. (2026). revision-pass-skill: Text revision pass skill for LLMs [Computer software]. GitHub. https://github.com/Lingenics/revision-pass-skill
+
 scholar
 
 Foerster, J. N. (n.d.). How to ML paper: A brief guide. https://www.jakobfoerster.com/how-to-ml-paper

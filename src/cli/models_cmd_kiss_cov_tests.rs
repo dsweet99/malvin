@@ -147,7 +147,7 @@ fn kiss_cov_run_models_soft_fails_cursor_and_continues() {
     let tmp = tempfile::tempdir().expect("tempdir");
     install_failing_fake_agent(tmp.path());
     let _guard = set_fake_command_dir(tmp.path());
-    let err = print_cursor_models_via_cli_for_test(Some("cursor:"))
+    let err = print_cursor_models_via_cli_for_test(Some("grok:"))
         .expect_err("failing fake agent must return an error");
     assert!(
         err.contains("agent models failed"),
@@ -168,10 +168,10 @@ fn kiss_cov_run_models_fake_agent_branchy_executable() {
     install_agent(tmp.path(), MODELS_LISTING_SCRIPT);
     let _guard = set_fake_command_dir(tmp.path());
     enable_stdout_capture();
-    print_cursor_models_via_cli_for_test(Some("cursor:")).expect("fake agent models");
+    print_cursor_models_via_cli_for_test(Some("grok:")).expect("fake agent models");
     let listed = take_captured_stdout();
     assert!(
-        listed.contains("cursor:composer-2\tFast"),
+        listed.contains("grok:composer-2\tFast"),
         "listing should name the model and its speed: {listed}"
     );
     assert!(
@@ -179,7 +179,7 @@ fn kiss_cov_run_models_fake_agent_branchy_executable() {
         "tip banner should be omitted from the listing: {listed}"
     );
     enable_stdout_capture();
-    print_cursor_models_via_cli_for_test(Some("cursor:missing")).expect("filtered listing");
+    print_cursor_models_via_cli_for_test(Some("grok:missing")).expect("filtered listing");
     let filtered = take_captured_stdout();
     assert!(
         !filtered.contains("composer-2"),

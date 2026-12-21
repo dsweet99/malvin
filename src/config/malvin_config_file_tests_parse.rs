@@ -71,45 +71,40 @@ fn parse_model_token_cost_rates_defaults_and_rejects_negative() {
         .rates;
     assert!(missing.is_empty());
     let cfg = parse_malvin_config(
-        "[agent.cursor.auto]\nusd_per_megatoken_in = 3.0\nusd_per_megatoken_out = 15.0\nusd_per_megatoken_cache_read = 0.3\nusd_per_megatoken_cache_write = 3.75\n",
+        "[agent.grok.auto]\nusd_per_megatoken_in = 3.0\nusd_per_megatoken_out = 15.0\nusd_per_megatoken_cache_read = 0.3\nusd_per_megatoken_cache_write = 3.75\n",
     );
-    let rates = cfg.token_cost_rates_for("cursor:auto");
+    let rates = cfg.token_cost_rates_for("grok:auto");
     assert!((rates.usd_per_megatoken_in - 3.0).abs() < f64::EPSILON);
     assert!((rates.usd_per_megatoken_out - 15.0).abs() < f64::EPSILON);
     assert!((rates.usd_per_megatoken_cache_read - 0.3).abs() < f64::EPSILON);
     assert!((rates.usd_per_megatoken_cache_write - 3.75).abs() < f64::EPSILON);
     assert_eq!(
-        cfg.token_cost_rates_for("cursor:other"),
+        cfg.token_cost_rates_for("grok:other"),
         super::TokenCostRates::default()
     );
     let dual = parse_malvin_config(
-        "[agent.cursor.auto]\nusd_per_megatoken_in = 3.0\n[agent.cursor.gpt-5]\nusd_per_megatoken_out = 15.0\n",
+        "[agent.grok.auto]\nusd_per_megatoken_in = 3.0\n[agent.grok.gpt-5]\nusd_per_megatoken_out = 15.0\n",
+    );
+    assert!(
+        (dual.token_cost_rates_for("grok:auto").usd_per_megatoken_in - 3.0).abs() < f64::EPSILON
     );
     assert!(
         (dual
-            .token_cost_rates_for("cursor:auto")
-            .usd_per_megatoken_in
-            - 3.0)
-            .abs()
-            < f64::EPSILON
-    );
-    assert!(
-        (dual
-            .token_cost_rates_for("cursor:gpt-5")
+            .token_cost_rates_for("grok:gpt-5")
             .usd_per_megatoken_out
             - 15.0)
             .abs()
             < f64::EPSILON
     );
     let negative =
-        parse_model_token_cost_rates("[agent.cursor.auto]\nusd_per_megatoken_in = -1\n").unwrap();
+        parse_model_token_cost_rates("[agent.grok.auto]\nusd_per_megatoken_in = -1\n").unwrap();
     assert!(negative.rates.is_empty() && negative.table_errors.len() == 1);
     let legacy =
-        parse_model_token_cost_rates("[agent.cursor.auto]\nusd_per_microtoken_in = 3.0\n").unwrap();
+        parse_model_token_cost_rates("[agent.grok.auto]\nusd_per_microtoken_in = 3.0\n").unwrap();
     assert!(legacy.rates.is_empty());
     assert!(
         legacy.table_errors[0].contains("usd_per_megatoken_*")
-            && legacy.table_errors[0].contains("[agent.cursor.auto]")
+            && legacy.table_errors[0].contains("[agent.grok.auto]")
     );
     assert_eq!(
         cfg.token_cost_rates_for("auto"),
@@ -137,20 +132,20 @@ fn parse_model_token_cost_rates_defaults_and_rejects_negative() {
             .expect("parse");
     assert!(!nested.rates.contains_key("pi:openai/gpt-4o-mini"));
     let parsed = parse_model_token_cost_rates(
-        "[agent.cursor.auto]\nusd_per_megatoken_in = 3.0\n\
-         [agent.cursor.old]\nusd_per_microtoken_in = 1.0\n\
-         [agent.cursor.neg]\nusd_per_megatoken_in = -1\n",
+        "[agent.grok.auto]\nusd_per_megatoken_in = 3.0\n\
+         [agent.grok.old]\nusd_per_microtoken_in = 1.0\n\
+         [agent.grok.neg]\nusd_per_megatoken_in = -1\n",
     )
     .unwrap();
-    let auto = parsed.rates.get("cursor:auto").expect("good table kept");
+    let auto = parsed.rates.get("grok:auto").expect("good table kept");
     assert!((auto.usd_per_megatoken_in - 3.0).abs() < f64::EPSILON);
     assert_eq!(parsed.rates.len(), 1);
     assert_eq!(parsed.table_errors.len(), 2);
     let mixed = parse_model_token_cost_rates(
-        "[agent.cursor.auto]\nusd_per_microtoken_in = 1.0\nusd_per_megatoken_in = 2.0\n",
+        "[agent.grok.auto]\nusd_per_microtoken_in = 1.0\nusd_per_megatoken_in = 2.0\n",
     )
     .unwrap();
-    assert!(mixed.rates.contains_key("cursor:auto"));
+    assert!(mixed.rates.contains_key("grok:auto"));
     assert_eq!(mixed.table_errors.len(), 1);
 }
 
@@ -253,7 +248,7 @@ fn parse_model_token_cost_rates_rejects_nan_and_infinite_rates() {
         "\"infinity\"",
         "\"1e400\"",
     ] {
-        let text = format!("[agent.cursor.auto]\nusd_per_megatoken_in = {raw}\n");
+        let text = format!("[agent.grok.auto]\nusd_per_megatoken_in = {raw}\n");
         let parsed = parse_model_token_cost_rates(&text).unwrap();
         assert!(
             parsed.rates.is_empty() && parsed.table_errors.len() == 1,
@@ -267,4 +262,40 @@ fn parse_model_token_cost_rates_rejects_nan_and_infinite_rates() {
             parsed.table_errors
         );
     }
+}
+
+#[test]
+fn cursor_alias_rate_tables_price_grok_models() {
+    use super::parse_model_token_cost_rates;
+    let legacy = parse_model_token_cost_rates(
+        "[agent.cursor.auto]\nusd_per_megatoken_in = 3.0\n\
+         [agent.cursor.gpt-5]\nusd_per_megatoken_in = 1.0\n\
+         [agent.grok.gpt-5]\nusd_per_megatoken_in = 2.0\n",
+    )
+    .unwrap();
+    let rate_in = |key: &str| legacy.rates.get(key).expect(key).usd_per_megatoken_in;
+    assert!((rate_in("grok:auto") - 3.0).abs() < f64::EPSILON);
+    assert!(
+        (rate_in("grok:gpt-5") - 2.0).abs() < f64::EPSILON,
+        "grok table wins"
+    );
+    assert!(!legacy.rates.keys().any(|k| k.starts_with("cursor:")));
+    assert!(legacy.table_errors.is_empty(), "{:?}", legacy.table_errors);
+}
+
+#[test]
+fn token_cost_rates_match_bracket_overrides_in_any_order() {
+    let cfg = super::parse_malvin_config(
+        "[agent.cursor.\"grok-4.7[reasoning_effort=medium,fast=false]\"]\nusd_per_megatoken_in = 2.0\n",
+    );
+    for id in [
+        "grok:grok-4.7[reasoning_effort=medium,fast=false]",
+        "grok:grok-4.7[fast=false,reasoning_effort=medium]",
+        "grok:grok-4.7[ fast = false , reasoning_effort = medium ]",
+    ] {
+        let rate = cfg.token_cost_rates_for(id).usd_per_megatoken_in;
+        assert!((rate - 2.0).abs() < f64::EPSILON, "{id} got in rate {rate}");
+    }
+    let other = cfg.token_cost_rates_for("grok:grok-4.7[fast=true,reasoning_effort=medium]");
+    assert_eq!(other, super::TokenCostRates::default());
 }

@@ -8,5 +8,5 @@ pub fn test_io() -> AgentIoOptions {
 
 #[must_use]
 pub fn sample_cursor_model() -> crate::config::model_id::ParsedModel {
-    parse_model_id("cursor:auto").expect("model")
+    parse_model_id("grok:auto").expect("model")
 }

@@ -52,7 +52,7 @@ fn write_resolved_model_expands_model_aliases_and_rejects_bad_ids() {
         std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
         std::fs::write(
             &path,
-            "[aliases.models]\nastra = \"codex:gpt-5\"\n[agent]\nmodel = \"cursor:auto\"\n",
+            "[aliases.models]\nastra = \"codex:gpt-5\"\n[agent]\nmodel = \"grok:auto\"\n",
         )
         .expect("write");
         let mut out = Vec::new();

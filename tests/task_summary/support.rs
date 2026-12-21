@@ -58,7 +58,7 @@ pub(super) fn prepare(work: &Path, models: &str) {
     std::fs::create_dir_all(work.join(".malvinconf")).unwrap();
     std::fs::write(
         work.join(".malvinconf/config.toml"),
-        format!("[agent]\nmodel = ['cursor:auto']\nmodel_lite = {models}\n"),
+        format!("[agent]\nmodel = ['grok:auto']\nmodel_lite = {models}\n"),
     )
     .unwrap();
     std::fs::write(

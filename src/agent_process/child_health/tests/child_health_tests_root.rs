@@ -98,28 +98,18 @@ fn silence_second_sample_io_failure_must_not_masquerade_as_progress() {
 }
 
 #[test]
-fn every_exited_proc_state_char_ends_the_silence_wait() {
+fn exited_proc_state_ends_the_silence_wait_as_zombie() {
     let t0 = Instant::now();
     let live = health_snapshot(t0, 1, 1, Some(1));
-    for state in ['Z', 'X', 'x'] {
-        let ended = ChildHealth {
-            state: ProcState::from_proc_state_char(state),
-            ..health_snapshot(t0, 1, 1, Some(1))
-        };
-        assert!(ended.state.has_exited(), "{state}");
-        assert_eq!(
-            super::silence_outcome_from_pair(&live, &ended),
-            SilenceHealthOutcome::ChildZombie,
-            "{state}"
-        );
-    }
-    for state in ['R', 'S', 'D', 'T'] {
-        assert_eq!(
-            ProcState::from_proc_state_char(state),
-            ProcState::Live,
-            "{state}"
-        );
-    }
+    let ended = ChildHealth {
+        state: ProcState::Exited,
+        ..health_snapshot(t0, 1, 1, Some(1))
+    };
+    assert!(ended.state.has_exited());
+    assert_eq!(
+        super::silence_outcome_from_pair(&live, &ended),
+        SilenceHealthOutcome::ChildZombie
+    );
 }
 
 #[cfg(target_os = "linux")]

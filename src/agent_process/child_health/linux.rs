@@ -43,6 +43,14 @@ pub(super) fn parse_status_voluntary_ctxt(status: &str) -> Option<u64> {
 }
 
 #[must_use]
+pub(super) const fn proc_state_from_stat_char(state: char) -> ProcState {
+    match state {
+        'Z' | 'X' | 'x' => ProcState::Exited,
+        _ => ProcState::Live,
+    }
+}
+
+#[must_use]
 pub(super) fn sample_child_health_linux(pid: u32) -> ChildHealth {
     let stat_path = format!("/proc/{pid}/stat");
     let raw = match fs::read_to_string(&stat_path) {
@@ -62,7 +70,7 @@ pub(super) fn sample_child_health_linux(pid: u32) -> ChildHealth {
         .ok()
         .and_then(|s| parse_status_voluntary_ctxt(&s));
     ChildHealth {
-        state: ProcState::from_proc_state_char(p.state as char),
+        state: proc_state_from_stat_char(p.state as char),
         counters_trusted: true,
         cpu_time_total: p.utime.saturating_add(p.stime),
         thread_count: Some(p.num_threads),
@@ -73,7 +81,10 @@ pub(super) fn sample_child_health_linux(pid: u32) -> ChildHealth {
 
 #[cfg(test)]
 mod tests {
-    use super::{ParsedProcStat, parse_proc_stat_line, parse_status_voluntary_ctxt};
+    use super::{
+        ParsedProcStat, ProcState, parse_proc_stat_line, parse_status_voluntary_ctxt,
+        proc_state_from_stat_char,
+    };
 
     #[test]
     fn parse_proc_stat_line_extracts_parsed_proc_stat_fields() {
@@ -95,5 +106,20 @@ mod tests {
     fn parse_status_voluntary_ctxt_reads_switch_count() {
         let status = "Name:\tsleep\nvoluntary_ctxt_switches:\t42\n";
         assert_eq!(parse_status_voluntary_ctxt(status), Some(42));
+    }
+
+    #[test]
+    fn proc_state_from_stat_char_maps_exited_and_live() {
+        for state in ['Z', 'X', 'x'] {
+            assert_eq!(
+                proc_state_from_stat_char(state),
+                ProcState::Exited,
+                "{state}"
+            );
+            assert!(proc_state_from_stat_char(state).has_exited(), "{state}");
+        }
+        for state in ['R', 'S', 'D', 'T'] {
+            assert_eq!(proc_state_from_stat_char(state), ProcState::Live, "{state}");
+        }
     }
 }

@@ -11,7 +11,7 @@ fn check_model_switch(message: &str, expect_backup: bool) {
             &serde_json::to_string(message).unwrap(),
         );
         std::fs::write(work.join("bridge.mjs"), bridge).unwrap();
-        let result = run_models(work, "cursor:poor,cursor:good");
+        let result = run_models(work, "grok:poor,grok:good");
         let attempts = std::fs::read_to_string(work.join("attempts")).unwrap();
         assert_eq!(result.is_ok(), expect_backup, "{message} {result:?}");
         if expect_backup {

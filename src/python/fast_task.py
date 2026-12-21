@@ -725,9 +725,9 @@ def ft_docker_agent_cmd(
             raise click.ClickException(
                 "bridges/cursor-sdk-bridge/dist/bridge.js not found under the repo "
                 "or ~/.malvinconf/sdk-bridges/cursor-sdk-bridge; "
-                "run a `cursor:` model with malvin once, or run "
+                "run a `grok:` model with malvin once, or run "
                 "`npm ci && npm run build` in bridges/cursor-sdk-bridge/ "
-                "(required for cursor: models inside the agent container)"
+                "(required for grok: models inside the agent container)"
             )
         volume_mounts = [
             "-v",
@@ -1420,10 +1420,10 @@ def _ft_test_docker_agent_cmd_cursor() -> None:
 
 def _ft_test_docker_agent_cmd_pi() -> None:
     assert ft_malvin_args_request_pi(()) is False
-    assert ft_malvin_args_request_pi(("--model", "cursor:auto")) is False
+    assert ft_malvin_args_request_pi(("--model", "grok:auto")) is False
     assert ft_malvin_args_request_pi(("--model", "pi:openai/gpt-4o")) is True
     assert ft_malvin_args_request_pi(("--model=pi:openrouter/x",)) is True
-    assert ft_malvin_args_request_pi(("--model=cursor:auto",)) is False
+    assert ft_malvin_args_request_pi(("--model=grok:auto",)) is False
     assert ft_malvin_args_request_local_pi(()) is False
     assert ft_malvin_args_request_local_pi(("--model", "pi:openai/gpt-4o")) is False
     assert ft_malvin_args_request_local_pi(("--model", "pi:ollama/malvin-llama32")) is True
@@ -1600,7 +1600,7 @@ def _ft_test_docker_agent_cmd_npm_pi() -> None:
 
 def _ft_test_docker_agent_cmd_codex() -> None:
     assert ft_malvin_args_request_codex(()) is False
-    assert ft_malvin_args_request_codex(("--model", "cursor:auto")) is False
+    assert ft_malvin_args_request_codex(("--model", "grok:auto")) is False
     assert ft_malvin_args_request_codex(("--model", "codex:gpt-5.6-terra")) is True
     assert ft_malvin_args_request_codex(("--model=codex:gpt-5.6-terra",)) is True
 
@@ -1816,7 +1816,7 @@ def _ft_assert_solve_model_and_agent_dry_runs(cli, runner, tmp: Path) -> None:
             "solve",
             "FT-01",
             "--model",
-            "cursor:composer",
+            "grok:composer",
             "--dry-run",
             "--skip-grade",
             "--results-dir",
@@ -1832,7 +1832,7 @@ def _ft_assert_solve_model_and_agent_dry_runs(cli, runner, tmp: Path) -> None:
     ]
     assert "malvin" in model_cmd
     mi = model_cmd.index("malvin")
-    assert model_cmd[mi + 1 : mi + 3] == ["--model", "cursor:composer"]
+    assert model_cmd[mi + 1 : mi + 3] == ["--model", "grok:composer"]
     assert model_cmd[-2:] == ["--no-emit", "plan.md"]
 
     pi_tmp = tmp / "pi-model"
@@ -1903,16 +1903,16 @@ def _ft_assert_solve_model_and_agent_dry_runs(cli, runner, tmp: Path) -> None:
 
 def _ft_test_modal_remote_helpers() -> None:
     assert ft_modal_remote_arg(()) is None
-    assert ft_modal_remote_arg(("--model", "cursor:auto")) is None
+    assert ft_modal_remote_arg(("--model", "grok:auto")) is None
     assert ft_modal_remote_arg(("--remote=modal:sandbox",)) == "modal:sandbox"
     assert (
         ft_modal_remote_arg(("--remote", "modal:sandbox[gpu=T4]"))
         == "modal:sandbox[gpu=T4]"
     )
     assert ft_modal_remote_arg(("--remote=other:sandbox",)) is None
-    wrapped = ft_with_modal_remote(("--model", "cursor:auto"), 600)
+    wrapped = ft_with_modal_remote(("--model", "grok:auto"), 600)
     assert wrapped[0] == "--remote=modal:sandbox[timeout=600s]"
-    assert wrapped[1:] == ("--model", "cursor:auto")
+    assert wrapped[1:] == ("--model", "grok:auto")
     assert ft_with_modal_remote((), 90.2) == (
         "--remote=modal:sandbox[timeout=91s]",
     )

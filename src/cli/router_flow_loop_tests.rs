@@ -12,7 +12,7 @@ fn restore_router_iteration_keeps_agent_vision_edits() {
         let anchor = SessionDotfileBackups::snapshot(work).expect("anchor");
         std::fs::write(
             work.join("VISION.md"),
-            "- `pi:` models should look basically the same as `cursor:` models.\n",
+            "- `pi:` models should look basically the same as `grok:` models.\n",
         )
         .expect("edit");
         let merged = restore_router_iteration_dotfiles(work, &anchor).expect("restore");

@@ -156,7 +156,7 @@ mod tests {
         use crate::output::WHO_A;
         use crate::terminal_palette::{ANSI_BOLD, ANSI_RESET, ansi_tool_name, ansi_who_tag};
 
-        let line = format_line_stdout_ansi(WHO_A, "cursor:auto");
+        let line = format_line_stdout_ansi(WHO_A, "grok:auto");
         let who = ansi_who_tag();
         let tool = format!("{ANSI_BOLD}{}", ansi_tool_name());
         assert!(
@@ -164,13 +164,13 @@ mod tests {
             "a| who-tag must use who_tag color; got {line:?}"
         );
         let tool_pos = line.find(&tool).expect("bold tool_name color on a| line");
-        let payload_pos = line.find("cursor:auto").expect("payload");
+        let payload_pos = line.find("grok:auto").expect("payload");
         assert!(
             tool_pos < payload_pos,
             "provider:model must match tool-name brightness: {line:?}"
         );
         assert!(
-            line[tool_pos..].contains(&format!("cursor:auto{ANSI_RESET}")),
+            line[tool_pos..].contains(&format!("grok:auto{ANSI_RESET}")),
             "payload must sit inside tool_name span: {line:?}"
         );
         assert_ne!(

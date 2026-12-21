@@ -85,9 +85,9 @@ fn run_models_reads_fake_agent_models_output() {
     let agent = write_fake_models_agent(tmp.path());
     let _guard = set_fake_command_dir(tmp.path());
     malvin::output::enable_stdout_capture();
-    print_cursor_models_via_cli_for_test(Some("cursor:")).expect("fake agent models");
+    print_cursor_models_via_cli_for_test(Some("grok:")).expect("fake agent models");
     let out = malvin::output::take_captured_stdout();
-    assert!(out.contains("cursor:composer-2\tFast"), "{out}");
+    assert!(out.contains("grok:composer-2\tFast"), "{out}");
     assert!(!out.contains("Tip"), "{out}");
     let path = resolve_models_cli().expect("fake agent on fake PATH");
     assert_eq!(path, agent);
@@ -103,10 +103,10 @@ fn assert_model_alias_selection() {
             ..ModelsArgs::default()
         };
         enable_stdout_capture();
-        run_models(args, "cursor:auto").expect("list");
+        run_models(args, "grok:auto").expect("list");
         let out = take_captured_stdout();
-        assert_eq!(out.contains("astra\tcursor:gpt-5"), aliases_only, "{out}");
-        assert_eq!(out.contains("Current: cursor:auto"), !aliases_only, "{out}");
+        assert_eq!(out.contains("astra\tgrok:gpt-5"), aliases_only, "{out}");
+        assert_eq!(out.contains("Current: grok:auto"), !aliases_only, "{out}");
     }
 }
 
@@ -119,24 +119,24 @@ fn model_list_suffix_places_config_aliases_above_current() {
     with_isolated_home(|_| {
         let path = malvin_home_config_path();
         std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
-        std::fs::write(&path, "[agent]\nmodel = \"cursor:auto\"\n").expect("write");
+        std::fs::write(&path, "[agent]\nmodel = \"grok:auto\"\n").expect("write");
         enable_stdout_capture();
-        print_models_suffix("cursor:auto", true);
+        print_models_suffix("grok:auto", true);
         let empty = take_captured_stdout();
         assert!(!empty.contains("[aliases.models]"), "{empty}");
-        assert!(empty.contains("Current: cursor:auto"), "{empty}");
+        assert!(empty.contains("Current: grok:auto"), "{empty}");
         std::fs::write(
             &path,
-            "[aliases.models]\nnova = \"pi:openai/gpt-5\"\nastra = \"cursor:gpt-5\"\n[agent]\nmodel = \"cursor:auto\"\n",
+            "[aliases.models]\nnova = \"pi:openai/gpt-5\"\nastra = \"grok:gpt-5\"\n[agent]\nmodel = \"grok:auto\"\n",
         )
         .expect("write");
         enable_stdout_capture();
-        print_models_suffix("cursor:auto", true);
+        print_models_suffix("grok:auto", true);
         let out = take_captured_stdout();
         let header = out.find("[aliases.models]").expect("header");
-        let astra = out.find("astra\tcursor:gpt-5").expect("astra");
+        let astra = out.find("astra\tgrok:gpt-5").expect("astra");
         let nova = out.find("nova\tpi:openai/gpt-5").expect("nova");
-        let current = out.find("Current: cursor:auto").expect("current");
+        let current = out.find("Current: grok:auto").expect("current");
         assert!(header < astra && astra < nova && nova < current, "{out}");
         super::models_cmd_refresh::save_last_refresh_secs(malvin::clock::unix_now_secs())
             .expect("save refresh time");
@@ -153,7 +153,7 @@ fn current_model_label_reads_config_or_default() {
         std::env::set_current_dir(work).expect("chdir");
         malvin::config::malvin_config_file::open_malvin_config().expect("seed");
         let label = current_model_label();
-        assert!(label.starts_with("cursor:"), "{label}");
+        assert!(label.starts_with("grok:"), "{label}");
         enable_stdout_capture();
         print_current_footer();
         let out = take_captured_stdout();
@@ -183,9 +183,9 @@ fn cursor_list_models_timeout_honors_env() {
 fn sdk_catalog_empty_is_detected_even_when_auto_would_be_injected() {
     assert!(!sdk_catalog_has_model_rows(""));
     assert!(!sdk_catalog_has_model_rows("\n\n"));
-    assert!(sdk_catalog_has_model_rows("cursor:composer-2\tFast\n"));
+    assert!(sdk_catalog_has_model_rows("grok:composer-2\tFast\n"));
     let injected = sdk_model_rows_from_stdout("");
-    assert_eq!(injected, vec!["cursor:auto".to_string()]);
+    assert_eq!(injected, vec!["grok:auto".to_string()]);
 }
 
 #[test]

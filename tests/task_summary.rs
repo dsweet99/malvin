@@ -8,19 +8,19 @@ use support::*;
 async fn summary_worker_falls_back_only_on_quota_and_rejects_malformed_output() {
     for (models, attempts, summary) in [
         (
-            "['cursor:poor', 'cursor:cheap']",
+            "['grok:poor', 'grok:cheap']",
             "poor\ncheap\n",
             Some("Add cheap summaries"),
         ),
-        ("['cursor:broken', 'cursor:cheap']", "broken\n", None),
-        ("['cursor:malformed']", "malformed\n", None),
+        ("['grok:broken', 'grok:cheap']", "broken\n", None),
+        ("['grok:malformed']", "malformed\n", None),
         (
-            "['cursor:verbose']",
+            "['grok:verbose']",
             "verbose\n",
             Some("Add cheap request..."),
         ),
-        ("['cursor:echo']", "echo\n", None),
-        ("['cursor:brief']", "brief\n", Some("Fix the parser")),
+        ("['grok:echo']", "echo\n", None),
+        ("['grok:brief']", "brief\n", Some("Fix the parser")),
     ] {
         let dir = tempfile::tempdir().unwrap();
         prepare(dir.path(), models);
@@ -37,7 +37,7 @@ async fn summary_worker_falls_back_only_on_quota_and_rejects_malformed_output() 
 #[tokio::test]
 async fn short_request_is_trimmed_without_calling_the_model() {
     let dir = tempfile::tempdir().unwrap();
-    prepare(dir.path(), "['cursor:cheap']");
+    prepare(dir.path(), "['grok:cheap']");
     std::fs::write(dir.path().join("request.md"), "Fix the parser now.").unwrap();
     let (status, stored) = run_worker(dir.path()).await;
     assert!(status.success());
@@ -48,7 +48,7 @@ async fn short_request_is_trimmed_without_calling_the_model() {
 #[tokio::test]
 async fn requests_under_ten_words_use_the_first_twenty_characters() {
     let dir = tempfile::tempdir().unwrap();
-    prepare(dir.path(), "['cursor:cheap']");
+    prepare(dir.path(), "['grok:cheap']");
     let request = "Investigate extraordinarily complicated parsing failures";
     std::fs::write(dir.path().join("request.md"), request).unwrap();
     let (status, stored) = run_worker(dir.path()).await;
@@ -60,7 +60,7 @@ async fn requests_under_ten_words_use_the_first_twenty_characters() {
 #[tokio::test]
 async fn ten_word_request_calls_the_summary_model() {
     let dir = tempfile::tempdir().unwrap();
-    prepare(dir.path(), "['cursor:cheap']");
+    prepare(dir.path(), "['grok:cheap']");
     std::fs::write(
         dir.path().join("request.md"),
         "One two three four five six seven eight nine ten",
@@ -78,7 +78,7 @@ async fn ten_word_request_calls_the_summary_model() {
 #[tokio::test]
 async fn short_request_works_without_model_lite_configuration() {
     let dir = tempfile::tempdir().unwrap();
-    prepare(dir.path(), "['cursor:cheap']");
+    prepare(dir.path(), "['grok:cheap']");
     std::fs::write(dir.path().join(".malvinconf/config.toml"), "").unwrap();
     let request = "Investigate extraordinarily complicated parsing failures";
     std::fs::write(dir.path().join("request.md"), request).unwrap();
@@ -91,7 +91,7 @@ async fn short_request_works_without_model_lite_configuration() {
 #[tokio::test]
 async fn blank_request_does_not_call_the_summary_model() {
     let dir = tempfile::tempdir().unwrap();
-    prepare(dir.path(), "['cursor:cheap']");
+    prepare(dir.path(), "['grok:cheap']");
     std::fs::write(dir.path().join("request.md"), " \n").unwrap();
     let mut child = worker(dir.path());
     let _connection = child.stdin.take();
@@ -103,7 +103,7 @@ async fn blank_request_does_not_call_the_summary_model() {
 #[tokio::test]
 async fn disconnected_parent_cancels_a_pending_summary() {
     let dir = tempfile::tempdir().unwrap();
-    prepare(dir.path(), "['cursor:slow']");
+    prepare(dir.path(), "['grok:slow']");
     let mut child = worker(dir.path());
     tokio::time::timeout(Duration::from_secs(2), async {
         while !dir.path().join("started").exists() {
@@ -120,7 +120,7 @@ async fn disconnected_parent_cancels_a_pending_summary() {
 #[tokio::test]
 async fn status_token_tracks_recent_output_on_the_test_schedule() {
     let dir = tempfile::tempdir().unwrap();
-    prepare(dir.path(), "['cursor:live']");
+    prepare(dir.path(), "['grok:live']");
     std::fs::create_dir_all(dir.path().join("main")).unwrap();
     std::fs::write(dir.path().join("main/stdout.log"), "Gathering context\n").unwrap();
     let mut child = worker_command(dir.path())
@@ -144,7 +144,7 @@ async fn status_token_tracks_recent_output_on_the_test_schedule() {
 #[tokio::test]
 async fn status_schedule_is_measured_from_worker_start_without_skipping() {
     let dir = tempfile::tempdir().unwrap();
-    prepare(dir.path(), "['cursor:lag']");
+    prepare(dir.path(), "['grok:lag']");
     std::fs::create_dir_all(dir.path().join("main")).unwrap();
     std::fs::write(dir.path().join("main/stdout.log"), "EDITING the parser\n").unwrap();
     let mut child = worker_command(dir.path())
@@ -191,12 +191,12 @@ async fn status_schedule_is_measured_from_worker_start_without_skipping() {
 #[tokio::test]
 async fn main_agent_finishes_while_summary_is_still_pending() {
     let dir = tempfile::tempdir().unwrap();
-    prepare(dir.path(), "['cursor:slow']");
+    prepare(dir.path(), "['grok:slow']");
     let mut child = command(dir.path())
         .args([
             "--no-auto-costs",
             "--no-emit",
-            "--model=cursor:main",
+            "--model=grok:main",
             "--max-loops=1",
             "Implement herdr task and status tokens for this request now",
         ])

@@ -1,6 +1,6 @@
 use super::model_id_params::RawParam;
 use super::{
-    CODEX_PREFIX, CURSOR_PREFIX, ModelBackend, PI_PREFIX, ParsedModel, UNPREFIXED_MODEL_MESSAGE,
+    CODEX_PREFIX, GROK_PREFIX, ModelBackend, PI_PREFIX, ParsedModel, UNPREFIXED_MODEL_MESSAGE,
     split_bracket_params,
 };
 use crate::config::model_param::{codex_params, cursor_params, pi_params};
@@ -38,11 +38,11 @@ pub(super) struct CodexSpec;
 
 impl BackendSpec for CursorSpec {
     fn prefix(&self) -> &'static str {
-        CURSOR_PREFIX
+        GROK_PREFIX
     }
 
     fn label(&self) -> &'static str {
-        "cursor"
+        "grok"
     }
 
     fn drain_idle_prefix(&self) -> &'static str {

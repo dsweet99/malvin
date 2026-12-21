@@ -101,7 +101,7 @@ fn run_models_with_gates(
 #[test]
 fn funds_failure_tries_next_model_and_each_task_restarts_at_first() {
     with_bridge(|work| {
-        run_models(work, "cursor:poor,cursor:good,cursor:unused").unwrap();
+        run_models(work, "grok:poor,grok:good,grok:unused").unwrap();
         assert_eq!(
             std::fs::read_to_string(work.join("attempts")).unwrap(),
             "poor\ngood\n"
@@ -113,7 +113,7 @@ fn funds_failure_tries_next_model_and_each_task_restarts_at_first() {
 fn exhausted_models_return_last_error() {
     with_bridge(|work| {
         assert!(
-            run_models(work, "cursor:poor,cursor:poor-again")
+            run_models(work, "grok:poor,grok:poor-again")
                 .unwrap_err()
                 .contains("Insufficient funds: poor-again")
         );
@@ -156,12 +156,12 @@ fn fallback_denial_keeps_the_denial_kind() {
 fn other_failures_and_single_model_do_not_fallback() {
     with_bridge(|work| {
         assert!(
-            run_models(work, "cursor:invalid,cursor:good")
+            run_models(work, "grok:invalid,grok:good")
                 .unwrap_err()
                 .contains("cannot use this model")
         );
         assert!(
-            run_models(work, "cursor:poor")
+            run_models(work, "grok:poor")
                 .unwrap_err()
                 .contains("Insufficient funds")
         );
@@ -199,8 +199,8 @@ fn other_failures_and_single_model_do_not_fallback() {
 #[test]
 fn usage_limit_tries_next_model() {
     with_bridge(|work| {
-        run_models(work, "cursor:limited,cursor:good").unwrap();
-        let err = run_models(work, "cursor:limited").unwrap_err();
+        run_models(work, "grok:limited,grok:good").unwrap();
+        let err = run_models(work, "grok:limited").unwrap_err();
         assert!(err.contains("usageLimitExceeded"), "{err}");
         assert_eq!(
             std::fs::read_to_string(work.join("attempts")).unwrap(),
@@ -212,7 +212,7 @@ fn usage_limit_tries_next_model() {
 #[test]
 fn first_model_success_does_not_try_backups() {
     with_bridge(|work| {
-        run_models(work, "cursor:good,cursor:unused").unwrap();
+        run_models(work, "grok:good,grok:unused").unwrap();
         assert_eq!(
             std::fs::read_to_string(work.join("attempts")).unwrap(),
             "good\n"
@@ -223,7 +223,7 @@ fn first_model_success_does_not_try_backups() {
 #[test]
 fn payment_failure_after_initial_turn_still_falls_back() {
     with_bridge(|work| {
-        run_models(work, "cursor:late-poor,cursor:good").unwrap();
+        run_models(work, "grok:late-poor,grok:good").unwrap();
         assert_eq!(
             std::fs::read_to_string(work.join("attempts")).unwrap(),
             "late-poor\ngood\n"
@@ -240,7 +240,7 @@ fn gate_failure_with_payment_words_must_not_switch_models() {
             "sh -c 'exit 1' # regression: Insufficient funds\n",
         )
         .unwrap();
-        let err = run_models_with_gates(work, "cursor:good,cursor:unused", true).unwrap_err();
+        let err = run_models_with_gates(work, "grok:good,grok:unused", true).unwrap_err();
         let attempts = std::fs::read_to_string(work.join("attempts")).unwrap();
         assert!(err.contains("Workspace checks did not pass"), "{err}");
         assert_eq!(
@@ -255,7 +255,7 @@ fn gate_failure_control_does_not_switch_models() {
     with_bridge(|work| {
         std::fs::create_dir_all(work.join(".malvin")).unwrap();
         std::fs::write(work.join(".malvin/gates"), "sh -c 'exit 1'\n").unwrap();
-        let err = run_models_with_gates(work, "cursor:good,cursor:unused", true).unwrap_err();
+        let err = run_models_with_gates(work, "grok:good,grok:unused", true).unwrap_err();
         assert!(err.contains("Workspace checks did not pass"), "{err}");
         assert_eq!(
             std::fs::read_to_string(work.join("attempts")).unwrap(),
@@ -273,7 +273,7 @@ fn missing_backend_is_blacklisted_for_the_rest_of_the_run() {
             std::env::set_var("MALVIN_PI", work.join("no-such-pi.js"));
         }
         malvin::model_blacklist::clear_for_test();
-        run_models(work, "pi:openai/gpt-5,cursor:good").unwrap();
+        run_models(work, "pi:openai/gpt-5,grok:good").unwrap();
         let pi = malvin::config::malvin_config_file::parse_model_list_cli_arg("pi:openai/gpt-5");
         assert!(malvin::model_blacklist::is_blacklisted(pi.unwrap().first()));
         let err = run_models(work, "pi:openai/gpt-5").unwrap_err();

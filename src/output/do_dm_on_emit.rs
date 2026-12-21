@@ -3,7 +3,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use super::dm_attachment::{completed_direct_messages, existing_attachment};
-use super::dm_on_emit_render::{PLACEHOLDER, render_on_emit};
+use super::dm_on_emit_render::render_on_emit;
 use super::dm_on_emit_run::run_shell_command;
 use super::dm_relay::{dm_emit_enabled, in_modal_sandbox, publish_mark};
 
@@ -68,9 +68,10 @@ pub(crate) fn deliver_relayed_direct_message(body: &str) {
 
 fn deliver(template: &str, body: &str, attachment: &str) {
     let body = body_with_logspath(body);
-    let stdin = (!template.contains(PLACEHOLDER)).then_some(body.as_str());
+    let rendered = render_on_emit(template);
+    let stdin = (!rendered.reads_body).then_some(body.as_str());
     run_shell_command(
-        &render_on_emit(template),
+        &rendered.script,
         &[body.as_str(), attachment],
         stdin,
         timeout_limit(),

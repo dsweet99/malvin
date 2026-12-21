@@ -54,7 +54,7 @@ mod tests {
      {
         {
             let local = parse_model_id("pi:ollama/tiny").expect("parse");
-            let cursor = parse_model_id("cursor:auto").expect("parse");
+            let cursor = parse_model_id("grok:auto").expect("parse");
             assert!(model_needs_local_llm(&local));
             assert!(!model_needs_local_llm(&cursor));
         }

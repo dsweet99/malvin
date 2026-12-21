@@ -52,21 +52,17 @@ fn check_terminal_case(models: &str, expected_attempts: &str, expect_success: bo
 
 #[test]
 fn terminal_summary_failure_after_fallback_preserves_usage() {
-    check_terminal_case(
-        "cursor:poor,cursor:summary-poor",
-        "poor\nsummary-poor\n",
-        false,
-    );
+    check_terminal_case("grok:poor,grok:summary-poor", "poor\nsummary-poor\n", false);
 }
 
 #[test]
 fn terminal_summary_failure_without_fallback_preserves_usage() {
-    check_terminal_case("cursor:summary-poor", "summary-poor\n", false);
+    check_terminal_case("grok:summary-poor", "summary-poor\n", false);
 }
 
 #[test]
 fn successful_backup_control_persists_usage() {
-    check_terminal_case("cursor:poor,cursor:good", "poor\ngood\n", true);
+    check_terminal_case("grok:poor,grok:good", "poor\ngood\n", true);
 }
 
 #[path = "router_flow_fallback_qa_tests.rs"]
