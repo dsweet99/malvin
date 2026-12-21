@@ -66,7 +66,11 @@ fn stdin_carries_the_body_when_the_template_has_no_body_placeholder() {
     let _log = lock_stdout_log();
     let dir = tempfile::tempdir().expect("temp");
     let out = dir.path().join("out");
-    with_dm_on_emit(&format!("cat > '{}'", out.display()), None, || {
+    let template = format!(
+        "# Don't pass {{body}}: cat reads it.\ncat > '{}'",
+        out.display()
+    );
+    with_dm_on_emit(&template, None, || {
         notify_completed_direct_messages(&fenced("via stdin"));
     });
     assert_eq!(read(&out), "via stdin");

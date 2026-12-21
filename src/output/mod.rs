@@ -19,6 +19,8 @@ mod line_format;
 mod md_table;
 mod prompt_log;
 mod sentinel;
+mod shell_heredoc;
+mod shell_scan;
 pub(crate) mod stderr_log;
 mod stdout_display;
 mod stdout_display_md;
