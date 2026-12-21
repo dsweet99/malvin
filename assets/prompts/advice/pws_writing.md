@@ -47,4 +47,41 @@ description: Problems Worth Solving for writing
     Example: Bad: Table 2 reports "runs" while Section 4 reports "reactions".  Good: Table 2 and Section 4 both report "reactions".
 - **Scope bleed**: You merge multiple accurate sources into one sentence so that a method or qualifier from one source attaches to items it does not cover. Keep each claim scoped to the sources that support it.
     Example: Bad: "Gradient boosting enabled Models A, B, and C." (when only Model A used gradient boosting).  Good: "Model A used gradient boosting; Models B and C used random forests."
-
+- **Speak the Language**: Consult comparable writing (publicly available and/or local) from the same genre, field, time, social group, etc. to understand the appropriate lexicon. Use it.
+- **Just-so story**: You observe an effect, invent a plausible mechanism that would produce it, then present that mechanism as an explanation. Distinguish between mechanisms you've established and mechanisms you've hypothesized. [kpop is your friend here, too.]
+    Example: Bad: "RAASP improved performance because it reduced the number of irrelevant dimensions perturbed." Good: "RAASP improved performance. We suspect that it did so by reducing the number of irrelevant dimensions perturbed."
+    Test: What else would the proposed mechanism predict? Have you checked?
+- **Repetition masquerading as elaboration**: You make a claim, then follow it with a sentence that appears to explain or substantiate the claim but merely restates it.
+    Example: Bad: "The estimator is sensitive to outliers. Extreme observations can substantially affect its estimates." Good: "The estimator is sensitive to outliers. Doubling the largest observation in our sample increased the estimate by 37%."
+    Test: What does the reader know after reading the second sentence that they didn't know after reading the first?
+- **Creeping generalization**: You conclude a paragraph or section with a statement that's broader than the evidence you've presented. The reader may take the statement for a summary and overlook the additional claim.
+    Example: Bad: "ENN outperformed the GP on all six benchmark problems. Nearest-neighbor models are therefore preferable to GPs for Bayesian optimization." Good: Omit the second sentence.
+    Test: Move the last sentence to the beginning of the paragraph. Does the rest of the paragraph substantiate it?
+- **Phantom statistics**: You use words like "usually", "typically", "rarely", and "most" to soften a claim, inadvertently making an empirical claim about a distribution.
+    Example: Bad: "Bayesian optimization typically requires hundreds of observations to converge." Good: "On five of our six benchmark problems, Bayesian optimization required at least 200 observations to reach the target."
+    Test: What's the population? What's the denominator? Where'd you get the estimate?
+- **Metaphor in lieu of explanation**: You use a metaphor to describe the relationship between two things, leaving the reader to figure out what the relationship actually is.
+    Example: Bad: "There's a tension between recall and query latency." Good: "Searching more leaves of the tree improves recall but takes more time."
+    Test: Replace the metaphor with a literal description of the relationship. If you can't, perhaps you don't understand the relationship yourself.
+- **False range**: You mention two endpoints in a way that suggests you've covered the territory between them.
+    Example: Bad: "We tested the algorithm on problems ranging from 10 to 1,000 dimensions." (when you tested only those two dimensionalities). Good: "We tested the algorithm on problems with 10 and 1,000 dimensions."
+- **Compulsive symmetry**: You invent content to complete a parallel structure. This is a generalization of the reflexive rule of three. It's particularly tempting when writing tables, comparisons, and lists of advantages and disadvantages. It's OK to leave a table cell empty, to say "unknown", or to give one alternative more advantages than another.
+    Example: You have two disadvantages to report for algorithm A and only one for algorithm B, so you dream up a second disadvantage for B.
+- **Definition by etymology**: You infer the meaning of a technical term from the ordinary meanings of its constituent words. Look up the definition.
+    Example: Bad: "A stationary Gaussian process is one whose predictions don't change as new observations arrive." Good: "A Gaussian process is stationary if translating all of its inputs by the same amount leaves their joint output distribution unchanged."
+- **Uninformative example**: You construct an example that illustrates a definition but does little to improve the reader's understanding of it. When possible, choose an example that distinguishes the intended interpretation from a plausible misinterpretation.
+    Example: Bad: "The median of 1, 2, and 3 is 2." (So is the mean.) Good: "The median of 1, 2, and 99 is 2. Increasing 99 to a million leaves the median unchanged."
+    Test: What might the reader misunderstand before seeing the example that they'd understand afterward?
+- **Forced analogy**: You explain something by analogy to something familiar, but the analogy breaks down precisely where the reader needs help understanding the unfamiliar thing.
+    Test: Identify the correspondences between the two things and where the analogy breaks down. Does the analogy preserve the distinction you're trying to explain?
+- **Compulsive compromise**: You're asked to choose between two alternatives. You recommend a combination of the two without establishing that the combination is preferable to either.
+    Example: Bad: "A hybrid of GP and ENN would combine the strengths of both approaches." Good: "Use ENN. Fitting the GP alone would exhaust our computational budget."
+    Test: What disadvantages does the proposed combination inherit from each alternative? What new disadvantages does it introduce?
+- **Redundant conclusion**: You tell the reader what you're going to say, say it, then tell them what you've just said. Unless the reader needs a recap, use the conclusion to draw a conclusion.
+    Test: Compare the introduction to the conclusion. If they say essentially the same thing, consider dropping one of them.
+- **Phantom verification**: You claim to have verified something without having performed a check sufficient to establish the claim.
+    Example: Bad: "All edge cases have been handled." Good: "The implementation passed tests for empty inputs, duplicate observations, and zero variance."
+    Test: Identify the check you actually performed, its result, and what that result establishes.
+- **Premature commitment**: You choose a grammatical or rhetorical structure that commits you to supplying information you haven't established. You then invent, exaggerate, or repeat information to complete the structure.
+    Examples: "There are three reasons why ...", "Although X has several advantages ...", "This phenomenon occurs because ...", "The implications extend beyond ...", "Perhaps the most important lesson is ...".
+    Establish what you have to say before choosing a structure in which to say it. When editing, feel free to abandon the structure.
