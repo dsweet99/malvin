@@ -140,6 +140,7 @@ pub fn parse_model_id(raw: &str) -> Result<ParsedModel, String> {
     if raw.is_empty() {
         return Err(UNPREFIXED_MODEL_MESSAGE.to_string());
     }
+    model_id_params::reject_model_list_in_id(raw)?;
     if let Some(rest) = raw.strip_prefix(CURSOR_ALIAS_PREFIX) {
         return ModelBackend::Cursor.spec().parse_slug(rest);
     }

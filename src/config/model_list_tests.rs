@@ -86,3 +86,73 @@ fn lite_models_use_the_same_order_aliases_and_validation_as_models() {
         );
     }
 }
+
+const LIST_IN_ID_ERROR: &str = "a model id must not contain `,` or whitespace outside its brackets";
+
+#[test]
+fn single_model_id_rejects_list_separator_and_inner_whitespace() {
+    use crate::config::model_id::parse_model_id;
+    for raw in [
+        "claude:opus,grok:auto",
+        "grok:auto,claude:opus",
+        "claude:opus[effort=high],grok:auto",
+        "claude:opus,",
+        "claude:op us",
+        "claude:op\tus",
+        "codex:gpt-5,x",
+        "agy:a,b",
+        "pi:openrouter/a,b",
+        "pi:openai/gpt 5",
+        "cursor:auto,claude:opus",
+    ] {
+        let err = parse_model_id(raw).expect_err(raw);
+        assert!(err.contains(LIST_IN_ID_ERROR), "{raw}: {err}");
+        assert!(err.contains(&format!("(got `{raw}`)")), "{raw}: {err}");
+        assert!(
+            err.contains("TOML array") && err.contains("`--model`"),
+            "{err}"
+        );
+    }
+    for (raw, canonical) in [
+        ("  claude:opus  ", "claude:opus"),
+        ("claude:opus [effort=high]", "claude:opus[effort=high]"),
+        (
+            "grok:claude-opus-5[effort = high, fast=true]",
+            "grok:claude-opus-5[effort=high,fast=true]",
+        ),
+        (
+            "pi:openai/gpt-5[thinking=high]",
+            "pi:openai/gpt-5[thinking=high]",
+        ),
+    ] {
+        assert_eq!(parse_model_id(raw).expect(raw).canonical(), canonical);
+    }
+}
+
+#[test]
+fn config_string_or_alias_holding_a_model_list_is_rejected() {
+    let aliases = BTreeMap::from([("team".into(), "grok:auto,claude:opus".into())]);
+    for toml in [
+        "[agent]\nmodel = 'claude:opus,grok:auto'",
+        "[agent]\nmodel = 'claude:opus , grok:auto'",
+        "[agent]\nmodel = ['claude:opus,grok:auto']",
+        "[agent]\nmodel_lite = 'claude:opus,grok:auto'",
+        "[agent]\nmodel = ['team']",
+    ] {
+        let err = parse_agent_config(toml, &aliases).expect_err(toml);
+        assert!(err.contains(LIST_IN_ID_ERROR), "{toml}: {err}");
+    }
+}
+
+#[test]
+fn config_model_list_survives_the_cli_value_round_trip_to_workers() {
+    with_isolated_home(|_| {
+        let config = parse_agent_config(
+            "[agent]\nmodel = ['codex:gpt-5.6[thinking=high,service=priority]', 'claude:opus', 'grok:auto']",
+            &BTreeMap::new(),
+        )
+        .unwrap();
+        let reparsed = parse_model_list_cli_arg(&config.model.cli_value()).unwrap();
+        assert_eq!(reparsed, config.model);
+    });
+}

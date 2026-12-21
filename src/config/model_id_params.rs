@@ -38,6 +38,20 @@ pub fn split_bracket_params(raw: &str) -> Result<(String, Vec<RawParam>), String
     Ok((base.to_string(), params))
 }
 
+pub(super) fn reject_model_list_in_id(raw: &str) -> Result<(), String> {
+    let has_list_separator = raw.contains(',')
+        && crate::config::model_list::split_model_list(raw).map_or(true, |ids| ids.len() > 1);
+    let base = raw.find('[').map_or(raw, |open| raw[..open].trim_end());
+    if has_list_separator || base.contains(char::is_whitespace) {
+        return Err(format!(
+            "a model id must not contain `,` or whitespace outside its brackets (got `{raw}`); \
+             to give several models, use a TOML array in [agent], such as \
+             `model = [\"claude:opus\", \"grok:auto\"]`, or a comma-separated list in `--model`"
+        ));
+    }
+    Ok(())
+}
+
 fn reject_repeated_params(params: &[RawParam], raw: &str) -> Result<(), String> {
     for (i, p) in params.iter().enumerate() {
         if params[..i].iter().any(|q| q.0 == p.0) {
