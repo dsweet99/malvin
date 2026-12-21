@@ -44,7 +44,7 @@ Run the invocation on a remote machine instead of on this one, then apply its fi
 
 ### `-q` / `--quiet`
 
-On the default router (`malvin REQUEST` and `malvin -g`), print only the text between `__MALVIN_DM_START__` and `__MALVIN_DM_END__` fences to process stdout. Startup chrome, agent stream, heartbeats, prompt-name lines, and fence markers are omitted from stdout. The process still prints one `TIMING` line and one `COST` line at the end (see session footnotes). A DM is a direct message explicitly fenced by the agent; `-q` does not select the final answer automatically. Ask the agent to send its answer in a DM when you want that answer on stdout. Run-dir logs and stderr are unchanged.
+On the default router (`malvin REQUEST` and `malvin -g`), print only the text between `__MALVIN_DM_START__` and `__MALVIN_DM_END__` fences to process stdout. Startup chrome, agent stream, heartbeats, prompt-name lines, and fence markers are omitted from stdout. The process still prints one `TIMING` line and one `COST` line at the end (see session footnotes). A DM is a direct message explicitly fenced by the agent; `-q` does not select the final answer automatically. Ask the agent to send its answer in a DM when you want that answer on stdout. Each agent reply is read on its own, with the same rules as `[dm].on_emit`: a DM is printed only when its closing marker is in the same reply, a DM whose opening marker sits inside a fenced code block is not printed, and an unclosed code fence or DM in one reply does not affect later replies. Run-dir logs and stderr are unchanged.
 
 ### `-qq` / `--very-quiet`
 

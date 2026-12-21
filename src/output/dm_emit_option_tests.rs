@@ -2,7 +2,7 @@ use clap::{CommandFactory, Parser};
 
 use crate::cli::Cli;
 use crate::output::{
-    DM_END, DM_START, enable_stdout_capture, feed_do_dm_stdout_text, set_do_dm_stdout_mode,
+    DM_END, DM_START, enable_stdout_capture, feed_do_dm_reply, set_do_dm_stdout_mode,
     take_captured_stdout,
 };
 
@@ -42,7 +42,7 @@ fn check_invocations(capture: &std::path::Path) {
 
 fn emit_both(body: &str) {
     let text = format!("{DM_START}\n{body}\n{DM_END}\n");
-    feed_do_dm_stdout_text(&text);
+    feed_do_dm_reply(&text);
     super::notify_completed_direct_messages(&text);
 }
 

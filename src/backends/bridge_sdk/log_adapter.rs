@@ -52,19 +52,8 @@ pub fn handle_stream_event(session: &StreamLog, ev: &BridgeEvent) {
 }
 
 pub(crate) fn feed_do_dm_run_result(text: &str) {
-    if text.is_empty() {
-        return;
-    }
     crate::output::notify_completed_direct_messages(text);
-    if !crate::output::do_dm_stdout_mode() {
-        return;
-    }
-    let mut terminated = String::with_capacity(text.len() + 1);
-    terminated.push_str(text);
-    if !terminated.ends_with('\n') {
-        terminated.push('\n');
-    }
-    crate::output::feed_do_dm_stdout_text(&terminated);
+    crate::output::feed_do_dm_reply(text);
 }
 
 fn emit_assistant(session: &StreamLog, text: &str) {

@@ -1,4 +1,4 @@
-use super::{DM_END, DM_START, MALVIN_DONE, is_sentinel_line, may_become_sentinel_line};
+use super::{DM_END, DM_START, MALVIN_DONE, is_sentinel_line};
 
 const FIXTURE: &str = include_str!("../../tests/fixtures/sentinel_lines.json");
 
@@ -32,14 +32,4 @@ fn fixture_cases_match_rule() {
             "line={line:?} marker={marker}"
         );
     }
-}
-
-#[test]
-fn partial_lines_that_may_still_become_markers() {
-    assert!(may_become_sentinel_line("", DM_START));
-    assert!(may_become_sentinel_line("__MALVIN_DM_", DM_START));
-    assert!(may_become_sentinel_line("  __MALVIN_DM_", DM_START));
-    assert!(may_become_sentinel_line("__MALVIN_DM_START__  ", DM_START));
-    assert!(!may_become_sentinel_line("x__MALVIN", DM_START));
-    assert!(!may_become_sentinel_line("__MALVIN_DM_START__ x", DM_START));
 }

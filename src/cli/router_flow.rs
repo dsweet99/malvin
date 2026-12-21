@@ -140,7 +140,7 @@ mod very_quiet_stdout_tests {
             malvin::output::DM_START,
             malvin::output::DM_END
         );
-        malvin::output::feed_do_dm_stdout_text(&fenced);
+        malvin::output::feed_do_dm_reply(&fenced);
         malvin::run_timing::arm_process_footnotes();
         malvin::run_timing::emit_process_footnotes_if_armed();
         let silenced = malvin::output::take_captured_stdout();
@@ -149,7 +149,7 @@ mod very_quiet_stdout_tests {
 
         set_stdout_mode(StdoutMode::DmOnly { markdown: false });
         malvin::output::enable_stdout_capture();
-        malvin::output::feed_do_dm_stdout_text(&fenced);
+        malvin::output::feed_do_dm_reply(&fenced);
         let restored = malvin::output::take_captured_stdout();
         assert!(restored.contains("secret"), "{restored}");
     }
