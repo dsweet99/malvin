@@ -85,3 +85,6 @@ description: Problems Worth Solving for writing
 - **Premature commitment**: You choose a grammatical or rhetorical structure that commits you to supplying information you haven't established. You then invent, exaggerate, or repeat information to complete the structure.
     Examples: "There are three reasons why ...", "Although X has several advantages ...", "This phenomenon occurs because ...", "The implications extend beyond ...", "Perhaps the most important lesson is ...".
     Establish what you have to say before choosing a structure in which to say it. When editing, feel free to abandon the structure.
+- **Is it better, though?**: Stating merely that something has changed when the reader is interested in whether something is better or worse. The ambiguity frustrates the reader. Be explict.
+    Example: Bad: Version B moves the metric from A's value.  Good: Version B is better.
+
