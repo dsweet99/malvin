@@ -103,3 +103,6 @@ fn admin_workflow_payload_carries_model_only() {
         other => panic!("expected Admin, got {other:?}"),
     }
 }
+
+#[path = "malvin_workflow_refresh_tests.rs"]
+mod refresh_tests;

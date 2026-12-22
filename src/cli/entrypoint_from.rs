@@ -1,5 +1,7 @@
 use super::Exit;
-use super::entrypoint_dispatch::{DefaultRouteDispatch, dispatch_default_route};
+use super::entrypoint_dispatch::{
+    DefaultRouteDispatch, dispatch_default_route, dispatch_refresh_costs_only,
+};
 use super::entrypoint_gates_only::{GatesOnlyDispatch, dispatch_gates_only_route};
 use super::entrypoint_support::{dispatch_command, finish_entrypoint, prepare_cli_output};
 use crate::cli::args::Cli;
@@ -73,6 +75,9 @@ fn dispatch_after_session(cli: Cli, matches: clap::ArgMatches) -> Exit {
             shared: &shared,
             router: &router,
         })),
+        MalvinWorkflow::RefreshCostsOnly { shared, router } => {
+            finish_entrypoint(dispatch_refresh_costs_only(&shared, &router))
+        }
         MalvinWorkflow::GatesOnly { shared, router } => {
             finish_entrypoint(dispatch_gates_only_route(GatesOnlyDispatch {
                 shared: &shared,

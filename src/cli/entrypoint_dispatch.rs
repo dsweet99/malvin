@@ -33,6 +33,18 @@ pub fn dispatch_default_route(input: DefaultRouteDispatch<'_>) -> Result<(), cra
     })
 }
 
+pub fn dispatch_refresh_costs_only(
+    shared: &SharedOpts,
+    router: &RouterOpts,
+) -> Result<(), crate::cli::CliError> {
+    let shared = shared.clone();
+    let router = router.clone();
+    run_async_cli(move || async move {
+        crate::cli::auto_costs::maybe_run_cost_setup(&shared, &router).await;
+        Ok(())
+    })
+}
+
 async fn run_pass(
     jobs: Vec<TaggedRequest>,
     shared: &SharedOpts,

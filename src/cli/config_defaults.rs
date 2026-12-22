@@ -38,6 +38,11 @@ pub(crate) const fn is_gates_only_route(cli: &Cli) -> bool {
     cli.command.is_none() && !cli.has_request() && cli.router.gates
 }
 
+#[must_use]
+pub(crate) const fn is_refresh_costs_only_route(cli: &Cli) -> bool {
+    cli.command.is_none() && !cli.has_request() && !cli.router.gates && cli.shared.refresh_costs
+}
+
 const fn uses_lightweight_config_path(cli: &Cli) -> bool {
     matches!(cli.command, Some(Commands::Admin(_))) || (cli.command.is_none() && cli.has_request())
 }
@@ -54,7 +59,7 @@ pub fn apply_workspace_config_defaults(matches: &ArgMatches, cli: &mut Cli) -> R
         apply_shared_and_finalize(matches, &mut cli.shared, &agent)?;
         return Ok(());
     }
-    if is_gates_only_route(cli) {
+    if is_gates_only_route(cli) || is_refresh_costs_only_route(cli) {
         return apply_gates_only_workspace_defaults(matches, cli);
     }
     finalize_shared_model(matches, &mut cli.shared)

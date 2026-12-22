@@ -36,6 +36,7 @@ pub struct MalvinConfig {
     pub model_aliases: BTreeMap<String, String>,
     pub remote_aliases: BTreeMap<String, String>,
     pub token_cost_rates: BTreeMap<String, TokenCostRates>,
+    pub token_costs_updated: BTreeMap<String, chrono::NaiveDate>,
     pub logs: LogsGcConfig,
     pub agent: AgentConfig,
     pub dm_on_emit: Option<String>,

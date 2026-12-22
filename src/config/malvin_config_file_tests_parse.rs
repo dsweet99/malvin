@@ -33,6 +33,7 @@ fn parse_malvin_config_falls_back_when_values_invalid_or_missing() {
         model_aliases: cfg.model_aliases.clone(),
         remote_aliases: cfg.remote_aliases.clone(),
         token_cost_rates: cfg.token_cost_rates.clone(),
+        token_costs_updated: cfg.token_costs_updated.clone(),
         logs: cfg.logs,
         agent: cfg.agent.clone(),
         dm_on_emit: cfg.dm_on_emit.clone(),

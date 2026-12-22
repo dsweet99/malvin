@@ -2,6 +2,8 @@ pub(crate) mod agy_model_caps;
 pub(crate) mod claude_model_caps;
 pub(crate) mod codex_model_caps;
 pub(crate) mod config_toml;
+pub mod cost_dates;
+pub(crate) mod cost_stamp;
 pub mod experimental_config;
 pub(crate) mod log_gc_config;
 pub mod malvin_config_file;

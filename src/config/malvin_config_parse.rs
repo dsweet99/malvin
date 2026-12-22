@@ -24,7 +24,7 @@ pub(crate) fn parse_malvin_config(text: &str) -> MalvinConfig {
 pub(crate) fn config_from_value(text: &toml::Value) -> MalvinConfig {
     let (mem_limit_gb, context_size, theme, auto_setup_costs) = parse_top_level_keys(text);
     let (model_aliases, remote_aliases) = parse_aliases_lenient(text);
-    let token_cost_rates = parse_token_cost_rates(text);
+    let (token_cost_rates, token_costs_updated) = parse_token_cost_rates(text);
     let (logs, agent) = parse_config_sections(text, &model_aliases);
     MalvinConfig {
         mem_limit_gb,
@@ -34,6 +34,7 @@ pub(crate) fn config_from_value(text: &toml::Value) -> MalvinConfig {
         model_aliases,
         remote_aliases,
         token_cost_rates,
+        token_costs_updated,
         logs,
         agent,
         dm_on_emit: parse_dm_on_emit(text),
@@ -46,18 +47,23 @@ pub(crate) fn config_from_value(text: &toml::Value) -> MalvinConfig {
     }
 }
 
-fn parse_token_cost_rates(text: &toml::Value) -> BTreeMap<String, super::TokenCostRates> {
+type CostTables = (
+    BTreeMap<String, super::TokenCostRates>,
+    BTreeMap<String, chrono::NaiveDate>,
+);
+
+fn parse_token_cost_rates(text: &toml::Value) -> CostTables {
     let Some(parsed) = parse_or_warn(
         parse_model_token_cost_rates(text).map(Some),
         "[agent.*.*] usd_per_megatoken_*",
         None,
     ) else {
-        return BTreeMap::new();
+        return (BTreeMap::new(), BTreeMap::new());
     };
     for error in &parsed.table_errors {
         warn_config_once(&format!("could not parse token costs: {error}"));
     }
-    parsed.rates
+    (parsed.rates, parsed.updated)
 }
 
 fn parse_dm_on_emit(value: &toml::Value) -> Option<String> {

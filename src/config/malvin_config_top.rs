@@ -79,6 +79,7 @@ pub(crate) fn parse_context_size(
 
 pub(crate) struct ModelTokenCostRates {
     pub rates: BTreeMap<String, TokenCostRates>,
+    pub updated: BTreeMap<String, chrono::NaiveDate>,
     pub table_errors: Vec<String>,
 }
 
@@ -88,6 +89,7 @@ pub(crate) fn parse_model_token_cost_rates(
     let value = text.toml()?;
     let mut out = ModelTokenCostRates {
         rates: BTreeMap::new(),
+        updated: BTreeMap::new(),
         table_errors: Vec::new(),
     };
     let Some(agent) = value.get("agent").and_then(toml::Value::as_table) else {
@@ -110,7 +112,7 @@ fn is_cursor_alias_provider(provider: &str) -> bool {
     crate::config::model_id::CURSOR_ALIAS_PREFIX.strip_suffix(':') == Some(provider)
 }
 
-fn rates_key(provider: &str, model_name: &str) -> String {
+pub(crate) fn rates_key(provider: &str, model_name: &str) -> String {
     let provider = if is_cursor_alias_provider(provider) {
         crate::config::model_id::ModelBackend::Cursor.label()
     } else {
@@ -138,13 +140,32 @@ fn add_model_rates(
     match token_cost_rates_from_value(model_val) {
         Ok(rates) => {
             let key = rates_key(provider, model_name);
-            if is_cursor_alias_provider(provider) {
-                out.rates.entry(key).or_insert(rates);
-            } else {
-                out.rates.insert(key, rates);
+            if is_cursor_alias_provider(provider) && out.rates.contains_key(&key) {
+                return;
             }
+            out.rates.insert(key.clone(), rates);
+            record_costs_updated(out, (key, &label), table);
         }
         Err(e) => out.table_errors.push(format!("[agent.{label}]: {e}")),
+    }
+}
+
+fn record_costs_updated(
+    out: &mut ModelTokenCostRates,
+    (key, label): (String, &str),
+    table: &toml::map::Map<String, toml::Value>,
+) {
+    match crate::config::cost_dates::parse_costs_updated(table) {
+        Ok(Some(date)) => {
+            out.updated.insert(key, date);
+        }
+        Ok(None) => {
+            out.updated.remove(&key);
+        }
+        Err(e) => {
+            out.updated.remove(&key);
+            out.table_errors.push(format!("[agent.{label}]: {e}"));
+        }
     }
 }
 

@@ -65,6 +65,7 @@ fn flag_and_shared_helpers_detect_and_apply_defaults() {
             .expect("model")
             .into(),
         no_auto_costs: false,
+        refresh_costs: false,
         no_emit: false,
         max_backend_retries: std::num::NonZeroU32::new(1).unwrap(),
         doc: false,

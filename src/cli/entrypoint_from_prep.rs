@@ -2,7 +2,7 @@ use super::super::Exit;
 use super::super::entrypoint_info_flags::entrypoint_advice_or_doc_exit;
 use super::super::entrypoint_support::print_command_error;
 use crate::cli::args::Cli;
-use crate::cli::config_defaults::is_gates_only_route;
+use crate::cli::config_defaults::{is_gates_only_route, is_refresh_costs_only_route};
 use crate::cli::entrypoint_checks::{
     ensure_malvin_checks_for_command, ensure_malvin_checks_for_default_route,
     ensure_malvin_checks_for_gates_only_route,
@@ -41,7 +41,10 @@ pub(super) fn entrypoint_before_dispatch(cli: &Cli, matches: &clap::ArgMatches) 
 
 fn entrypoint_commands_catalog(cli: &Cli) -> Option<Exit> {
     let _ = match &cli.command {
-        None if !cli.has_request() && !is_gates_only_route(cli) => {
+        None if !cli.has_request()
+            && !is_gates_only_route(cli)
+            && !is_refresh_costs_only_route(cli) =>
+        {
             if cli.router.verbosity() == crate::cli::shared_opts::Verbosity::Silent {
                 return Some(Exit::Success);
             }
@@ -64,6 +67,7 @@ fn reject_admin_with_workflow_only_flags(cli: &Cli, matches: &clap::ArgMatches) 
         ("gates", "--gates / -g"),
         ("max_backend_retries", "--max-backend-retries"),
         ("no_auto_costs", "--no-auto-costs"),
+        ("refresh_costs", "--refresh-costs"),
         ("max_loops", "--max-loops"),
         ("ml", "--ml"),
         ("remote", "--remote"),
@@ -90,7 +94,7 @@ pub(super) fn entrypoint_preflight(cli: &Cli) -> Option<Exit> {
             Exit::Failure
         });
     }
-    if cli.has_router_request() {
+    if cli.has_router_request() || is_refresh_costs_only_route(cli) {
         return ensure_malvin_checks_for_default_route().err().map(|e| {
             print_command_error(&e);
             Exit::Failure
@@ -107,7 +111,7 @@ pub(super) fn entrypoint_acquire_session() -> Result<(String, malvin::SessionNam
 }
 
 pub(super) fn default_route_needs_session_name(cli: &Cli) -> bool {
-    cli.command.is_none() && cli.has_router_request()
+    (cli.command.is_none() && cli.has_router_request()) || is_refresh_costs_only_route(cli)
 }
 
 pub(super) fn entrypoint_sweep_stale_agent_spawn_locks() {

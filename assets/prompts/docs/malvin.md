@@ -64,7 +64,23 @@ Disable delivery of direct messages (DM fences) through the configured `[dm].on_
 
 ### `--no-auto-costs`
 
-Skip the in-process cost-setup workflow for this invocation. When `auto_setup_costs` is enabled and the selected model has no per-token rates, `malvin REQUEST` otherwise renders `set_costs.md` and runs that request on the default router, with harness gates off, before init bootstrap and before the request. The workflow runs inside the current process and edits `~/.malvinconf/config.toml` only. If it fails, malvin warns and continues with the configured rates.
+Skip the in-process cost-setup workflow for this invocation. When `auto_setup_costs` is enabled and the selected model's per-token rates are missing or stale (see `costs_updated` below), `malvin REQUEST` and `malvin -g` otherwise render `set_costs.md` and run that request on the default router, with harness gates off, before init bootstrap and before the request. The workflow runs inside the current process and edits `~/.malvinconf/config.toml` only. If it fails, malvin warns and continues with the configured rates. Models priced live by their provider (`pi:openrouter/...`, `pi:portkey/...`) never run it. Cannot be combined with `--refresh-costs`.
+
+### `--refresh-costs`
+
+Run the cost-setup workflow for the active model (the first model of `--model`, or the configured default) now, even when its rates are recent and even when `auto_setup_costs = false`. `malvin --refresh-costs` and `malvin --refresh-costs --model=MODEL` refresh and exit. `malvin --refresh-costs REQUEST` refreshes, then runs the request as usual; `malvin --refresh-costs -g` refreshes, then runs the gate-fix workflow. A model priced live by its provider has nothing to refresh, and malvin says so. Rejected together with `--no-auto-costs` or `admin`.
+
+### `costs_updated` (date of token-cost rates)
+
+Each per-model cost table records when its rates were looked up, as a TOML date:
+
+```toml
+[agent.claude.fable]
+costs_updated = 2026-12-22
+usd_per_megatoken_in = 10.0
+```
+
+malvin writes this line itself after a cost-setup workflow completes and the model has rates: it replaces an existing `costs_updated` line in that table or inserts one right after the table header, and leaves every other line, including comments, unchanged. A quoted `"2026-12-22"` is also accepted. Rates are stale once they are one calendar month old (rates dated 2026-11-22 are stale from 2026-12-22; rates dated January 31 are stale from February 28, or 29 in a leap year). A table without `costs_updated`, or with a value that is not a date (malvin warns about that), counts as stale, so the next run with that model refreshes it once. A failed workflow leaves the old date, so the next run tries again.
 
 ### Outer router iteration
 

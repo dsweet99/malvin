@@ -68,6 +68,7 @@ fn router_client_uses_router_style_agent_io_not_do_style() {
             .expect("model")
             .into(),
         no_auto_costs: false,
+        refresh_costs: false,
         no_emit: false,
         max_backend_retries: malvin::config::DEFAULT_MAX_BACKEND_RETRIES,
         doc: false,

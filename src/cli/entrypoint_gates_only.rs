@@ -18,6 +18,7 @@ pub(crate) fn dispatch_gates_only_route(
     let shared = shared.clone();
     let router = router.clone();
     run_async_cli(move || async move {
+        crate::cli::auto_costs::maybe_run_cost_setup(&shared, &router).await;
         init_flow::maybe_run_init_bootstrap(
             InitWorkflowOpts {
                 max_loops: router.max_loops,

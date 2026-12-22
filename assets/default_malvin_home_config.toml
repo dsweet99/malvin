@@ -5,8 +5,10 @@
 time_since_last_call_seconds = 600
 # Terminal color palette: "dark" (default) or "light" (for pale backgrounds).
 theme = "dark"
-# Ask a nested malvin run to populate missing per-model token prices before a run.
-# Set false to leave unset rates at zero; --no-auto-costs disables it for one run.
+# Ask a nested malvin run to populate missing per-model token prices before a run,
+# and to refresh them when their costs_updated date is a month old or more.
+# Set false to leave unset rates at zero; --no-auto-costs disables it for one run;
+# --refresh-costs forces a refresh for the active model.
 auto_setup_costs = true
 
 # Short names for `--model` / `[agent].model` (no ':' in the key).
@@ -27,6 +29,7 @@ max_backend_retries = 3
 # Grok (Cursor SDK) USD cost rates ($ per million tokens) for model `grok:auto`.
 # COST uses usd_per_megatoken_* × counts / 1e6 (0.0000 when all are 0).
 # Add `[agent.grok.<name>]` or `[agent.pi."<provider/model>"]` for other models.
+# costs_updated is the date the rates were looked up; malvin sets it after each lookup.
 [agent.grok.auto]
 usd_per_megatoken_in = 0
 usd_per_megatoken_out = 0

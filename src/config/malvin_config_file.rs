@@ -37,7 +37,7 @@ pub use malvin_config_top::{
 };
 pub(crate) use malvin_config_top::{
     parse_context_size, parse_model_token_cost_rates, parse_theme,
-    parse_time_since_last_call_seconds,
+    parse_time_since_last_call_seconds, rates_key,
 };
 
 pub const DEFAULT_MAX_LOOPS: usize = 999;

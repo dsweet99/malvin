@@ -19,6 +19,10 @@ pub(crate) enum MalvinWorkflow {
         shared: SharedOpts,
         router: RouterOpts,
     },
+    RefreshCostsOnly {
+        shared: SharedOpts,
+        router: RouterOpts,
+    },
 }
 
 fn synthesize_tagged(cli: &Cli) -> Vec<TaggedRequest> {
@@ -46,6 +50,12 @@ pub(crate) fn malvin_workflow_from_cli(cli: Cli) -> Option<MalvinWorkflow> {
     }
     if cli.router.gates {
         return Some(MalvinWorkflow::GatesOnly {
+            shared: cli.shared,
+            router: cli.router,
+        });
+    }
+    if cli.shared.refresh_costs {
+        return Some(MalvinWorkflow::RefreshCostsOnly {
             shared: cli.shared,
             router: cli.router,
         });

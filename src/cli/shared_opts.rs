@@ -73,9 +73,12 @@ pub struct SharedOpts {
         value_parser = parse_model_list_cli_arg
     )]
     pub model: ModelList,
-    /// Skip the in-process workflow that fills missing token-cost rates
+    /// Skip the in-process workflow that fills missing or month-old token-cost rates
     #[arg(long, default_value_t = false)]
     pub no_auto_costs: bool,
+    /// Look up token-cost rates for the active model now, even if they are recent; with no REQUEST, exit afterwards
+    #[arg(long, default_value_t = false, conflicts_with = "no_auto_costs")]
+    pub refresh_costs: bool,
     /// Disable delivery of direct messages through the configured `dm.on_emit` hook
     #[arg(long, default_value_t = false)]
     pub no_emit: bool,
@@ -187,6 +190,7 @@ impl SharedOpts {
                 .expect("default model")
                 .into(),
             no_auto_costs: false,
+            refresh_costs: false,
             no_emit: false,
             max_backend_retries: malvin::config::DEFAULT_MAX_BACKEND_RETRIES,
             doc: false,
