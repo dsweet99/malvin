@@ -8,7 +8,7 @@ use crate::fnv1a::fnv1a64;
 pub const DEFAULT_BASE: &str = "node:22-trixie-slim";
 pub const TOOLCHAIN: &str = "RUN apt-get update && apt-get install -y --no-install-recommends \
      git ca-certificates curl python3 build-essential && rm -rf /var/lib/apt/lists/*";
-const NODE_TARBALL: &str = "https://nodejs.org/dist/v22.23.3/node-v22.23.3-linux-x64.tar.xz";
+pub const NODE_TARBALL: &str = "https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-x64.tar.xz";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 struct GlibcBase {

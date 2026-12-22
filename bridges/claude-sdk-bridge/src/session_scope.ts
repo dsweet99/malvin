@@ -50,5 +50,9 @@ export function withNonInteractiveScope(options: Options): Options {
     ...options,
     disallowedTools: [...(options.disallowedTools ?? []), ...INTERACTIVE_ONLY_TOOLS],
     settings: { ...nonInteractiveSettings(), ...settings },
+    // Send inline settings over stdin, not argv (readable by other local users).
+    // The SDK (>= 0.3.355) deprecates leaving this unset and plans to make
+    // "initialize" the default; the bundled Claude Code supports it.
+    settingsDelivery: "initialize",
   };
 }

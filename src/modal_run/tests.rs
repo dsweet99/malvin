@@ -4,8 +4,8 @@ use super::backend_setup::{preflight, setup_for};
 use super::config::{ModalConfig, parse_modal_config, read_config_root, remote_config_text};
 use super::credentials::forwarded_env;
 use super::image::{
-    DEFAULT_BASE, TOOLCHAIN, base_for_host_glibc, crates_io_layer, image_name, image_spec,
-    toolchain_commands,
+    DEFAULT_BASE, NODE_TARBALL, TOOLCHAIN, base_for_host_glibc, crates_io_layer, image_name,
+    image_spec, toolchain_commands,
 };
 use super::options::{ModalOptions, parse_modal_spec};
 
@@ -193,7 +193,7 @@ fn base_follows_host_glibc_and_ubuntu_images_install_node() {
     assert_eq!(base_for_host_glibc(Some("2.45")), "ubuntu:26.10");
     assert_eq!(toolchain_commands(true), vec![TOOLCHAIN.to_string()]);
     let ubuntu = toolchain_commands(false);
-    assert!(ubuntu[0].contains("xz-utils") && ubuntu[1].contains("nodejs.org/dist/v22.23.3"));
+    assert!(ubuntu[0].contains("xz-utils") && ubuntu[1].contains(NODE_TARBALL));
 }
 
 fn forwarded_env_keeps_only_set_provider_credentials() {

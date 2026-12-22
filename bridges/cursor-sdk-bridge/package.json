@@ -18,10 +18,10 @@
     "test": "node --test dist/*_test.js"
   },
   "dependencies": {
-    "@cursor/sdk": "1.5.7"
+    "@cursor/sdk": "1.6.1"
   },
   "devDependencies": {
-    "@types/node": "^22.13.0",
-    "typescript": "^5.8.0"
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2"
   }
 }

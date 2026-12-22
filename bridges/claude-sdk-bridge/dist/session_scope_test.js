@@ -18,5 +18,6 @@ test("keeps caller settings and disallowed tools", () => {
     assert.deepEqual(options.disallowedTools, ["X", ...INTERACTIVE_ONLY_TOOLS]);
     const settings = options.settings;
     assert.equal(settings.fastMode, true);
+    assert.equal(options.settingsDelivery, "initialize");
     assert.equal(settings.disableClaudeAiConnectors, true);
 });
