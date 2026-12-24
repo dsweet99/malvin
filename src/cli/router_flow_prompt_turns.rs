@@ -1,5 +1,7 @@
 use malvin::artifacts::RunArtifacts;
+use malvin::home_agent_md::{HOME_AGENT_MD_FILENAME, format_home_agent_md};
 use malvin::orchestrator::workflow_context_paths_only;
+use malvin::prompt_stratification::AggregatedInitialPromptBuilder;
 use malvin::prompts::{
     PromptError, PromptStore, ROUTER_B_DONE_NOTE_MD, header_prompt_file, router_a_2_prompt_file,
     router_a_audit_prompt_file, router_a_prompt_file, router_b_prompt_file,
@@ -28,6 +30,15 @@ pub(crate) fn build_router_header_prompt(
         .render_prompt_only(header_prompt_file(), ctx.as_map())
         .map_err(|e: PromptError| e.0)?;
     Ok(body.trim().to_string())
+}
+
+pub(crate) fn push_header_strata(
+    builder: &mut AggregatedInitialPromptBuilder,
+    input: RouterHeaderPromptInput<'_>,
+) -> Result<(), String> {
+    builder.push_nonempty(header_prompt_file(), build_router_header_prompt(input)?);
+    builder.push_nonempty(HOME_AGENT_MD_FILENAME, format_home_agent_md());
+    Ok(())
 }
 
 pub(crate) struct RouterAPromptInput<'a> {

@@ -17,6 +17,30 @@ fn upload(bridge: &mut ModalBridge, local: &Path, remote: &str) -> Result<(), St
         .map(|_| ())
 }
 
+fn upload_home_agent_md(bridge: &mut ModalBridge, prep: &Prepared) -> Result<(), String> {
+    let agent_md =
+        crate::home_agent_md::home_agent_md_path_in(&prep.home.join(crate::MALVIN_USER_HOME_DIR));
+    if !agent_md.is_file() {
+        return Ok(());
+    }
+    upload(bridge, &agent_md, &agent_md.display().to_string())
+}
+
+fn upload_login_files(
+    bridge: &mut ModalBridge,
+    prep: &Prepared,
+    inv: &ModalInvocation,
+) -> Result<(), String> {
+    for file in super::super::backend_setup::login_files_for(&inv.model, &prep.home)? {
+        note(&format!(
+            "copying {} into the Sandbox for this run",
+            file.display()
+        ));
+        upload(bridge, &file, &file.display().to_string())?;
+    }
+    Ok(())
+}
+
 fn upload_all(
     bridge: &mut ModalBridge,
     prep: &Prepared,
@@ -36,13 +60,8 @@ fn upload_all(
         &stage.join("config.toml"),
         &prep.paths.config_path(),
     )?;
-    for file in super::super::backend_setup::login_files_for(&inv.model, &prep.home)? {
-        note(&format!(
-            "copying {} into the Sandbox for this run",
-            file.display()
-        ));
-        upload(bridge, &file, &file.display().to_string())?;
-    }
+    upload_home_agent_md(bridge, prep)?;
+    upload_login_files(bridge, prep, inv)?;
     for file in &inv.request_files {
         upload(
             bridge,
@@ -129,3 +148,7 @@ pub(super) fn finish_locally(prep: &Prepared) -> Result<(), String> {
     note(&describe_outcome(&outcome));
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "session_drive_tests.rs"]
+mod session_drive_tests;

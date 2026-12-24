@@ -89,15 +89,10 @@ pub const AGENTS_MD_FILENAME: &str = "AGENTS.md";
 
 #[must_use]
 pub fn format_agents_md_insert(work_dir: &Path) -> String {
-    let path = work_dir.join(AGENTS_MD_FILENAME);
-    let Ok(raw) = std::fs::read_to_string(&path) else {
-        return String::new();
-    };
-    let body = raw.trim();
-    if body.is_empty() {
-        return String::new();
-    }
-    format!("## Workspace `{AGENTS_MD_FILENAME}`\n\n{body}\n")
+    crate::home_agent_md::format_labeled_file(
+        &work_dir.join(AGENTS_MD_FILENAME),
+        &format!("Workspace `{AGENTS_MD_FILENAME}`"),
+    )
 }
 
 fn insert_header_inserts(

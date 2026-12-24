@@ -14,9 +14,12 @@ pub(crate) use router_flow_prompt_summarize::{
 pub(crate) use super::router_flow_prompt_turns;
 pub(crate) use router_flow_prompt_turns::{
     RouterAPromptInput, RouterBPromptInput, RouterHeaderPromptInput, build_router_a_2_prompt,
-    build_router_a_prompt, build_router_b_prompt, build_router_c_prompt,
-    build_router_header_prompt, router_a_prompt_label, router_b_prompt_label,
+    build_router_a_prompt, build_router_b_prompt, build_router_c_prompt, push_header_strata,
+    router_a_prompt_label, router_b_prompt_label,
 };
+
+#[cfg(test)]
+pub(crate) use router_flow_prompt_turns::build_router_header_prompt;
 
 pub(crate) use super::router_flow_prompt_initial;
 #[cfg(test)]

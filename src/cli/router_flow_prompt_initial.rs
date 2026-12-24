@@ -1,9 +1,9 @@
 use malvin::artifacts::RunArtifacts;
 use malvin::prompt_stratification::{AggregatedInitialPrompt, AggregatedInitialPromptBuilder};
-use malvin::prompts::{PromptStore, header_prompt_file};
+use malvin::prompts::PromptStore;
 
 use super::router_flow::router_flow_prompt::{
-    RouterAPromptInput, RouterHeaderPromptInput, build_router_a_prompt, build_router_header_prompt,
+    RouterAPromptInput, RouterHeaderPromptInput, build_router_a_prompt, push_header_strata,
     router_a_prompt_label,
 };
 
@@ -28,13 +28,15 @@ pub(crate) fn build_router_initial_prompt(
     let mut builder = AggregatedInitialPromptBuilder::new();
 
     if input.include_header {
-        let header = build_router_header_prompt(RouterHeaderPromptInput {
-            iteration: Some(input.iteration),
-            store: input.store,
-            artifacts: input.artifacts,
-            model: input.model,
-        })?;
-        builder.push_nonempty(header_prompt_file(), header);
+        push_header_strata(
+            &mut builder,
+            RouterHeaderPromptInput {
+                iteration: Some(input.iteration),
+                store: input.store,
+                artifacts: input.artifacts,
+                model: input.model,
+            },
+        )?;
     }
 
     let router_a = build_router_a_prompt(RouterAPromptInput {

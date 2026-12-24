@@ -125,3 +125,42 @@ fn initial_prompt_includes_gates_and_audit() {
         assert!(out.stdout_label.contains("router_a.md"));
     });
 }
+
+#[test]
+fn home_agent_md_follows_header_verbatim_and_is_omitted_with_it() {
+    with_isolated_home(|work| {
+        let artifacts = malvin::artifacts::create_run_artifacts_from_text_opts(
+            "req",
+            Some(work),
+            malvin::workspace::run_id::RunDirOptions::default(),
+        )
+        .expect("artifacts");
+        let prompt_root = artifacts.run_dir.join("prompts");
+        write_minimal_router_prompts(&prompt_root);
+        let agent_md =
+            malvin::home_agent_md::home_agent_md_path_in(&malvin::malvin_user_home_root());
+        std::fs::write(agent_md, "Speak {{ plainly }}.\n").expect("AGENT.md");
+        let store = PromptStore::with_root(prompt_root);
+        let build = |include_header| {
+            build_router_initial_prompt(RouterInitialPromptInput {
+                iteration: 1,
+                store: &store,
+                artifacts: &artifacts,
+                model: "grok:auto",
+                gates: false,
+                gates_just_ran: false,
+                include_header,
+            })
+            .expect("initial")
+        };
+        let with_header = build(true);
+        assert_eq!(with_header.stdout_label, "header.md+AGENT.md+router_a.md");
+        let at = |text: &str| with_header.body.find(text).expect(text);
+        assert!(at("HEADER_BODY") < at("Speak {{ plainly }}."));
+        assert!(at("Speak {{ plainly }}.") < at("ROUTER_A"));
+
+        let without_header = build(false);
+        assert_eq!(without_header.stdout_label, ROUTER_A_MD);
+        assert!(!without_header.body.contains("plainly"));
+    });
+}

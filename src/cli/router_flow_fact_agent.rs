@@ -1,5 +1,6 @@
 use malvin::artifacts::RunArtifacts;
 use malvin::config::model_list::ModelList;
+use malvin::prompt_stratification::AggregatedInitialPromptBuilder;
 use malvin::prompts::{NEW_FACT_MD, PromptStore, TIDY_FACTS_MD};
 use malvin::slow_task_watch::{
     SLOW_TASK_POLL, SLOW_TASK_THRESHOLD, SlowTaskWatch, WatchedPromptFlag, start,
@@ -7,7 +8,7 @@ use malvin::slow_task_watch::{
 use std::time::Duration;
 
 use super::fact_agent_throttle;
-use super::router_flow_prompt_turns::{RouterHeaderPromptInput, build_router_header_prompt};
+use super::router_flow_prompt_turns::{RouterHeaderPromptInput, push_header_strata};
 
 pub(crate) struct FactAgentSpec<'a> {
     pub store: &'a PromptStore,
@@ -31,15 +32,20 @@ pub(crate) fn build_fact_agent_prompt(
     model: &str,
     prompt_name: &str,
 ) -> Result<String, String> {
-    let header = build_router_header_prompt(RouterHeaderPromptInput {
-        iteration: None,
-        store,
-        artifacts,
-        model,
-    })?;
+    let mut strata = AggregatedInitialPromptBuilder::new();
+    push_header_strata(
+        &mut strata,
+        RouterHeaderPromptInput {
+            iteration: None,
+            store,
+            artifacts,
+            model,
+        },
+    )?;
     let fact = store
         .render_prompt_only(prompt_name, &std::collections::HashMap::new())
         .map_err(|e| e.0)?;
+    let header = strata.finish("fact_agent")?.body;
     Ok(format!("{header}\n\n{}", fact.trim()))
 }
 

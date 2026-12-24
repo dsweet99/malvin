@@ -114,6 +114,7 @@ pub(crate) mod byte_size;
 pub(crate) mod desc_limit;
 pub mod env_settings;
 mod fnv1a;
+pub mod home_agent_md;
 pub(crate) mod http_fetch;
 pub mod local_llm;
 pub mod modal_run;

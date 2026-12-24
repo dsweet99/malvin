@@ -85,3 +85,24 @@ async fn watch_starts_only_when_facts_flag_is_on() {
     assert!(start_fact_agent_watch_if_enabled(&spec, &flag, false).is_none());
     assert!(start_fact_agent_watch_if_enabled(&spec, &flag, true).is_some());
 }
+
+#[test]
+fn prompt_places_home_agent_md_between_header_and_fact_prompt() {
+    malvin::test_support::test_utils::with_isolated_home(|work| {
+        let home = malvin::malvin_user_home_root();
+        std::fs::create_dir_all(&home).unwrap();
+        std::fs::write(
+            malvin::home_agent_md::home_agent_md_path_in(&home),
+            "Speak plainly.\n",
+        )
+        .unwrap();
+        let store = PromptStore::default_store();
+        let prompt = build_fact_agent_prompt(&store, &artifacts(work), "m", "new_fact.md").unwrap();
+        let (header, rest) = prompt.split_once("Speak plainly.").expect("AGENT.md body");
+        assert!(header.contains("END MALVIN_HEADER"));
+        let fact = store
+            .render_prompt_only("new_fact.md", &std::collections::HashMap::new())
+            .unwrap();
+        assert_eq!(rest.trim(), fact.trim());
+    });
+}
