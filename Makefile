@@ -27,13 +27,24 @@ deps:
 
 bridges: $(CURSOR_BRIDGE_JS) $(MODAL_BRIDGE_JS)
 
+# A git checkout gives sources newer mtimes than the tracked dist/, so make sees dist
+# as stale. When Node cannot run, keep the tracked dist (with a warning) instead of failing.
+define build_bridge
+	@if node --version >/dev/null 2>&1 && npm --version >/dev/null 2>&1; then \
+		echo "cd $(1) && npm ci && npm run build"; \
+		cd $(1) && npm ci && npm run build; \
+	else \
+		echo "warning: node/npm not runnable; using tracked $(1)/dist (may be stale)" >&2; \
+	fi
+endef
+
 $(CURSOR_BRIDGE_JS): bridges/cursor-sdk-bridge/package.json bridges/cursor-sdk-bridge/package-lock.json \
 		bridges/cursor-sdk-bridge/tsconfig.json $(wildcard bridges/cursor-sdk-bridge/src/*.ts)
-	cd bridges/cursor-sdk-bridge && npm ci && npm run build
+	$(call build_bridge,bridges/cursor-sdk-bridge)
 
 $(MODAL_BRIDGE_JS): bridges/modal-bridge/package.json bridges/modal-bridge/package-lock.json \
 		bridges/modal-bridge/tsconfig.json $(wildcard bridges/modal-bridge/src/*.ts)
-	cd bridges/modal-bridge && npm ci && npm run build
+	$(call build_bridge,bridges/modal-bridge)
 
 # Job count and the rustc wrapper (admin/rustc_sccache.sh) come from .cargo/config.toml.
 # release-local is the release profile plus incremental compilation (Cargo.toml).
