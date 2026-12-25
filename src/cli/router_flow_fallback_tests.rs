@@ -4,6 +4,8 @@ use crate::cli::router_flow_loop::RouterAgentLoopInput;
 use crate::cli::{RouterOpts, SharedOpts};
 use malvin::test_support::test_utils::{SavedEnvVars, block_on_test_async, with_isolated_home};
 
+const ONE_RETRY_ON_THE_SAME_MODEL: std::num::NonZeroU32 = std::num::NonZeroU32::new(2).unwrap();
+
 const BRIDGE: &str = r#"
 import fs from 'node:fs';
 import readline from 'node:readline';
@@ -76,6 +78,7 @@ fn run_models_with_gates(
 ) -> Result<malvin::artifacts::RunArtifacts, String> {
     let mut shared = SharedOpts::test_defaults();
     shared.model = malvin::config::malvin_config_file::parse_model_list_cli_arg(models).unwrap();
+    shared.max_backend_retries = ONE_RETRY_ON_THE_SAME_MODEL;
     let artifacts = malvin::artifacts::create_run_artifacts_from_text_opts(
         "fallback test",
         Some(work),

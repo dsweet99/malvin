@@ -9,43 +9,40 @@ fn format_user_identity_includes_name() {
     assert!(!id.is_empty());
     #[cfg(unix)]
     {
-        assert!(id.contains("uid "));
-        assert!(super::effective_user_id().is_some());
+        let id_command = std::process::Command::new("id")
+            .arg("-u")
+            .output()
+            .expect("run id");
+        let expected = String::from_utf8(id_command.stdout).expect("utf-8");
+        assert!(id.contains(&format!("(uid {}", expected.trim())), "{id}");
     }
 }
 
 fn assemble_user_identity_with_full_name() {
     assert_eq!(
-        assemble_user_identity("dsweet", Some(1000), Some("David Sweet")),
+        assemble_user_identity("dsweet", 1000, Some("David Sweet")),
         "dsweet (uid 1000, David Sweet)"
     );
 }
 
 fn assemble_user_identity_omits_redundant_full_name() {
     assert_eq!(
-        assemble_user_identity("dsweet", Some(1000), Some("dsweet")),
+        assemble_user_identity("dsweet", 1000, Some("dsweet")),
         "dsweet (uid 1000)"
     );
 }
 
 fn assemble_user_identity_omits_empty_full_name() {
     assert_eq!(
-        assemble_user_identity("dsweet", Some(1000), Some("")),
+        assemble_user_identity("dsweet", 1000, Some("")),
         "dsweet (uid 1000)"
-    );
-}
-
-fn assemble_user_identity_without_uid() {
-    assert_eq!(
-        assemble_user_identity("unknown", None, Some("Bob")),
-        "unknown"
     );
 }
 
 #[cfg(unix)]
 fn format_user_identity_includes_gecos_full_name_when_distinct() {
     let id = format_user_identity();
-    let uid = super::effective_user_id().expect("uid");
+    let uid = super::effective_user_id();
     if let Some(full_name) = super::passwd_gecos_full_name(uid)
         && full_name != std::env::var("USER").unwrap_or_default()
     {
@@ -147,7 +144,6 @@ fn kiss_bundled_current_state_tests() {
     assemble_user_identity_with_full_name();
     assemble_user_identity_omits_redundant_full_name();
     assemble_user_identity_omits_empty_full_name();
-    assemble_user_identity_without_uid();
     format_user_identity_includes_gecos_full_name_when_distinct();
     current_sandbox_rss_bytes_when_agent_registered();
     infer_gate_retry_reasons_empty_without_artifacts();

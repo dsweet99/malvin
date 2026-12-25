@@ -10,7 +10,7 @@ use crate::agent_process::process_group_rss::MemorySample;
 pub type MemorySampler = fn(Option<u32>, &HashSet<u32>) -> Option<MemorySample>;
 
 const POLL_INTERVAL: Duration = if cfg!(test) {
-    Duration::from_millis(10)
+    Duration::from_millis(50)
 } else {
     Duration::from_millis(500)
 };

@@ -24,18 +24,15 @@ pub fn format_user_identity() -> String {
         .or_else(|_| std::env::var("USERNAME"))
         .unwrap_or_else(|_| "unknown".to_string());
     let uid = effective_user_id();
-    let full_name = uid.and_then(passwd_gecos_full_name);
+    let full_name = passwd_gecos_full_name(uid);
     assemble_user_identity(&login, uid, full_name.as_deref())
 }
 
 #[must_use]
-pub fn assemble_user_identity(login: &str, uid: Option<u32>, full_name: Option<&str>) -> String {
+pub fn assemble_user_identity(login: &str, uid: u32, full_name: Option<&str>) -> String {
     let include_full_name = full_name.filter(|name| !name.is_empty() && *name != login);
-    match (uid, include_full_name) {
-        (Some(uid), Some(name)) => format!("{login} (uid {uid}, {name})"),
-        (Some(uid), None) => format!("{login} (uid {uid})"),
-        (None, _) => login.to_string(),
-    }
+    let name_suffix = include_full_name.map_or_else(String::new, |name| format!(", {name}"));
+    format!("{login} (uid {uid}{name_suffix})")
 }
 
 mod passwd_gecos {
@@ -63,14 +60,9 @@ fn passwd_gecos_full_name(uid: u32) -> Option<String> {
     passwd_gecos::full_name(uid)
 }
 
-fn effective_user_id() -> Option<u32> {
-    std::process::Command::new("id")
-        .arg("-u")
-        .output()
-        .ok()
-        .filter(|o| o.status.success())
-        .and_then(|o| String::from_utf8(o.stdout).ok())
-        .and_then(|s| s.trim().parse().ok())
+#[allow(unsafe_code)]
+fn effective_user_id() -> u32 {
+    unsafe { libc::geteuid() }
 }
 
 #[must_use]

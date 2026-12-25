@@ -55,3 +55,23 @@ fn deleted_root_file_brings_back_its_whole_kind_only() {
         assert!(!work.join("new/.gitignore").exists());
     });
 }
+
+#[test]
+fn restoring_a_deleted_root_file_leaves_tagged_build_output_alone() {
+    with_isolated_home(|work| {
+        let [gitignore, ..] = seed_tree(work);
+        let anchor = SessionDotfileBackups::snapshot(work).unwrap();
+        std::fs::remove_file(&gitignore).unwrap();
+        std::fs::create_dir_all(work.join("out/pkg")).unwrap();
+        std::fs::write(
+            work.join("out/CACHEDIR.TAG"),
+            "Signature: 8a477f597d28d172789f06886806bc55\n",
+        )
+        .unwrap();
+        let built = work.join("out/pkg/.gitignore");
+        std::fs::write(&built, "built\n").unwrap();
+        restore_regressed_trees(work, &anchor).unwrap();
+        assert!(gitignore.is_file());
+        assert!(built.is_file());
+    });
+}
