@@ -9,12 +9,12 @@ impl TurnProtocol for AgySession {
     type State = TurnState;
     const WAITING_FOR: &'static str = "agy stream-json event";
 
-    async fn handle(
+    fn handle(
         &self,
         value: &serde_json::Value,
         state: &mut TurnState,
-    ) -> Option<Result<(), AgentError>> {
-        handle_line(self, value, state)
+    ) -> impl Future<Output = Option<Result<(), AgentError>>> {
+        std::future::ready(handle_line(self, value, state))
     }
 }
 

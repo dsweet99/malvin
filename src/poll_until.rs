@@ -6,7 +6,7 @@ pub struct TimedOut;
 fn deadline_after(wait: Duration) -> Instant {
     let now = Instant::now();
     now.checked_add(wait)
-        .unwrap_or(now + Duration::from_hours(24 * 365))
+        .unwrap_or_else(|| now + Duration::from_hours(24 * 365))
 }
 
 fn next_sleep(deadline: Instant, interval: Duration) -> Option<Duration> {
@@ -50,7 +50,7 @@ pub async fn poll_until_async<T>(
 
 #[cfg(test)]
 mod tests {
-    use super::{TimedOut, poll_until, poll_until_async};
+    use super::{TimedOut, deadline_after, poll_until, poll_until_async};
     use std::time::{Duration, Instant};
 
     #[test]
@@ -85,6 +85,12 @@ mod tests {
             None
         });
         assert_eq!((got, calls), (Err(TimedOut), 1));
+    }
+
+    #[test]
+    fn unrepresentable_wait_gets_a_far_deadline_instead_of_panicking() {
+        let remaining = deadline_after(Duration::MAX).saturating_duration_since(Instant::now());
+        assert!(remaining > Duration::from_hours(24 * 364), "{remaining:?}");
     }
 
     #[tokio::test]

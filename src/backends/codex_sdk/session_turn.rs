@@ -14,16 +14,16 @@ impl TurnProtocol for CodexSession {
     type State = TurnState;
     const WAITING_FOR: &'static str = "turn event";
 
-    async fn handle(
+    fn handle(
         &self,
         value: &serde_json::Value,
         state: &mut TurnState,
-    ) -> Option<Result<(), AgentError>> {
+    ) -> impl Future<Output = Option<Result<(), AgentError>>> {
         if let Some(err) = rpc_error(value) {
-            return Some(Err(err));
+            return std::future::ready(Some(Err(err)));
         }
         capture_rpc_turn_id(self, state, value);
-        handle_codex_event(self, value, state)
+        std::future::ready(handle_codex_event(self, value, state))
     }
 }
 

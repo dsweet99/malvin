@@ -177,7 +177,7 @@ fn wrap_cell(text: &str, width: usize) -> Vec<String> {
     lines
 }
 
-fn skip_wrap_indent(chars: &[char], index: usize, first: bool) -> usize {
+const fn skip_wrap_indent(chars: &[char], index: usize, first: bool) -> usize {
     if first {
         return index;
     }

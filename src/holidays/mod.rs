@@ -164,7 +164,7 @@ fn emoji_pool(date: NaiveDate) -> Vec<&'static str> {
         .collect()
 }
 
-fn emoji_at<'a>(pool: &[&'a str], index: usize) -> Option<&'a str> {
+const fn emoji_at<'a>(pool: &[&'a str], index: usize) -> Option<&'a str> {
     if pool.is_empty() {
         None
     } else {
