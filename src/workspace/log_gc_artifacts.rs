@@ -1,9 +1,7 @@
 use std::io::Read;
 use std::path::Path;
 
-const RUN_SCRATCH_DIR: &str = "_run";
 const MIN_ARTIFACT_BYTES: u64 = 64 * 1024;
-pub(crate) const ARTIFACT_MIN_AGE_DAYS: i64 = 7;
 const ARTIFACT_MAGICS: [&[u8]; 3] = [b"\x7fELF", b"!<arch>\n", b"rust\0\0\0"];
 const WHEEL_EXTENSION: &str = "whl";
 
@@ -52,7 +50,7 @@ fn trim_dir(dir: &Path, freed: &mut u64) {
 
 pub(crate) fn trim_build_artifacts(run_dir: &Path) -> u64 {
     let mut freed = 0u64;
-    trim_dir(&run_dir.join(RUN_SCRATCH_DIR), &mut freed);
+    trim_dir(run_dir, &mut freed);
     freed
 }
 

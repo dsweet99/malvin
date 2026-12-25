@@ -46,6 +46,37 @@ fn prune_removes_oldest_when_over_count_cap() {
 }
 
 #[test]
+fn runs_are_deleted_strictly_oldest_first_and_only_as_many_as_needed() {
+    const NAMES: [&str; 5] = [
+        "20251231_235959_zzzzzzz9",
+        RUN_OLDEST,
+        RUN_MID,
+        RUN_NEWEST,
+        "20260104_000000_aaaaaaa0",
+    ];
+    for keep in 0..=NAMES.len() {
+        let tmp = tempfile::tempdir().expect("tempdir");
+        for name in NAMES {
+            let run = tmp.path().join("project").join(name);
+            std::fs::create_dir_all(&run).expect("mkdir");
+            std::fs::write(run.join("payload"), vec![0u8; 100]).expect("write");
+        }
+        let config = LogsGcConfig {
+            max_count: None,
+            max_age_days: None,
+            max_bytes: Some(100 * u64::try_from(keep).expect("fits")),
+        };
+
+        log_gc_buckets::prune_all_log_buckets(tmp.path(), &config, None, None);
+
+        for (idx, name) in NAMES.iter().enumerate() {
+            let kept = tmp.path().join("project").join(name).exists();
+            assert_eq!(kept, idx >= NAMES.len() - keep, "keep {keep}: {name}");
+        }
+    }
+}
+
+#[test]
 fn some_zero_count_is_a_real_cap_and_dir_size_ignores_dir_symlinks() {
     assert!(!over_count_cap(4, None));
     assert!(over_count_cap(4, Some(0)));

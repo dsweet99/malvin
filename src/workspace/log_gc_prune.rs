@@ -2,9 +2,10 @@ use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, Duration, Utc};
 
-use super::log_gc_artifacts::{ARTIFACT_MIN_AGE_DAYS, trim_build_artifacts};
+use super::log_gc_artifacts::trim_build_artifacts;
 use super::log_gc_fs::{dir_size, remove_tree_or_report, run_dir_timestamp};
 use crate::config::log_gc_config::LogsGcConfig;
+use crate::workspace::run_owner::run_is_active;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub(crate) struct PruneTally {
@@ -25,9 +26,7 @@ pub(crate) fn prune_run_dirs(
     protect: Option<&Path>,
 ) -> PruneTally {
     let mut tally = PruneTally::default();
-    if run_dirs.is_empty() {
-        return tally;
-    }
+    run_dirs.retain(|run| !is_protected(run, protect));
     let count_or_age = over_count_cap(run_dirs.len(), config.max_count)
         || over_age_limit(run_dirs.last(), config.max_age_days);
     if !count_or_age && config.max_bytes.is_none() {
@@ -38,14 +37,10 @@ pub(crate) fn prune_run_dirs(
     if !count_or_age && !over_byte_cap(total_bytes, config.max_bytes) {
         return tally;
     }
-    tally.freed = trim_oldest_build_artifacts(
-        run_dirs,
-        &mut sizes,
-        &mut total_bytes,
-        (config.max_bytes, protect),
-    );
+    tally.freed =
+        trim_oldest_build_artifacts(run_dirs, &mut sizes, &mut total_bytes, config.max_bytes);
     while needs_prune(run_dirs, total_bytes, config) {
-        match remove_oldest_run(run_dirs, &mut sizes, &mut total_bytes, protect) {
+        match remove_oldest_run(run_dirs, &mut sizes, &mut total_bytes) {
             RemoveStep::Removed(size) => {
                 tally.removed += 1;
                 tally.freed = tally.freed.saturating_add(size);
@@ -64,19 +59,14 @@ fn trim_oldest_build_artifacts(
     run_dirs: &[PathBuf],
     sizes: &mut [u64],
     total_bytes: &mut u64,
-    (max_bytes, protect): (Option<u64>, Option<&Path>),
+    max_bytes: Option<u64>,
 ) -> u64 {
-    let now = Utc::now();
     let mut freed = 0u64;
     for idx in (0..run_dirs.len()).rev() {
         if !over_byte_cap(*total_bytes, max_bytes) {
             break;
         }
-        let run = run_dirs[idx].as_path();
-        if protect == Some(run) || !run_is_old_enough_to_trim(run, now) {
-            continue;
-        }
-        let trimmed = trim_build_artifacts(run);
+        let trimmed = trim_build_artifacts(&run_dirs[idx]);
         sizes[idx] = sizes[idx].saturating_sub(trimmed);
         *total_bytes = total_bytes.saturating_sub(trimmed);
         freed = freed.saturating_add(trimmed);
@@ -129,10 +119,6 @@ fn run_started(path: &Path) -> Option<DateTime<Utc>> {
     run_dir_timestamp(name).or_else(|| mtime_as_utc(path))
 }
 
-pub(crate) fn run_is_old_enough_to_trim(path: &Path, now: DateTime<Utc>) -> bool {
-    run_started(path).is_some_and(|t| now - t >= Duration::days(ARTIFACT_MIN_AGE_DAYS))
-}
-
 fn age_cutoff(max_age_days: u64) -> Option<DateTime<Utc>> {
     let days = Duration::try_days(i64::try_from(max_age_days).ok()?)?;
     Utc::now().checked_sub_signed(days)
@@ -143,23 +129,23 @@ pub(crate) fn mtime_as_utc(path: &Path) -> Option<DateTime<Utc>> {
     Some(DateTime::<Utc>::from(modified))
 }
 
+fn is_protected(run: &Path, protect: Option<&Path>) -> bool {
+    protect == Some(run) || run_is_active(run)
+}
+
 fn remove_oldest_run(
     run_dirs: &mut Vec<PathBuf>,
     sizes: &mut Vec<u64>,
     total_bytes: &mut u64,
-    protect: Option<&Path>,
 ) -> RemoveStep {
-    let Some(idx) = run_dirs
-        .iter()
-        .rposition(|path| protect.is_none_or(|p| p != path.as_path()))
-    else {
+    let (Some(oldest), Some(&size)) = (run_dirs.last(), sizes.last()) else {
         return RemoveStep::NothingLeft;
     };
-    if !remove_tree_or_report(&run_dirs[idx]) {
+    if !remove_tree_or_report(oldest) {
         return RemoveStep::Undeletable;
     }
-    run_dirs.remove(idx);
-    let size = sizes.remove(idx);
+    run_dirs.pop();
+    sizes.pop();
     *total_bytes = total_bytes.saturating_sub(size);
     RemoveStep::Removed(size)
 }

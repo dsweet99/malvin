@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
-use super::super::log_gc_prune::{prune_run_dirs, run_is_old_enough_to_trim};
+use super::super::log_gc_prune::prune_run_dirs;
 use super::super::{PruneResult, prune_result_message};
-use super::{ARTIFACT_MIN_AGE_DAYS, MIN_ARTIFACT_BYTES, is_build_artifact, trim_build_artifacts};
+use super::{MIN_ARTIFACT_BYTES, is_build_artifact, trim_build_artifacts};
 use crate::config::log_gc_config::LogsGcConfig;
 
 const OLD_RUN: &str = "20200101_000000_oldrun01";
@@ -25,7 +25,6 @@ fn seed_run(logs: &Path, name: &str) -> PathBuf {
     write_with_head(&run.join("_run/exp_log.md"), b"# log", 200);
     write_with_head(&run.join("_run/data.npz"), b"PK\x03\x04", ARTIFACT_LEN);
     write_with_head(&run.join("main/stdout.log"), b"log", 200);
-    write_with_head(&run.join("main/tool"), b"\x7fELF", ARTIFACT_LEN);
     run
 }
 
@@ -50,38 +49,26 @@ fn build_artifacts_are_recognised_by_magic_or_wheel_extension() {
     }
 }
 
-#[test]
-fn only_runs_older_than_the_minimum_age_are_trimmed() {
-    let now = chrono::Utc::now();
-    assert!(run_is_old_enough_to_trim(Path::new(OLD_RUN), now));
-    assert!(!run_is_old_enough_to_trim(
-        Path::new(&recent_run_name()),
-        now
-    ));
-    let edge = now - chrono::Duration::days(ARTIFACT_MIN_AGE_DAYS) + chrono::Duration::hours(1);
-    let edge_name = format!("{}_edgerun1", edge.format("%Y%m%d_%H%M%S"));
-    assert!(!run_is_old_enough_to_trim(Path::new(&edge_name), now));
-}
-
 #[cfg(unix)]
 #[test]
-fn trim_removes_only_build_output_under_run_scratch_and_does_not_follow_symlinks() {
+fn trim_removes_only_build_output_anywhere_in_the_run_and_does_not_follow_symlinks() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let run = seed_run(tmp.path(), OLD_RUN);
+    write_with_head(
+        &run.join("work/target/lib.rlib"),
+        b"!<arch>\n",
+        ARTIFACT_LEN,
+    );
     let outside = tmp.path().join("outside/keep.so");
     write_with_head(&outside, b"\x7fELF", ARTIFACT_LEN);
     std::os::unix::fs::symlink(tmp.path().join("outside"), run.join("_run/linked")).expect("ln");
 
     let freed = trim_build_artifacts(&run);
 
-    assert_eq!(freed, u64::try_from(ARTIFACT_LEN).expect("fits"));
+    assert_eq!(freed, 2 * u64::try_from(ARTIFACT_LEN).expect("fits"));
     assert!(!run.join("_run/build/lib.so").exists());
-    for kept in [
-        "_run/exp_log.md",
-        "_run/data.npz",
-        "main/stdout.log",
-        "main/tool",
-    ] {
+    assert!(!run.join("work/target/lib.rlib").exists());
+    for kept in ["_run/exp_log.md", "_run/data.npz", "main/stdout.log"] {
         assert!(run.join(kept).is_file(), "{kept} must be kept");
     }
     assert!(
@@ -129,32 +116,46 @@ fn byte_cap_trims_build_output_before_deleting_whole_runs() {
 }
 
 #[test]
-fn byte_cap_still_deletes_runs_when_trimming_is_not_enough_and_spares_recent_and_protected() {
+fn a_recent_run_loses_build_output_before_any_run_is_deleted() {
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let old = seed_run(tmp.path(), OLD_RUN);
+    let recent = seed_run(tmp.path(), &recent_run_name());
+    let mut runs = vec![recent.clone(), old.clone()];
+    let per_run = super::super::log_gc_fs::dir_size(&old);
+    let artifact = u64::try_from(ARTIFACT_LEN).expect("fits");
+
+    let tally = prune_run_dirs(&mut runs, &byte_cap_config(2 * (per_run - artifact)), None);
+
+    assert_eq!(tally.removed, 0);
+    assert_eq!(tally.freed, 2 * artifact);
+    for run in [old, recent] {
+        assert!(!run.join("_run/build/lib.so").exists());
+        assert!(run.join("main/stdout.log").is_file());
+        assert!(run.join("_run/exp_log.md").is_file());
+    }
+}
+
+#[test]
+fn byte_cap_deletes_the_oldest_run_when_trimming_is_not_enough_and_spares_the_protected_run() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let older = seed_run(tmp.path(), OLDER_RUN);
     let old = seed_run(tmp.path(), OLD_RUN);
     let recent = seed_run(tmp.path(), &recent_run_name());
     let mut runs = vec![recent.clone(), old.clone(), older.clone()];
     let per_run = super::super::log_gc_fs::dir_size(&old);
+    let artifact = u64::try_from(ARTIFACT_LEN).expect("fits");
 
-    let config = byte_cap_config(2 * per_run);
+    let config = byte_cap_config(per_run - artifact);
 
-    let tally = prune_run_dirs(&mut runs, &config, Some(old.as_path()));
+    let tally = prune_run_dirs(&mut runs, &config, Some(recent.as_path()));
 
-    assert!(
-        old.join("_run/build/lib.so").is_file(),
-        "the protected run is never trimmed"
-    );
     assert!(
         recent.join("_run/build/lib.so").is_file(),
-        "recent runs keep build output"
+        "the protected run is never trimmed"
     );
-    assert!(
-        !older.exists(),
-        "the byte cap still deletes whole runs when needed"
-    );
+    assert!(!older.exists(), "the oldest run is deleted first");
     assert_eq!(tally.removed, 1);
-    assert!(old.is_dir() && recent.is_dir());
+    assert!(old.join("main/stdout.log").is_file());
 }
 
 #[test]

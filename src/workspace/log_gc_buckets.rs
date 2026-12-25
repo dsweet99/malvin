@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 
 use crate::config::log_gc_config::LogsGcConfig;
 use crate::output::print_log_warning;
+use crate::workspace::run_owner::run_is_active;
 use crate::workspace::workspace_paths::read_work_dir_manifest;
 
 use super::log_gc_fs::{list_run_dirs, remove_tree_or_report, report_undeletable};
@@ -51,7 +52,7 @@ fn work_dir_was_temporary_and_is_gone(work: &Path) -> bool {
 }
 
 pub(crate) fn bucket_is_ephemeral_orphan(runs: &[PathBuf]) -> bool {
-    if runs.is_empty() {
+    if runs.is_empty() || runs.iter().any(|run| run_is_active(run)) {
         return false;
     }
     runs.iter().all(|run| {

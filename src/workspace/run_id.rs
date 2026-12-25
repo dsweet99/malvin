@@ -48,6 +48,7 @@ pub fn create_run_dir(base_dir: Option<&Path>, opts: RunDirOptions) -> std::io::
     let run_root = crate::malvin_logs_root(parent);
     std::fs::create_dir_all(&run_root)?;
     let run_dir = create_run_dir_with_id(&run_root, |_| build_identifier())?;
+    super::run_owner::record_run_owner(&run_dir)?;
     if opts.gc {
         gc_after_run_created(parent, &run_dir);
     }
