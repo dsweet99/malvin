@@ -1,4 +1,4 @@
-use super::log_gc_buckets::prune_all_log_buckets;
+use super::log_gc_buckets::run_gc_pass;
 use super::log_gc_prune::PruneTally;
 use crate::config::log_gc_config::LogsGcConfig;
 use crate::workspace::run_id::{RunDirOptions, create_run_dir};
@@ -45,7 +45,7 @@ fn another_projects_active_run_survives_every_limit() {
         let active = seed_run(tmp.path(), ACTIVE_RUN);
         record_run_owner(&active).expect("owner");
 
-        let removed = prune_all_log_buckets(tmp.path(), &config, None, None).removed;
+        let removed = run_gc_pass(tmp.path(), &config, None, None).removed;
 
         assert!(active.join("_run/output").is_file(), "{config:?}");
         assert!(!finished.exists(), "{config:?}");
@@ -73,7 +73,7 @@ fn a_large_active_run_does_not_cause_finished_runs_to_be_deleted() {
         record_run_owner(&active).expect("owner");
         std::fs::write(active.join("_run/large"), vec![0u8; 50_000]).expect("write large");
 
-        let pruned = prune_all_log_buckets(tmp.path(), &config, None, None);
+        let pruned = run_gc_pass(tmp.path(), &config, None, None);
 
         assert_eq!(pruned, PruneTally::default(), "{config:?}");
         assert!(finished.join("_run/output").is_file(), "{config:?}");
@@ -93,7 +93,7 @@ fn an_over_age_active_run_does_not_cause_newer_runs_to_be_deleted() {
         ..NO_LIMITS
     };
 
-    prune_all_log_buckets(tmp.path(), &config, None, None);
+    run_gc_pass(tmp.path(), &config, None, None);
 
     assert!(active.is_dir());
     assert!(recent.is_dir());
@@ -105,11 +105,11 @@ fn an_active_run_survives_when_its_temporary_work_dir_is_gone() {
     let active = seed_run(tmp.path(), ACTIVE_RUN);
     write_work_dir_manifest(&active, &tmp.path().join("gone")).expect("manifest");
     record_run_owner(&active).expect("owner");
-    prune_all_log_buckets(tmp.path(), &NO_LIMITS, None, None);
+    run_gc_pass(tmp.path(), &NO_LIMITS, None, None);
     assert!(active.join("_run/output").is_file());
 
     record_exited_owner(&active);
-    prune_all_log_buckets(tmp.path(), &NO_LIMITS, None, None);
+    run_gc_pass(tmp.path(), &NO_LIMITS, None, None);
     assert!(!active.exists());
 }
 

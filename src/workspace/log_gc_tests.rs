@@ -1,5 +1,5 @@
 use super::log_gc_prune::{
-    mtime_as_utc, needs_prune, over_age_limit, over_byte_cap, prune_run_dirs,
+    enforce_byte_cap, mtime_as_utc, over_age_limit, over_count_or_age, prune_run_dirs,
 };
 use super::*;
 use crate::config::log_gc_config::{
@@ -76,17 +76,14 @@ fn log_gc_helpers_cover_policy_edges() {
     std::fs::create_dir_all(&old).expect("mkdir");
     std::fs::write(old.join("nested.log"), "x").expect("write");
     let runs = vec![old.clone()];
-    let total = dir_size(&old);
     let config = LogsGcConfig {
         max_count: None,
         max_age_days: Some(30),
-        max_bytes: Some(0),
+        max_bytes: None,
         trim_age_days: None,
     };
-    assert!(over_byte_cap(total, Some(0)));
-    assert!(!over_byte_cap(total, None));
     assert!(over_age_limit(runs.last(), config.max_age_days));
-    assert!(needs_prune(&runs, total, &config));
+    assert!(over_count_or_age(&runs, &config));
     assert_eq!(
         dir_size(&old),
         dir_size_inner(&old).expect("dir_size_inner")
@@ -135,7 +132,7 @@ fn prune_keeps_dated_run_when_arbitrary_subdir_would_sort_newer() {
     std::fs::create_dir_all(logs.join(RUN_NEWEST)).expect("run dir");
     let mut runs = list_run_dirs(logs);
     runs.sort_by(|a, b| b.file_name().cmp(&a.file_name()));
-    prune_run_dirs(&mut runs, &config_no_count_cap(), None);
+    prune_run_dirs(&mut runs, &config_no_count_cap());
     assert!(
         logs.join(RUN_NEWEST).is_dir(),
         "GC must not remove dated run dirs in favor of arbitrary log subdirs"
@@ -151,7 +148,7 @@ fn prune_leaves_non_run_log_subdirs_untouched() {
     std::fs::create_dir_all(logs.join("hand_notes")).expect("mkdir");
     let mut runs = list_run_dirs(logs);
     runs.sort_by(|a, b| b.file_name().cmp(&a.file_name()));
-    prune_run_dirs(&mut runs, &config_no_count_cap(), None);
+    prune_run_dirs(&mut runs, &config_no_count_cap());
     assert!(logs.join("hand_notes").is_dir());
 }
 
@@ -170,7 +167,7 @@ fn prune_removes_run_dir_when_over_age_limit() {
         max_bytes: None,
         trim_age_days: None,
     };
-    let removed = prune_run_dirs(&mut runs, &config, None).removed;
+    let removed = prune_run_dirs(&mut runs, &config).removed;
     assert_eq!(removed, 1);
     assert!(!old.exists());
 }
@@ -194,13 +191,7 @@ fn prune_removes_oldest_when_over_byte_cap() {
     let (old, new) = two_run_dirs_with_payload(logs, 2000);
     let mut runs = list_run_dirs(logs);
     runs.sort_by(|a, b| b.file_name().cmp(&a.file_name()));
-    let config = LogsGcConfig {
-        max_count: None,
-        max_age_days: None,
-        max_bytes: Some(3000),
-        trim_age_days: None,
-    };
-    let removed = prune_run_dirs(&mut runs, &config, None).removed;
+    let removed = enforce_byte_cap(&mut runs, 3000).removed;
     assert_eq!(removed, 1);
     assert!(!old.exists());
     assert!(new.is_dir());
@@ -230,13 +221,7 @@ fn prune_aborts_when_delete_fails_and_limits_still_exceeded() {
     };
     let mut runs = list_run_dirs(&logs);
     runs.sort_by(|a, b| b.file_name().cmp(&a.file_name()));
-    let config = LogsGcConfig {
-        max_count: None,
-        max_age_days: None,
-        max_bytes: Some(1000),
-        trim_age_days: None,
-    };
-    let tally = prune_run_dirs(&mut runs, &config, None);
+    let tally = enforce_byte_cap(&mut runs, 1000);
 
     std::fs::set_permissions(&oldest, std::fs::Permissions::from_mode(0o700)).expect("restore");
     assert!(tally.aborted, "an undeletable run must abort the prune");

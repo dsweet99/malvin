@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
-use super::super::log_gc_prune::prune_run_dirs;
+use super::super::log_gc_buckets::run_gc_pass;
+use super::super::log_gc_prune::enforce_byte_cap;
 use super::super::{PruneResult, prune_result_message};
 use super::{MIN_ARTIFACT_BYTES, is_build_artifact, trim_build_artifacts};
 use crate::config::log_gc_config::LogsGcConfig;
@@ -95,9 +96,8 @@ fn byte_cap_trims_build_output_before_deleting_whole_runs() {
     let mut runs = vec![recent.clone(), old.clone(), older.clone()];
     let per_run = super::super::log_gc_fs::dir_size(&old);
     let artifact = u64::try_from(ARTIFACT_LEN).expect("fits");
-    let config = byte_cap_config(3 * per_run - artifact);
 
-    let tally = prune_run_dirs(&mut runs, &config, None);
+    let tally = enforce_byte_cap(&mut runs, 3 * per_run - artifact);
 
     assert_eq!(
         tally.removed, 0,
@@ -125,7 +125,7 @@ fn a_recent_run_loses_build_output_before_any_run_is_deleted() {
     let per_run = super::super::log_gc_fs::dir_size(&old);
     let artifact = u64::try_from(ARTIFACT_LEN).expect("fits");
 
-    let tally = prune_run_dirs(&mut runs, &byte_cap_config(2 * (per_run - artifact)), None);
+    let tally = enforce_byte_cap(&mut runs, 2 * (per_run - artifact));
 
     assert_eq!(tally.removed, 0);
     assert_eq!(tally.freed, 2 * artifact);
@@ -139,16 +139,16 @@ fn a_recent_run_loses_build_output_before_any_run_is_deleted() {
 #[test]
 fn byte_cap_deletes_the_oldest_run_when_trimming_is_not_enough_and_spares_the_protected_run() {
     let tmp = tempfile::tempdir().expect("tempdir");
-    let older = seed_run(tmp.path(), OLDER_RUN);
-    let old = seed_run(tmp.path(), OLD_RUN);
-    let recent = seed_run(tmp.path(), &recent_run_name());
-    let mut runs = vec![recent.clone(), old.clone(), older.clone()];
+    let bucket = tmp.path().join("bucket");
+    let older = seed_run(&bucket, OLDER_RUN);
+    let old = seed_run(&bucket, OLD_RUN);
+    let recent = seed_run(&bucket, &recent_run_name());
     let per_run = super::super::log_gc_fs::dir_size(&old);
     let artifact = u64::try_from(ARTIFACT_LEN).expect("fits");
 
     let config = byte_cap_config(per_run - artifact);
 
-    let tally = prune_run_dirs(&mut runs, &config, Some(recent.as_path()));
+    let tally = run_gc_pass(tmp.path(), &config, Some(&recent), None);
 
     assert!(
         recent.join("_run/build/lib.so").is_file(),

@@ -128,3 +128,7 @@ mod log_gc_cross_tests;
 #[cfg(test)]
 #[path = "log_gc_active_tests.rs"]
 mod log_gc_active_tests;
+
+#[cfg(test)]
+#[path = "log_gc_total_tests.rs"]
+mod log_gc_total_tests;

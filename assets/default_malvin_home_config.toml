@@ -52,6 +52,11 @@ usd_per_megatoken_cache_write = 0
 # on_emit = "slack send {body}"
 
 [logs]
+# Log gc trims or deletes nothing until the finished runs of all workspaces together, under
+# ~/.malvinconf/logs, are larger than max_bytes. It then applies the other limits below, and
+# deletes the oldest runs of any workspace until the total is at most max_bytes.
+# Units: B, KB, MB, GB, TB, KiB, MiB, GiB, TiB. Empty = never run gc.
+max_bytes = "20GiB"
 # Max run directories per workspace bucket; 0 = unlimited.
 max_count = 1000
 # Delete runs older than this many days (dirname timestamp, else mtime).
@@ -59,5 +64,3 @@ max_age_days = 90
 # Trim runs older than this many days: keep malvin's own records and text files of at most 64 KiB,
 # and permanently delete all other files. 0 = never trim.
 trim_age_days = 7
-# Cap total size of ~/.malvinconf/logs/<hash>/ (B, KB, MB, GB, TB, KiB, MiB, GiB, TiB). Empty = disabled.
-max_bytes = "2GiB"

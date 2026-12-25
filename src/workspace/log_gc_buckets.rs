@@ -6,7 +6,7 @@ use crate::workspace::run_owner::run_is_active;
 use crate::workspace::workspace_paths::read_work_dir_manifest;
 
 use super::log_gc_fs::{list_run_dirs, remove_tree_or_report, report_undeletable};
-use super::log_gc_prune::{PruneTally, prune_run_dirs};
+use super::log_gc_prune::{PruneTally, enforce_byte_cap, prune_run_dirs, total_size};
 
 pub(crate) fn list_log_buckets(home_logs: &Path) -> Vec<PathBuf> {
     let mut buckets = Vec::new();
@@ -76,29 +76,61 @@ fn remove_orphan_bucket(bucket: &Path, runs: &[PathBuf]) -> PruneTally {
     }
 }
 
+fn newest_first(runs: &mut [PathBuf]) {
+    runs.sort_by(|a, b| b.file_name().cmp(&a.file_name()));
+}
+
+fn finished_runs(bucket: &Path, protect_run: Option<&Path>) -> Vec<PathBuf> {
+    let mut runs = list_run_dirs(bucket);
+    runs.retain(|run| protect_run != Some(run) && !run_is_active(run));
+    newest_first(&mut runs);
+    runs
+}
+
 pub(crate) fn prune_all_log_buckets(
     home_logs: &Path,
     config: &LogsGcConfig,
     protect_run: Option<&Path>,
     keep_bucket: Option<&Path>,
 ) -> PruneTally {
+    let Some(max_bytes) = config.max_bytes else {
+        return PruneTally::default();
+    };
+    let all_logs_bytes: u64 = list_log_buckets(home_logs)
+        .iter()
+        .map(|bucket| total_size(&finished_runs(bucket, protect_run)))
+        .sum();
+    if all_logs_bytes <= max_bytes {
+        return PruneTally::default();
+    }
+    run_gc_pass(home_logs, config, protect_run, keep_bucket)
+}
+
+pub(crate) fn run_gc_pass(
+    home_logs: &Path,
+    config: &LogsGcConfig,
+    protect_run: Option<&Path>,
+    keep_bucket: Option<&Path>,
+) -> PruneTally {
+    let buckets = list_log_buckets(home_logs);
     let mut total = PruneTally::default();
-    for bucket in list_log_buckets(home_logs) {
-        let mut runs = list_run_dirs(&bucket);
-        let keep = keep_bucket.is_some_and(|k| k == bucket.as_path());
-        let tally = if !keep && bucket_is_ephemeral_orphan(&runs) {
-            remove_orphan_bucket(&bucket, &runs)
-        } else {
-            runs.sort_by(|a, b| b.file_name().cmp(&a.file_name()));
-            prune_run_dirs(&mut runs, config, protect_run)
-        };
-        total.removed = total.removed.saturating_add(tally.removed);
-        total.freed = total.freed.saturating_add(tally.freed);
-        total.trimmed = total.trimmed.saturating_add(tally.trimmed);
-        total.aborted |= tally.aborted;
-        if !tally.aborted {
-            remove_bucket_if_empty(&bucket, keep_bucket);
+    let mut remaining = Vec::new();
+    for bucket in &buckets {
+        let all_runs = list_run_dirs(bucket);
+        if keep_bucket != Some(bucket) && bucket_is_ephemeral_orphan(&all_runs) {
+            total.add(remove_orphan_bucket(bucket, &all_runs));
+            continue;
         }
+        let mut runs = finished_runs(bucket, protect_run);
+        total.add(prune_run_dirs(&mut runs, config));
+        remaining.append(&mut runs);
+    }
+    newest_first(&mut remaining);
+    if let Some(max_bytes) = config.max_bytes {
+        total.add(enforce_byte_cap(&mut remaining, max_bytes));
+    }
+    for bucket in &buckets {
+        remove_bucket_if_empty(bucket, keep_bucket);
     }
     total
 }

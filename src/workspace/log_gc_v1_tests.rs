@@ -1,4 +1,4 @@
-use super::log_gc_prune::{over_count_cap, prune_run_dirs};
+use super::log_gc_prune::{enforce_byte_cap, over_count_cap, prune_run_dirs};
 use super::*;
 use crate::config::log_gc_config::LogsGcConfig;
 
@@ -22,7 +22,7 @@ fn over_count_cap_at_limit_does_not_prune() {
         trim_age_days: None,
     };
     assert!(!over_count_cap(runs.len(), config.max_count));
-    let removed = prune_run_dirs(&mut runs, &config, None).removed;
+    let removed = prune_run_dirs(&mut runs, &config).removed;
     assert_eq!(removed, 0);
     assert_eq!(runs.len(), 3);
 }
@@ -42,7 +42,7 @@ fn prune_removes_oldest_when_over_count_cap() {
         max_bytes: None,
         trim_age_days: None,
     };
-    let removed = prune_run_dirs(&mut runs, &config, None).removed;
+    let removed = prune_run_dirs(&mut runs, &config).removed;
     assert_eq!(removed, 1);
     assert!(!logs.join(RUN_OLDEST).exists());
 }
@@ -70,7 +70,7 @@ fn runs_are_deleted_strictly_oldest_first_and_only_as_many_as_needed() {
             trim_age_days: None,
         };
 
-        log_gc_buckets::prune_all_log_buckets(tmp.path(), &config, None, None);
+        log_gc_buckets::run_gc_pass(tmp.path(), &config, None, None);
 
         for (idx, name) in NAMES.iter().enumerate() {
             let kept = tmp.path().join("project").join(name).exists();
@@ -120,7 +120,7 @@ fn absent_count_cap_keeps_every_run() {
         trim_age_days: None,
     };
     assert!(!over_count_cap(runs.len(), config.max_count));
-    let removed = prune_run_dirs(&mut runs, &config, None).removed;
+    let removed = prune_run_dirs(&mut runs, &config).removed;
     assert_eq!(removed, 0);
 }
 
@@ -133,13 +133,7 @@ fn size_total_matches_direct_dir_size_after_deletes() {
     std::fs::write(run.join("payload"), vec![0u8; 1000]).expect("write");
     let mut runs = list_run_dirs(&logs);
     runs.sort_by(|a, b| b.file_name().cmp(&a.file_name()));
-    let config = LogsGcConfig {
-        max_count: None,
-        max_age_days: None,
-        max_bytes: Some(500),
-        trim_age_days: None,
-    };
-    let removed = prune_run_dirs(&mut runs, &config, None).removed;
+    let removed = enforce_byte_cap(&mut runs, 500).removed;
     assert_eq!(removed, 1);
     assert!(runs.is_empty());
 }
@@ -168,13 +162,7 @@ fn prune_result_type_is_populated_and_outside_symlink_does_not_force_prune() {
         }
         let mut runs = list_run_dirs(&logs);
         runs.sort_by(|a, b| b.file_name().cmp(&a.file_name()));
-        let config = LogsGcConfig {
-            max_count: None,
-            max_age_days: None,
-            max_bytes: Some(10_000),
-            trim_age_days: None,
-        };
-        let removed = prune_run_dirs(&mut runs, &config, None).removed;
+        let removed = enforce_byte_cap(&mut runs, 10_000).removed;
         assert_eq!(removed, 0);
         for name in [RUN_OLDEST, RUN_MID, RUN_NEWEST] {
             assert!(logs.join(name).is_dir(), "{name} must stay");
@@ -233,7 +221,7 @@ fn undeletable_oldest_run_aborts_and_spares_newer_runs() {
         trim_age_days: None,
     };
     crate::output::clear_captured_stderr_lines();
-    let tally = prune_run_dirs(&mut runs, &config, None);
+    let tally = prune_run_dirs(&mut runs, &config);
     let lines = crate::output::take_captured_stderr_lines();
     restore_writable(&ro);
     assert!(tally.aborted);
@@ -266,8 +254,7 @@ fn undeletable_run_in_one_bucket_does_not_stop_later_buckets() {
         max_bytes: None,
         trim_age_days: None,
     };
-    let removed =
-        super::log_gc_buckets::prune_all_log_buckets(&home_logs, &config, None, None).removed;
+    let removed = super::log_gc_buckets::run_gc_pass(&home_logs, &config, None, None).removed;
     restore_writable(&ro);
     assert_eq!(removed, 1);
     assert!(!later.exists(), "the later bucket must still be pruned");

@@ -5,9 +5,9 @@ use crate::config::malvin_config_file::{read_whole_number_or_warn, warn_config_o
 const DEFAULT_MAX_COUNT: u64 = 1000;
 const DEFAULT_MAX_AGE_DAYS: u64 = 90;
 const DEFAULT_TRIM_AGE_DAYS: u64 = 7;
-const DEFAULT_MAX_BYTES: &str = "2GiB";
+const DEFAULT_MAX_BYTES: &str = "20GiB";
 const MAX_BYTES_EXPECTED: &str = "max_bytes must be a string of a whole number and a unit \
-     (B, KB, MB, GB, TB, KiB, MiB, GiB, or TiB), such as \"2GiB\"";
+     (B, KB, MB, GB, TB, KiB, MiB, GiB, or TiB), such as \"20GiB\"";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[allow(clippy::struct_field_names)]

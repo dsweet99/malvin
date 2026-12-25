@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use super::super::log_gc_buckets::prune_all_log_buckets;
+use super::super::log_gc_buckets::run_gc_pass;
 use super::super::{PruneResult, prune_logs_after_run_created, trim_result_message};
 use super::{MAX_UNNAMED_FILE_BYTES, TRIM_MARKER, is_run_record};
 use crate::config::log_gc_config::LogsGcConfig;
@@ -38,7 +38,7 @@ fn run_name_aged(age: chrono::Duration) -> String {
 }
 
 fn trimmed_bytes(logs: &Path, config: &LogsGcConfig, protect: Option<&Path>) -> u64 {
-    prune_all_log_buckets(logs, config, protect, None).trimmed
+    run_gc_pass(logs, config, protect, None).trimmed
 }
 
 #[test]
@@ -159,7 +159,7 @@ fn trimming_can_bring_a_folder_under_its_size_limit_without_deleting_runs() {
         max_bytes: Some(MAX_UNNAMED_FILE_BYTES),
         ..TRIM_ONLY
     };
-    let tally = prune_all_log_buckets(tmp.path(), &config, None, None);
+    let tally = run_gc_pass(tmp.path(), &config, None, None);
     assert_eq!(tally.removed, 0);
     assert!(run.is_dir());
 }
@@ -217,12 +217,16 @@ fn a_run_that_could_not_be_fully_trimmed_is_retried() {
 }
 
 #[test]
-fn default_config_trims_old_runs_but_never_the_workspace() {
+fn default_trim_age_trims_old_runs_but_never_the_workspace() {
     crate::test_support::test_utils::with_isolated_home(|work| {
         let project_file = work.join("data.bin");
         write(&project_file, b"\0");
         let run = crate::malvin_logs_root(work).join(run_name_aged(chrono::Duration::days(8)));
-        write(&run.join("_run/data.bin"), b"\0");
+        write(&run.join("_run/data.bin"), &[0; 2000]);
+        write(
+            &crate::malvin_home_config_path(),
+            b"[logs]\nmax_bytes = \"1000B\"\n",
+        );
         write_work_dir_manifest(&run, work).expect("manifest");
 
         prune_logs_after_run_created(work, &work.join("no_active_run"));
