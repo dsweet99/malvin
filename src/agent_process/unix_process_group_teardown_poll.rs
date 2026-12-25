@@ -2,7 +2,7 @@ use std::collections::HashSet;
 
 pub(crate) use super::unix_process_group_teardown_timing;
 
-use super::unix_process_group_kill_targets::kill_targets_for_teardown;
+use super::unix_process_group_kill_targets::signal_targets_for_teardown;
 use super::unix_process_group_ps::{signal_pid, signal_process_group};
 use unix_process_group_teardown_timing::{
     TeardownPollState, TeardownTiming, test_fast_agent_teardown_enabled,
@@ -45,7 +45,9 @@ fn teardown_poll_tick(
     state: &mut TeardownPollState,
     force_kill: bool,
 ) {
-    let targets = kill_targets_for_teardown(process_group_id, spawn_baseline);
+    let Some(targets) = signal_targets_for_teardown(process_group_id, spawn_baseline) else {
+        return;
+    };
     for pid in targets {
         escalate_pid(pid, state, force_kill);
     }
@@ -157,7 +159,10 @@ pub(crate) fn teardown_agent_sandbox_for_interrupt(
         return;
     }
     if orphan_scan || affiliated_scan {
-        let targets = kill_targets_for_teardown(process_group_id, Some(spawn_baseline));
+        let Some(targets) = signal_targets_for_teardown(process_group_id, Some(spawn_baseline))
+        else {
+            return;
+        };
         for pid in targets {
             signal_pid(pid, 9);
         }

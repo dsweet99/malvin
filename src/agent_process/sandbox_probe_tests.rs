@@ -5,7 +5,7 @@ use std::process::{Child, Command, Stdio};
 use super::sandbox_still_alive;
 use crate::agent_process::clear_session_spawn_affiliation;
 use crate::agent_process::unix_process_group_kill_targets::{
-    is_session_affiliated_pid, kill_targets_among,
+    is_session_affiliated_pid, kill_targets_among, vetted_signal_targets,
 };
 use crate::agent_process::unix_process_group_ps::{ProcRow, list_proc_rows};
 
@@ -56,6 +56,31 @@ fn targets_are_the_group_and_its_descendants_in_the_given_rows() {
         kill_targets_among(&rows, Some(leader), None),
         HashSet::from([leader, leader + 1, leader + 2])
     );
+}
+
+#[test]
+fn signal_targets_are_refused_when_they_include_malvin_or_a_parent() {
+    let row = |pid, ppid| ProcRow {
+        pid,
+        pgid: pid,
+        ppid,
+    };
+    let (login, shell, malvin, agent, unrelated) = (10, 20, 30, 40, 50);
+    let rows = [
+        row(1, 0),
+        row(login, 1),
+        row(shell, login),
+        row(malvin, shell),
+        row(agent, malvin),
+        row(unrelated, 1),
+    ];
+    let vet =
+        |targets: &[u32]| vetted_signal_targets(targets.iter().copied().collect(), &rows, malvin);
+    for protected in [1, login, shell, malvin] {
+        assert_eq!(vet(&[agent, protected]), None, "pid {protected}");
+    }
+    assert_eq!(vet(&[agent]), Some(HashSet::from([agent])));
+    assert_eq!(vet(&[]), Some(HashSet::new()));
 }
 
 #[cfg(target_os = "linux")]

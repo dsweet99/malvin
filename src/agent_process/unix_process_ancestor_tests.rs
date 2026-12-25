@@ -1,6 +1,20 @@
 #![cfg(all(test, unix))]
 
 #[test]
+fn ancestor_walk_stops_on_a_parent_cycle() {
+    let row = |pid, ppid| super::unix_process_group_ps::ProcRow {
+        pid,
+        pgid: pid,
+        ppid,
+    };
+    let rows = [row(10, 11), row(11, 10)];
+    assert_eq!(
+        super::unix_process_ancestor::self_and_ancestor_pids(&rows, 10),
+        std::collections::HashSet::from([10, 11])
+    );
+}
+
+#[test]
 fn is_ancestor_pid_from_rows_walks_parent_chain() {
     let rows = vec![
         super::unix_process_group_ps::ProcRow {

@@ -4,6 +4,7 @@ pub(crate) use super::session_spawn_affiliation;
 #[cfg(test)]
 #[path = "session_spawn_affiliation_tests.rs"]
 mod session_spawn_affiliation_tests;
+use super::unix_process_ancestor::self_and_ancestor_pids;
 use super::unix_process_group_ps::{
     INIT_PID, ProcRow, host_protected_pids, is_safe_kill_target, list_proc_rows,
     process_group_member_pids, read_proc_cmdline,
@@ -134,11 +135,43 @@ pub(crate) fn kill_targets_for_teardown(
     process_group_id: Option<u32>,
     spawn_baseline: Option<&HashSet<u32>>,
 ) -> HashSet<u32> {
+    snapshot_teardown_targets(process_group_id, spawn_baseline).1
+}
+
+fn snapshot_teardown_targets(
+    process_group_id: Option<u32>,
+    spawn_baseline: Option<&HashSet<u32>>,
+) -> (Vec<ProcRow>, HashSet<u32>) {
     let rows = list_proc_rows().unwrap_or_default();
     if let Some(baseline) = spawn_baseline.filter(|b| !b.is_empty()) {
         refresh_session_spawn_affiliation_from(&rows, process_group_id, baseline);
     }
-    kill_targets_among(&rows, process_group_id, spawn_baseline)
+    let targets = kill_targets_among(&rows, process_group_id, spawn_baseline);
+    (rows, targets)
+}
+
+pub(crate) fn signal_targets_for_teardown(
+    process_group_id: Option<u32>,
+    spawn_baseline: Option<&HashSet<u32>>,
+) -> Option<HashSet<u32>> {
+    let (rows, targets) = snapshot_teardown_targets(process_group_id, spawn_baseline);
+    vetted_signal_targets(targets, &rows, std::process::id())
+}
+
+pub(crate) fn vetted_signal_targets(
+    targets: HashSet<u32>,
+    rows: &[ProcRow],
+    malvin_pid: u32,
+) -> Option<HashSet<u32>> {
+    let lineage = self_and_ancestor_pids(rows, malvin_pid);
+    if targets.is_disjoint(&lineage) {
+        return Some(targets);
+    }
+    tracing::warn!(
+        target_count = targets.len(),
+        "refusing to signal teardown targets: they include malvin or one of its parent processes"
+    );
+    None
 }
 
 pub(crate) fn kill_targets_among(

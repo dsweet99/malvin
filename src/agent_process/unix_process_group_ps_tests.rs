@@ -133,7 +133,9 @@ fn process_group_member_pids_includes_self() {
         .map(|row| row.pgid)
         .expect("current process row");
     let members = super::unix_process_group_ps::process_group_member_pids(pgid, &rows);
+    let in_group = |pid: &u32| rows.iter().any(|row| row.pid == *pid && row.pgid == pgid);
     assert!(members.contains(&me));
+    assert!(members.iter().all(in_group), "outsiders in {members:?}");
 }
 
 fn spawned_pids_since_baseline_excludes_baseline_members() {

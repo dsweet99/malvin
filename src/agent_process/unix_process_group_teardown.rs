@@ -6,12 +6,14 @@ use super::unix_process_group_ps::snapshot_pids;
 #[cfg(all(unix, test))]
 use super::unix_process_group_ps::{signal_pid, signal_process_group};
 
-#[cfg(unix)]
-pub(crate) use super::unix_process_group_kill_targets::baseline_amnestied_agent_orphans;
 #[cfg(all(unix, test))]
 pub(crate) use super::unix_process_group_kill_targets::descendant_pids;
 #[cfg(all(unix, test))]
 pub(crate) use super::unix_process_group_kill_targets::kill_targets_for_teardown;
+#[cfg(unix)]
+pub(crate) use super::unix_process_group_kill_targets::{
+    baseline_amnestied_agent_orphans, vetted_signal_targets,
+};
 
 #[cfg(all(unix, test))]
 pub(crate) async fn signal_targets(
@@ -59,5 +61,7 @@ pub fn reap_baseline_amnestied_agent_orphans_blocking() {
     let baseline = snapshot_pids();
     let rows = super::unix_process_group_ps::list_proc_rows().unwrap_or_default();
     let targets = baseline_amnestied_agent_orphans(&baseline, &rows);
-    super::unix_process_group_teardown_poll::reap_fixed_pid_targets_blocking(&targets);
+    if let Some(targets) = vetted_signal_targets(targets, &rows, std::process::id()) {
+        super::unix_process_group_teardown_poll::reap_fixed_pid_targets_blocking(&targets);
+    }
 }
