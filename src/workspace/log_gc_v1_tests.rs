@@ -19,6 +19,7 @@ fn over_count_cap_at_limit_does_not_prune() {
         max_count: Some(3),
         max_age_days: None,
         max_bytes: None,
+        trim_age_days: None,
     };
     assert!(!over_count_cap(runs.len(), config.max_count));
     let removed = prune_run_dirs(&mut runs, &config, None).removed;
@@ -39,6 +40,7 @@ fn prune_removes_oldest_when_over_count_cap() {
         max_count: Some(2),
         max_age_days: None,
         max_bytes: None,
+        trim_age_days: None,
     };
     let removed = prune_run_dirs(&mut runs, &config, None).removed;
     assert_eq!(removed, 1);
@@ -65,6 +67,7 @@ fn runs_are_deleted_strictly_oldest_first_and_only_as_many_as_needed() {
             max_count: None,
             max_age_days: None,
             max_bytes: Some(100 * u64::try_from(keep).expect("fits")),
+            trim_age_days: None,
         };
 
         log_gc_buckets::prune_all_log_buckets(tmp.path(), &config, None, None);
@@ -114,6 +117,7 @@ fn absent_count_cap_keeps_every_run() {
         max_count: None,
         max_age_days: None,
         max_bytes: None,
+        trim_age_days: None,
     };
     assert!(!over_count_cap(runs.len(), config.max_count));
     let removed = prune_run_dirs(&mut runs, &config, None).removed;
@@ -133,6 +137,7 @@ fn size_total_matches_direct_dir_size_after_deletes() {
         max_count: None,
         max_age_days: None,
         max_bytes: Some(500),
+        trim_age_days: None,
     };
     let removed = prune_run_dirs(&mut runs, &config, None).removed;
     assert_eq!(removed, 1);
@@ -144,6 +149,7 @@ fn prune_result_type_is_populated_and_outside_symlink_does_not_force_prune() {
     let result = PruneResult {
         removed: 1,
         freed: 42,
+        ..PruneResult::default()
     };
     assert_eq!(result.removed, 1);
     assert_eq!(result.freed, 42);
@@ -166,6 +172,7 @@ fn prune_result_type_is_populated_and_outside_symlink_does_not_force_prune() {
             max_count: None,
             max_age_days: None,
             max_bytes: Some(10_000),
+            trim_age_days: None,
         };
         let removed = prune_run_dirs(&mut runs, &config, None).removed;
         assert_eq!(removed, 0);
@@ -223,6 +230,7 @@ fn undeletable_oldest_run_aborts_and_spares_newer_runs() {
         max_count: None,
         max_age_days: Some(1),
         max_bytes: None,
+        trim_age_days: None,
     };
     crate::output::clear_captured_stderr_lines();
     let tally = prune_run_dirs(&mut runs, &config, None);
@@ -256,9 +264,10 @@ fn undeletable_run_in_one_bucket_does_not_stop_later_buckets() {
         max_count: None,
         max_age_days: Some(1),
         max_bytes: None,
+        trim_age_days: None,
     };
-    let (removed, _) =
-        super::log_gc_buckets::prune_all_log_buckets(&home_logs, &config, None, None);
+    let removed =
+        super::log_gc_buckets::prune_all_log_buckets(&home_logs, &config, None, None).removed;
     restore_writable(&ro);
     assert_eq!(removed, 1);
     assert!(!later.exists(), "the later bucket must still be pruned");

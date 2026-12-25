@@ -66,7 +66,7 @@ fn remove_orphan_bucket(bucket: &Path, runs: &[PathBuf]) -> PruneTally {
         PruneTally {
             removed: runs.len(),
             freed,
-            aborted: false,
+            ..PruneTally::default()
         }
     } else {
         PruneTally {
@@ -81,9 +81,8 @@ pub(crate) fn prune_all_log_buckets(
     config: &LogsGcConfig,
     protect_run: Option<&Path>,
     keep_bucket: Option<&Path>,
-) -> (usize, u64) {
-    let mut removed = 0usize;
-    let mut freed = 0u64;
+) -> PruneTally {
+    let mut total = PruneTally::default();
     for bucket in list_log_buckets(home_logs) {
         let mut runs = list_run_dirs(&bucket);
         let keep = keep_bucket.is_some_and(|k| k == bucket.as_path());
@@ -93,11 +92,13 @@ pub(crate) fn prune_all_log_buckets(
             runs.sort_by(|a, b| b.file_name().cmp(&a.file_name()));
             prune_run_dirs(&mut runs, config, protect_run)
         };
-        removed = removed.saturating_add(tally.removed);
-        freed = freed.saturating_add(tally.freed);
+        total.removed = total.removed.saturating_add(tally.removed);
+        total.freed = total.freed.saturating_add(tally.freed);
+        total.trimmed = total.trimmed.saturating_add(tally.trimmed);
+        total.aborted |= tally.aborted;
         if !tally.aborted {
             remove_bucket_if_empty(&bucket, keep_bucket);
         }
     }
-    (removed, freed)
+    total
 }

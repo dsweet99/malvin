@@ -1,6 +1,6 @@
 use std::path::Path;
 
-const OWNER_PID_FILE: &str = "owner.pid";
+pub(crate) const OWNER_PID_FILE: &str = "owner.pid";
 
 pub(crate) fn record_run_owner(run_dir: &Path) -> std::io::Result<()> {
     std::fs::write(

@@ -56,5 +56,8 @@ usd_per_megatoken_cache_write = 0
 max_count = 1000
 # Delete runs older than this many days (dirname timestamp, else mtime).
 max_age_days = 90
+# Trim runs older than this many days: keep malvin's own records and text files of at most 64 KiB,
+# and permanently delete all other files. 0 = never trim.
+trim_age_days = 7
 # Cap total size of ~/.malvinconf/logs/<hash>/ (B, KB, MB, GB, TB, KiB, MiB, GiB, TiB). Empty = disabled.
 max_bytes = "2GiB"

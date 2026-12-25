@@ -17,6 +17,7 @@ fn config_no_count_cap() -> LogsGcConfig {
         max_count: None,
         max_age_days: None,
         max_bytes: None,
+        trim_age_days: None,
     }
 }
 
@@ -80,6 +81,7 @@ fn log_gc_helpers_cover_policy_edges() {
         max_count: None,
         max_age_days: Some(30),
         max_bytes: Some(0),
+        trim_age_days: None,
     };
     assert!(over_byte_cap(total, Some(0)));
     assert!(!over_byte_cap(total, None));
@@ -166,6 +168,7 @@ fn prune_removes_run_dir_when_over_age_limit() {
         max_count: None,
         max_age_days: Some(30),
         max_bytes: None,
+        trim_age_days: None,
     };
     let removed = prune_run_dirs(&mut runs, &config, None).removed;
     assert_eq!(removed, 1);
@@ -195,6 +198,7 @@ fn prune_removes_oldest_when_over_byte_cap() {
         max_count: None,
         max_age_days: None,
         max_bytes: Some(3000),
+        trim_age_days: None,
     };
     let removed = prune_run_dirs(&mut runs, &config, None).removed;
     assert_eq!(removed, 1);
@@ -230,6 +234,7 @@ fn prune_aborts_when_delete_fails_and_limits_still_exceeded() {
         max_count: None,
         max_age_days: None,
         max_bytes: Some(1000),
+        trim_age_days: None,
     };
     let tally = prune_run_dirs(&mut runs, &config, None);
 

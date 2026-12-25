@@ -82,6 +82,7 @@ fn byte_cap_config(max_bytes: u64) -> LogsGcConfig {
         max_count: None,
         max_age_days: None,
         max_bytes: Some(max_bytes),
+        trim_age_days: None,
     }
 }
 
@@ -163,11 +164,13 @@ fn prune_message_reports_trimming_even_when_no_run_was_removed() {
     let none = PruneResult {
         removed: 0,
         freed: 0,
+        ..PruneResult::default()
     };
     assert_eq!(prune_result_message(none), None);
     let trimmed = PruneResult {
         removed: 0,
         freed: 2048,
+        ..PruneResult::default()
     };
     let message = prune_result_message(trimmed).expect("message");
     assert!(
@@ -177,6 +180,7 @@ fn prune_message_reports_trimming_even_when_no_run_was_removed() {
     let pruned = PruneResult {
         removed: 2,
         freed: 2048,
+        ..PruneResult::default()
     };
     let message = prune_result_message(pruned).expect("message");
     assert!(message.starts_with("Pruned 2 run log(s)"), "{message}");

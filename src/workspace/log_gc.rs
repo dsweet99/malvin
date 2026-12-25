@@ -15,35 +15,39 @@ mod log_gc_buckets;
 mod log_gc_fs;
 #[path = "log_gc_prune.rs"]
 mod log_gc_prune;
+#[path = "log_gc_trim.rs"]
+mod log_gc_trim;
 
 #[cfg(test)]
 pub(crate) use log_gc_fs::{
     dir_size, dir_size_inner, is_run_log_dir_name, list_run_dirs, remove_tree, run_dir_timestamp,
 };
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct PruneResult {
     pub removed: usize,
     pub freed: u64,
+    pub trimmed: u64,
 }
 
 fn prune_logs(work_dir: &Path, protect_run: Option<&Path>) -> PruneResult {
     let config = load_logs_gc_config();
     let home_logs = malvin_home_logs_root();
     if !home_logs.is_dir() {
-        return PruneResult {
-            removed: 0,
-            freed: 0,
-        };
+        return PruneResult::default();
     }
     let keep_bucket = malvin_logs_root(work_dir);
-    let (removed, freed) = log_gc_buckets::prune_all_log_buckets(
+    let tally = log_gc_buckets::prune_all_log_buckets(
         &home_logs,
         &config,
         protect_run,
         Some(keep_bucket.as_path()),
     );
-    PruneResult { removed, freed }
+    PruneResult {
+        removed: tally.removed,
+        freed: tally.freed,
+        trimmed: tally.trimmed,
+    }
 }
 
 pub(crate) fn prune_result_message(result: PruneResult) -> Option<String> {
@@ -62,7 +66,19 @@ pub(crate) fn prune_result_message(result: PruneResult) -> Option<String> {
     }
 }
 
+pub(crate) fn trim_result_message(result: PruneResult) -> Option<String> {
+    (result.trimmed > 0).then(|| {
+        format!(
+            "Trimmed large and binary files from old run logs (~{} freed)",
+            crate::byte_size::format_bytes(result.trimmed)
+        )
+    })
+}
+
 fn emit_prune_result(result: PruneResult) {
+    if let Some(message) = trim_result_message(result) {
+        print_stdout_line(MALVIN_WHO, &message);
+    }
     if let Some(message) = prune_result_message(result) {
         print_stdout_line(MALVIN_WHO, &message);
     }

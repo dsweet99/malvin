@@ -4,6 +4,7 @@ use chrono::{DateTime, Duration, Utc};
 
 use super::log_gc_artifacts::trim_build_artifacts;
 use super::log_gc_fs::{dir_size, remove_tree_or_report, run_dir_timestamp};
+use super::log_gc_trim::trim_run;
 use crate::config::log_gc_config::LogsGcConfig;
 use crate::workspace::run_owner::run_is_active;
 
@@ -11,6 +12,7 @@ use crate::workspace::run_owner::run_is_active;
 pub(crate) struct PruneTally {
     pub removed: usize,
     pub freed: u64,
+    pub trimmed: u64,
     pub aborted: bool,
 }
 
@@ -25,8 +27,16 @@ pub(crate) fn prune_run_dirs(
     config: &LogsGcConfig,
     protect: Option<&Path>,
 ) -> PruneTally {
-    let mut tally = PruneTally::default();
     run_dirs.retain(|run| !is_protected(run, protect));
+    let trimmed = trim_old_runs(run_dirs, config.trim_age_days);
+    PruneTally {
+        trimmed,
+        ..enforce_limits(run_dirs, config)
+    }
+}
+
+fn enforce_limits(run_dirs: &mut Vec<PathBuf>, config: &LogsGcConfig) -> PruneTally {
+    let mut tally = PruneTally::default();
     let count_or_age = over_count_cap(run_dirs.len(), config.max_count)
         || over_age_limit(run_dirs.last(), config.max_age_days);
     if !count_or_age && config.max_bytes.is_none() {
@@ -53,6 +63,14 @@ pub(crate) fn prune_run_dirs(
         }
     }
     tally
+}
+
+fn trim_old_runs(run_dirs: &[PathBuf], trim_age_days: Option<u64>) -> u64 {
+    run_dirs
+        .iter()
+        .filter(|run| over_age_limit(Some(run), trim_age_days))
+        .map(|run| trim_run(run))
+        .sum()
 }
 
 fn trim_oldest_build_artifacts(

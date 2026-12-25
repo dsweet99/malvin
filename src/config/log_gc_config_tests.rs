@@ -68,3 +68,17 @@ fn invalid_max_bytes_falls_back_for_that_key_only() {
         assert_eq!(cfg.max_bytes, default_bytes, "toml={toml:?}");
     }
 }
+
+#[test]
+fn parse_logs_gc_config_trim_age_days_contract() {
+    let cases: &[(&str, Option<u64>)] = &[
+        ("[logs]\n", Some(7)),
+        ("[logs]\ntrim_age_days = 14\n", Some(14)),
+        ("[logs]\ntrim_age_days = 0\n", None),
+        ("[logs]\ntrim_age_days = -1\n", Some(7)),
+    ];
+    for (toml, want_days) in cases {
+        let cfg = parse_logs_gc_config(toml).expect("parse");
+        assert_eq!(cfg.trim_age_days, *want_days, "toml={toml:?}");
+    }
+}

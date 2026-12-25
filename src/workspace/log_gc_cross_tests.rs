@@ -59,6 +59,7 @@ const NO_LIMITS: LogsGcConfig = LogsGcConfig {
     max_count: None,
     max_age_days: None,
     max_bytes: None,
+    trim_age_days: None,
 };
 const MISSING_PROJECT_OUTSIDE_TEMP: &str = "/nonexistent-malvin-gc-test/project";
 
@@ -79,8 +80,8 @@ fn logs_of_a_missing_project_outside_temp_are_kept_without_a_retention_limit() {
     let work = std::path::Path::new(MISSING_PROJECT_OUTSIDE_TEMP);
     let run = seed_run_for_work_dir(&home_logs, RUN_NEWEST, work);
 
-    let (removed, _) =
-        super::log_gc_buckets::prune_all_log_buckets(&home_logs, &NO_LIMITS, None, None);
+    let removed =
+        super::log_gc_buckets::prune_all_log_buckets(&home_logs, &NO_LIMITS, None, None).removed;
 
     assert_eq!(removed, 0);
     assert!(run.is_dir(), "an unmounted project must keep its logs");
@@ -98,8 +99,8 @@ fn logs_of_a_missing_project_outside_temp_still_age_out() {
         ..NO_LIMITS
     };
 
-    let (removed, _) =
-        super::log_gc_buckets::prune_all_log_buckets(&home_logs, &config, None, None);
+    let removed =
+        super::log_gc_buckets::prune_all_log_buckets(&home_logs, &config, None, None).removed;
 
     assert_eq!(removed, 1);
     assert!(!old.exists(), "the over-age run must go");
@@ -117,8 +118,8 @@ fn logs_are_kept_when_a_temp_work_dir_cannot_be_checked() {
     std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).expect("lock");
     let unreadable = work.try_exists().is_err();
 
-    let (removed, _) =
-        super::log_gc_buckets::prune_all_log_buckets(&home_logs, &NO_LIMITS, None, None);
+    let removed =
+        super::log_gc_buckets::prune_all_log_buckets(&home_logs, &NO_LIMITS, None, None).removed;
 
     std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o700)).expect("unlock");
     if unreadable {
@@ -161,6 +162,7 @@ fn prune_run_dirs_never_deletes_protected_active_run() {
         max_count: Some(0),
         max_age_days: None,
         max_bytes: None,
+        trim_age_days: None,
     };
     let removed = prune_run_dirs(&mut runs, &config, Some(current.as_path())).removed;
     assert_eq!(removed, 1);

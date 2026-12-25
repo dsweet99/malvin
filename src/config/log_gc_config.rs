@@ -4,6 +4,7 @@ use crate::config::malvin_config_file::{read_whole_number_or_warn, warn_config_o
 
 const DEFAULT_MAX_COUNT: u64 = 1000;
 const DEFAULT_MAX_AGE_DAYS: u64 = 90;
+const DEFAULT_TRIM_AGE_DAYS: u64 = 7;
 const DEFAULT_MAX_BYTES: &str = "2GiB";
 const MAX_BYTES_EXPECTED: &str = "max_bytes must be a string of a whole number and a unit \
      (B, KB, MB, GB, TB, KiB, MiB, GiB, or TiB), such as \"2GiB\"";
@@ -14,6 +15,7 @@ pub struct LogsGcConfig {
     pub max_count: Option<u64>,
     pub max_age_days: Option<u64>,
     pub max_bytes: Option<u64>,
+    pub trim_age_days: Option<u64>,
 }
 
 impl Default for LogsGcConfig {
@@ -22,6 +24,7 @@ impl Default for LogsGcConfig {
             max_count: Some(DEFAULT_MAX_COUNT),
             max_age_days: Some(DEFAULT_MAX_AGE_DAYS),
             max_bytes: parse_byte_size(DEFAULT_MAX_BYTES),
+            trim_age_days: Some(DEFAULT_TRIM_AGE_DAYS),
         }
     }
 }
@@ -36,10 +39,15 @@ pub(crate) fn parse_logs_gc_config(
     let max_count = stored_cap(read_logs_count(logs, "max_count"), DEFAULT_MAX_COUNT);
     let max_age_days = stored_cap(read_logs_count(logs, "max_age_days"), DEFAULT_MAX_AGE_DAYS);
     let max_bytes = read_logs_max_bytes(logs);
+    let trim_age_days = stored_cap(
+        read_logs_count(logs, "trim_age_days"),
+        DEFAULT_TRIM_AGE_DAYS,
+    );
     Ok(LogsGcConfig {
         max_count,
         max_age_days,
         max_bytes,
+        trim_age_days,
     })
 }
 
@@ -47,7 +55,7 @@ fn read_logs_count(logs: &toml::Value, key: &str) -> Option<u64> {
     read_whole_number_or_warn(
         logs.get(key),
         &format!("[logs].{key}"),
-        &format!("{key} must be a non-negative whole number (0 = unlimited)"),
+        &format!("{key} must be a non-negative whole number (0 = no limit)"),
     )
 }
 

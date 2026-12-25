@@ -17,7 +17,7 @@ fn seed_home_logs_for_gc_test(work_dir: &std::path::Path) -> std::path::PathBuf 
     }
     std::fs::write(
         &config_path,
-        "[logs]\nmax_age_days = 0\nmax_bytes = \"1000B\"\n",
+        "[logs]\nmax_age_days = 0\ntrim_age_days = 0\nmax_bytes = \"1000B\"\n",
     )
     .unwrap();
     logs

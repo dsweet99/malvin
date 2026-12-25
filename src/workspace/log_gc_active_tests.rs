@@ -1,4 +1,5 @@
 use super::log_gc_buckets::prune_all_log_buckets;
+use super::log_gc_prune::PruneTally;
 use crate::config::log_gc_config::LogsGcConfig;
 use crate::workspace::run_id::{RunDirOptions, create_run_dir};
 use crate::workspace::run_owner::{record_exited_owner, record_run_owner, run_is_active};
@@ -11,6 +12,7 @@ const NO_LIMITS: LogsGcConfig = LogsGcConfig {
     max_count: None,
     max_age_days: None,
     max_bytes: None,
+    trim_age_days: None,
 };
 
 fn seed_run(logs: &Path, name: &str) -> PathBuf {
@@ -43,7 +45,7 @@ fn another_projects_active_run_survives_every_limit() {
         let active = seed_run(tmp.path(), ACTIVE_RUN);
         record_run_owner(&active).expect("owner");
 
-        let (removed, _) = prune_all_log_buckets(tmp.path(), &config, None, None);
+        let removed = prune_all_log_buckets(tmp.path(), &config, None, None).removed;
 
         assert!(active.join("_run/output").is_file(), "{config:?}");
         assert!(!finished.exists(), "{config:?}");
@@ -73,7 +75,7 @@ fn a_large_active_run_does_not_cause_finished_runs_to_be_deleted() {
 
         let pruned = prune_all_log_buckets(tmp.path(), &config, None, None);
 
-        assert_eq!(pruned, (0, 0), "{config:?}");
+        assert_eq!(pruned, PruneTally::default(), "{config:?}");
         assert!(finished.join("_run/output").is_file(), "{config:?}");
         assert!(active.join("_run/large").is_file(), "{config:?}");
     }
