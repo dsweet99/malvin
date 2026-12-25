@@ -70,9 +70,11 @@ fn restore_dotfiles_after_gates(
     pre_gate: &SessionDotfileBackups,
     restore_malvin_checks: bool,
 ) -> Result<(), String> {
-    let post_gate = SessionDotfileBackups::snapshot(work_dir).unwrap_or_else(|_| pre_gate.clone());
-    let merged = malvin::session_dotfile_backup::merge_for_gate_restore(pre_gate, &post_gate);
-    restore_session_dotfiles_for_gates(work_dir, &merged, restore_malvin_checks)
+    let merged = malvin::session_dotfile_backup::restore_regressed_trees(work_dir, pre_gate)?;
+    if restore_malvin_checks {
+        merged.restore_malvin_checks(work_dir)?;
+    }
+    Ok(())
 }
 
 pub(crate) fn prefer_gate_outcome_over_post_gate_cleanup(

@@ -132,7 +132,7 @@ fn process_group_member_pids_includes_self() {
         .find(|row| row.pid == me)
         .map(|row| row.pgid)
         .expect("current process row");
-    let members = super::unix_process_group_ps::process_group_member_pids(pgid);
+    let members = super::unix_process_group_ps::process_group_member_pids(pgid, &rows);
     assert!(members.contains(&me));
 }
 

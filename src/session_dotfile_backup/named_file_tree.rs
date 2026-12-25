@@ -2,6 +2,7 @@ use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
 
 use super::alloc::{DotfileBackupLabels, allocate_backup_dir, remove_if_exists};
+use super::named_file_walk::collect_named_file_relpaths;
 
 pub struct NamedFileTreePolicy {
     pub file_name: &'static str,
@@ -66,7 +67,8 @@ pub enum NamedFileBackup<K> {
 impl<K: NamedFileKind> NamedFileBackup<K> {
     #[must_use]
     pub fn collect_relpaths(work_dir: &Path) -> Vec<PathBuf> {
-        collect_workspace_named_file_relpaths(work_dir, K::POLICY.file_name)
+        let [rels] = collect_named_file_relpaths(work_dir, [K::POLICY.file_name]);
+        rels
     }
 
     #[allow(clippy::missing_errors_doc)]
@@ -79,21 +81,25 @@ impl<K: NamedFileKind> NamedFileBackup<K> {
         work_dir: &Path,
         mut generate_id: impl FnMut(usize) -> String,
     ) -> Result<Self, String> {
-        Self::backup(work_dir, &mut generate_id)
+        Self::backup_rels(
+            work_dir,
+            &Self::collect_relpaths(work_dir),
+            &mut generate_id,
+        )
     }
 
-    pub(super) fn backup(
+    pub(super) fn backup_rels(
         work_dir: &Path,
+        rels: &[PathBuf],
         generate_id: &mut impl FnMut(usize) -> String,
     ) -> Result<Self, String> {
-        let rels = Self::collect_relpaths(work_dir);
         if rels.is_empty() {
             return Ok(Self::Missing);
         }
         let policy = &K::POLICY;
         let root = crate::workspace::workspace_paths::snapshot_category_dir(policy.category);
         let dest_dir = allocate_backup_dir(&root, generate_id, &policy.labels)?;
-        let files = copy_rels_into_backup(work_dir, &dest_dir, &rels, policy)?;
+        let files = copy_rels_into_backup(work_dir, &dest_dir, rels, policy)?;
         Ok(Self::Present {
             backup_root: dest_dir,
             files: files.into_iter().map(NamedFile::from).collect(),
@@ -102,58 +108,20 @@ impl<K: NamedFileKind> NamedFileBackup<K> {
 
     #[allow(clippy::missing_errors_doc)]
     pub fn restore(&self, work_dir: &Path) -> Result<(), String> {
-        match self {
-            Self::Missing => {
-                restore_missing_named_files(work_dir, &Self::collect_relpaths(work_dir), &K::POLICY)
-            }
-            Self::Present { files, .. } => restore_present_named_files(work_dir, files, &K::POLICY),
-        }
+        self.restore_over(work_dir, &Self::collect_relpaths(work_dir))
     }
-}
 
-fn walk_named_files(dir: &Path, work_dir: &Path, file_name: &str, found: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let Ok(file_type) = entry.file_type() else {
-            continue;
+    pub(super) fn restore_over(
+        &self,
+        work_dir: &Path,
+        current_rels: &[PathBuf],
+    ) -> Result<(), String> {
+        let files = match self {
+            Self::Missing => &[],
+            Self::Present { files, .. } => files.as_slice(),
         };
-        let path = entry.path();
-        if file_type.is_dir() {
-            if path.file_name().and_then(|n| n.to_str()) == Some(".git") {
-                continue;
-            }
-            walk_named_files(&path, work_dir, file_name, found);
-        } else if file_type.is_file()
-            && path.file_name().and_then(|n| n.to_str()) == Some(file_name)
-            && let Ok(rel) = path.strip_prefix(work_dir)
-        {
-            found.push(rel.to_path_buf());
-        }
-    }
-}
-
-fn collect_root_named_file_only(work_dir: &Path, file_name: &str) -> Vec<PathBuf> {
-    if work_dir.join(file_name).is_file() {
-        vec![PathBuf::from(file_name)]
-    } else {
-        vec![]
-    }
-}
-
-#[must_use]
-pub(crate) fn collect_workspace_named_file_relpaths(
-    work_dir: &Path,
-    file_name: &str,
-) -> Vec<PathBuf> {
-    if crate::git_worktree_toplevel(work_dir).is_some() {
-        let mut found = Vec::new();
-        walk_named_files(work_dir, work_dir, file_name, &mut found);
-        found.sort();
-        found
-    } else {
-        collect_root_named_file_only(work_dir, file_name)
+        write_named_files(work_dir, files, &K::POLICY)?;
+        remove_files_not_in_backup(work_dir, files, current_rels)
     }
 }
 
@@ -183,23 +151,11 @@ fn copy_rels_into_backup(
     Ok(files)
 }
 
-fn restore_missing_named_files(
-    work_dir: &Path,
-    current_rels: &[PathBuf],
-    policy: &NamedFileTreePolicy,
-) -> Result<(), String> {
-    for rel in current_rels {
-        remove_if_exists(&work_dir.join(rel), policy.labels.restore)?;
-    }
-    Ok(())
-}
-
-fn restore_present_named_files<K>(
+fn write_named_files<K>(
     work_dir: &Path,
     files: &[NamedFile<K>],
     policy: &NamedFileTreePolicy,
 ) -> Result<(), String> {
-    let snapshot_rels: std::collections::BTreeSet<_> = files.iter().map(|file| &file.rel).collect();
     for file in files {
         let dst = work_dir.join(&file.rel);
         if let Some(parent) = dst.parent() {
@@ -209,9 +165,18 @@ fn restore_present_named_files<K>(
         std::fs::write(&dst, &file.bytes)
             .map_err(|e| format!("{}: {e}", policy.restore_write_error))?;
     }
-    for rel in collect_workspace_named_file_relpaths(work_dir, policy.file_name) {
-        if !snapshot_rels.contains(&rel) {
-            remove_if_exists(&work_dir.join(rel), policy.labels.restore)?;
+    Ok(())
+}
+
+fn remove_files_not_in_backup<K: NamedFileKind>(
+    work_dir: &Path,
+    files: &[NamedFile<K>],
+    current_rels: &[PathBuf],
+) -> Result<(), String> {
+    let backed_up: std::collections::BTreeSet<_> = files.iter().map(|file| &file.rel).collect();
+    for rel in current_rels {
+        if !backed_up.contains(rel) {
+            remove_if_exists(&work_dir.join(rel), K::POLICY.labels.restore)?;
         }
     }
     Ok(())

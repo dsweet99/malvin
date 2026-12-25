@@ -6,7 +6,7 @@ use super::router_flow::router_flow_agent::{
 use crate::cli::CliError;
 use crate::cli::workflow_router_shared::effective_max_loops;
 use crate::cli::{RouterOpts, SharedOpts};
-use malvin::artifacts::{RunArtifacts, SessionDotfileBackups, merge_and_sanitize_for_gate_restore};
+use malvin::artifacts::{RunArtifacts, SessionDotfileBackups};
 use malvin::backends::agent_backend::SdkClient;
 use malvin::prompts::PromptStore;
 use malvin::run_timing::RunTiming;
@@ -50,10 +50,9 @@ pub(crate) fn restore_router_iteration_dotfiles(
     work_dir: &Path,
     iteration_anchor: &SessionDotfileBackups,
 ) -> Result<SessionDotfileBackups, String> {
-    let progress =
-        SessionDotfileBackups::snapshot(work_dir).unwrap_or_else(|_| iteration_anchor.clone());
-    let merged = merge_and_sanitize_for_gate_restore(iteration_anchor, &progress, work_dir);
-    merged.restore(work_dir)?;
+    let merged =
+        malvin::session_dotfile_backup::restore_regressed_trees(work_dir, iteration_anchor)?;
+    merged.restore_malvin_checks(work_dir)?;
     Ok(merged)
 }
 

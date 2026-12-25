@@ -9,10 +9,12 @@ use super::unix_process_group_ps::{
     process_group_member_pids, read_proc_cmdline,
 };
 #[cfg(any(test, debug_assertions))]
+pub(crate) use session_spawn_affiliation::refresh_session_spawn_affiliation;
+#[cfg(any(test, debug_assertions))]
 pub(crate) use session_spawn_affiliation::note_session_affiliated_pid;
 pub(crate) use session_spawn_affiliation::{
     clear_session_spawn_affiliation, has_noted_session_affiliated_pids, is_session_affiliated_pid,
-    refresh_session_spawn_affiliation, session_affiliated_or_agent,
+    refresh_session_spawn_affiliation_from, session_affiliated_or_agent,
 };
 
 pub(crate) fn descendant_pids(roots: &HashSet<u32>, rows: &[ProcRow]) -> HashSet<u32> {
@@ -119,7 +121,7 @@ fn extend_baseline_teardown_targets(
 }
 
 fn agent_session_member_pids(pgid: u32, rows: &[ProcRow]) -> HashSet<u32> {
-    let pg_members = process_group_member_pids(pgid);
+    let pg_members = process_group_member_pids(pgid, rows);
     let mut members = descendant_pids(&pg_members, rows);
     members.extend(&pg_members);
     members.extend(super::agent_cgroup::active_agent_cgroup_member_pids(Some(
@@ -132,23 +134,31 @@ pub(crate) fn kill_targets_for_teardown(
     process_group_id: Option<u32>,
     spawn_baseline: Option<&HashSet<u32>>,
 ) -> HashSet<u32> {
-    if let Some(baseline) = spawn_baseline.filter(|b| !b.is_empty()) {
-        refresh_session_spawn_affiliation(process_group_id, baseline);
-    }
     let rows = list_proc_rows().unwrap_or_default();
+    if let Some(baseline) = spawn_baseline.filter(|b| !b.is_empty()) {
+        refresh_session_spawn_affiliation_from(&rows, process_group_id, baseline);
+    }
+    kill_targets_among(&rows, process_group_id, spawn_baseline)
+}
+
+pub(crate) fn kill_targets_among(
+    rows: &[ProcRow],
+    process_group_id: Option<u32>,
+    spawn_baseline: Option<&HashSet<u32>>,
+) -> HashSet<u32> {
     let mut targets = HashSet::new();
     if let Some(pgid) = process_group_id {
-        targets.extend(agent_session_member_pids(pgid, &rows));
+        targets.extend(agent_session_member_pids(pgid, rows));
     }
     if let Some(baseline) = spawn_baseline.filter(|b| !b.is_empty()) {
-        extend_baseline_teardown_targets(&mut targets, baseline, &rows);
+        extend_baseline_teardown_targets(&mut targets, baseline, rows);
     } else if process_group_id.is_none() {
-        targets.extend(affiliated_session_pids(&HashSet::new(), &rows));
+        targets.extend(affiliated_session_pids(&HashSet::new(), rows));
     }
     if let Some(pid) = crate::local_llm::local_llm_manager_pid() {
         targets.remove(&pid);
     }
-    for pid in malvin_worker_subtree_pids(&rows) {
+    for pid in malvin_worker_subtree_pids(rows) {
         targets.remove(&pid);
     }
     targets

@@ -121,14 +121,20 @@ pub fn merge_for_gate_restore(
     }
 }
 
-#[must_use]
-pub fn merge_and_sanitize_for_gate_restore(
-    anchor: &SessionDotfileBackups,
-    progress: &SessionDotfileBackups,
+#[allow(clippy::missing_errors_doc)]
+pub fn restore_regressed_trees(
     work_dir: &Path,
-) -> SessionDotfileBackups {
-    let _ = work_dir;
-    merge_for_gate_restore(anchor, progress)
+    anchor: &SessionDotfileBackups,
+) -> Result<SessionDotfileBackups, String> {
+    let Ok(on_disk) = SessionDotfileBackups::snapshot(work_dir) else {
+        anchor.restore_excluding_malvin_checks(work_dir)?;
+        return Ok(anchor.clone());
+    };
+    let merged = merge_for_gate_restore(anchor, &on_disk);
+    if merged.gitignore != on_disk.gitignore || merged.vision != on_disk.vision {
+        merged.restore_excluding_malvin_checks(work_dir)?;
+    }
+    Ok(merged)
 }
 
 #[cfg(test)]

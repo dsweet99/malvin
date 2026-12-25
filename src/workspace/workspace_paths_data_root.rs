@@ -1,5 +1,9 @@
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::{LazyLock, Mutex};
+
+use crate::sync_recover::MutexExt;
 
 use super::{MALVIN_CHECKS_LEGACY_REL, MALVIN_CHECKS_REL, MALVIN_DIR};
 
@@ -67,8 +71,44 @@ fn directory_is_writable(dir: &Path) -> bool {
     writable
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct ToplevelLookup {
+    work_dir: PathBuf,
+    nearest_dot_git: PathBuf,
+}
+
+static TOPLEVELS: LazyLock<Mutex<HashMap<ToplevelLookup, PathBuf>>> = LazyLock::new(Mutex::default);
+
+fn toplevel_lookup(work_dir: &Path) -> Option<ToplevelLookup> {
+    let canonical = work_dir.canonicalize().ok()?;
+    let nearest_dot_git = canonical
+        .ancestors()
+        .map(|dir| dir.join(".git"))
+        .find(|dot_git| dot_git.exists())?;
+    Some(ToplevelLookup {
+        work_dir: canonical,
+        nearest_dot_git,
+    })
+}
+
 #[must_use]
 pub fn git_worktree_toplevel(work_dir: &Path) -> Option<PathBuf> {
+    let Some(key) = toplevel_lookup(work_dir) else {
+        let git_dir_is_forced = std::env::var_os("GIT_DIR").is_some();
+        return git_dir_is_forced
+            .then(|| ask_git_for_toplevel(work_dir))
+            .flatten();
+    };
+    let known = TOPLEVELS.lock_recover().get(&key).cloned();
+    if known.is_some() {
+        return known;
+    }
+    let toplevel = ask_git_for_toplevel(work_dir)?;
+    TOPLEVELS.lock_recover().insert(key, toplevel.clone());
+    Some(toplevel)
+}
+
+fn ask_git_for_toplevel(work_dir: &Path) -> Option<PathBuf> {
     let output = Command::new("git")
         .args(["rev-parse", "--show-toplevel"])
         .current_dir(work_dir)
@@ -83,3 +123,7 @@ pub fn git_worktree_toplevel(work_dir: &Path) -> Option<PathBuf> {
     }
     Some(PathBuf::from(root))
 }
+
+#[cfg(test)]
+#[path = "git_toplevel_tests.rs"]
+mod git_toplevel_tests;

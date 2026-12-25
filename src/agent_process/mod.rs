@@ -54,9 +54,9 @@ mod unix_sandbox_monitor;
 #[cfg(unix)]
 pub(crate) use unix_process_ancestor::is_ancestor_pid;
 #[cfg(unix)]
-pub(crate) use unix_process_group_kill_targets::{
-    clear_session_spawn_affiliation, refresh_session_spawn_affiliation,
-};
+pub(crate) use unix_process_group_kill_targets::clear_session_spawn_affiliation;
+#[cfg(all(unix, any(test, debug_assertions)))]
+pub(crate) use unix_process_group_kill_targets::refresh_session_spawn_affiliation;
 #[cfg(unix)]
 pub(crate) use unix_process_group_ps::{pid_alive, signal_pid};
 pub use unix_process_group_ps::{signal_process_group, snapshot_pids, spawned_pids_since_baseline};

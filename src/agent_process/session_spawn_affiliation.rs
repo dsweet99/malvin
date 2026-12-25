@@ -2,7 +2,9 @@ use crate::sync_recover::MutexExt;
 use std::collections::{HashMap, HashSet};
 use std::sync::{LazyLock, Mutex};
 
-use crate::agent_process::unix_process_group_ps::{INIT_PID, ProcRow, list_proc_rows};
+#[cfg(any(test, debug_assertions))]
+use crate::agent_process::unix_process_group_ps::list_proc_rows;
+use crate::agent_process::unix_process_group_ps::{INIT_PID, ProcRow};
 
 static FIRST_SEEN_PPID: LazyLock<Mutex<HashMap<u32, u32>>> =
     LazyLock::new(|| Mutex::new(HashMap::new()));
@@ -19,10 +21,22 @@ pub(crate) fn clear_session_spawn_affiliation_for_test() {
     clear_session_spawn_affiliation();
 }
 
+#[cfg(any(test, debug_assertions))]
 pub(crate) fn refresh_session_spawn_affiliation(agent_pgid: Option<u32>, baseline: &HashSet<u32>) {
-    let rows = list_proc_rows().unwrap_or_default();
+    refresh_session_spawn_affiliation_from(
+        &list_proc_rows().unwrap_or_default(),
+        agent_pgid,
+        baseline,
+    );
+}
+
+pub(crate) fn refresh_session_spawn_affiliation_from(
+    rows: &[ProcRow],
+    agent_pgid: Option<u32>,
+    baseline: &HashSet<u32>,
+) {
     let mut first_seen = FIRST_SEEN_PPID.lock_recover();
-    for row in &rows {
+    for row in rows {
         if baseline.contains(&row.pid) {
             continue;
         }
@@ -46,7 +60,7 @@ pub(crate) fn refresh_session_spawn_affiliation(agent_pgid: Option<u32>, baselin
             continue;
         }
         let ctx = AffiliationCtx {
-            rows: &rows,
+            rows,
             agent_pgid,
             baseline,
             first_seen: &first_seen_snapshot,

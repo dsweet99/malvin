@@ -7,6 +7,7 @@ use super::run_id_format::{RUN_ID_TOKEN_LEN, utc_name_stamp_now};
 pub(crate) use super::active_run::ACTIVE_RUN_DIR_TEST_LOCK;
 pub use super::active_run::active_run_dir;
 pub(crate) use super::active_run::{set_active_run_dir, short_malvin_log_id};
+pub use super::log_gc::BackgroundPrune;
 
 pub fn activate_run(path: PathBuf) {
     set_active_run_dir(Some(path.clone()));
@@ -55,16 +56,22 @@ pub fn create_run_dir(base_dir: Option<&Path>, opts: RunDirOptions) -> std::io::
 
 fn gc_after_run_created(base_dir: &Path, run_dir: &Path) {
     crate::workspace::log_gc::prune_logs_after_run_created(base_dir, run_dir);
+    sweep_stale_spawn_locks(base_dir);
+}
+
+fn sweep_stale_spawn_locks(base_dir: &Path) {
     if crate::malvin_agent_spawn_chamber_dir(base_dir).is_dir() {
         let _ = crate::agent_process::agent_spawn_sweep::sweep_stale_agent_spawn_locks(base_dir);
     }
 }
 
-pub fn maybe_gc_after_run_created(base_dir: &Path, run_dir: &Path) {
+#[must_use = "dropping the background prune waits for it to finish"]
+pub fn start_gc_after_run_created(base_dir: &Path, run_dir: &Path) -> Option<BackgroundPrune> {
     if !default_gc_enabled() {
-        return;
+        return None;
     }
-    gc_after_run_created(base_dir, run_dir);
+    sweep_stale_spawn_locks(base_dir);
+    Some(BackgroundPrune::start(base_dir, run_dir))
 }
 
 #[must_use]

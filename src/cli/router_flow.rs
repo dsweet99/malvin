@@ -9,6 +9,7 @@ use crate::cli::run_emit::{RunStartupEmitOpts, emit_run_logs_line, emit_run_star
 use malvin::artifacts::{RunArtifacts, resolve_user_md_request};
 use malvin::backends::agent_backend::SdkClient;
 use malvin::prompts::PromptStore;
+use malvin::workspace::run_id::BackgroundPrune;
 
 pub(super) use super::router_flow_fallback::new_router_client;
 pub use router_flow_prompt::prepare_router_prompt_store;
@@ -23,13 +24,14 @@ struct RouterRunPrep {
     client: SdkClient,
     artifacts: RunArtifacts,
     prompt_store: PromptStore,
+    _log_prune: Option<BackgroundPrune>,
 }
 
 fn finish_router_run_artifacts(
     artifacts: &RunArtifacts,
     opts: AgentRouteOpts<'_>,
     request: &str,
-) -> Result<(), String> {
+) -> Result<Option<BackgroundPrune>, String> {
     malvin::gate_loop_session::reset_for_independent_run();
     if opts.router.gates {
         malvin::artifacts::init_quality_gates_log_pending(artifacts).map_err(|e| e.to_string())?;
@@ -40,8 +42,10 @@ fn finish_router_run_artifacts(
         RunStartupEmitOpts::from_route(opts, true),
         request,
     )?;
-    malvin::workspace::run_id::maybe_gc_after_run_created(&artifacts.work_dir, &artifacts.run_dir);
-    Ok(())
+    Ok(malvin::workspace::run_id::start_gc_after_run_created(
+        &artifacts.work_dir,
+        &artifacts.run_dir,
+    ))
 }
 
 async fn prepare_router_run(
@@ -57,12 +61,13 @@ async fn prepare_router_run(
         malvin::workspace::run_id::RunDirOptions { gc: false },
     )
     .map_err(|e| e.to_string())?;
-    finish_router_run_artifacts(&artifacts, opts, &request)?;
+    let log_prune = finish_router_run_artifacts(&artifacts, opts, &request)?;
     let prompt_store = prepare_router_prompt_store()?;
     Ok(RouterRunPrep {
         client,
         artifacts,
         prompt_store,
+        _log_prune: log_prune,
     })
 }
 

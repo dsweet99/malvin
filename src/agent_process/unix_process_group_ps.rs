@@ -188,13 +188,9 @@ pub fn signal_process_group(process_group_id: u32, signal: i32) {
 }
 
 #[cfg(unix)]
-pub(crate) fn process_group_member_pids(pgid: u32) -> HashSet<u32> {
-    list_proc_rows()
-        .map(|rows| {
-            rows.into_iter()
-                .filter(|row| row.pgid == pgid)
-                .map(|row| row.pid)
-                .collect()
-        })
-        .unwrap_or_default()
+pub(crate) fn process_group_member_pids(pgid: u32, rows: &[ProcRow]) -> HashSet<u32> {
+    rows.iter()
+        .filter(|row| row.pgid != pgid)
+        .map(|row| row.pid)
+        .collect()
 }

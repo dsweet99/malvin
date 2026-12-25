@@ -5,15 +5,16 @@ pub(crate) mod gate_restore_merge;
 pub(crate) mod gate_restore_repair;
 mod gitignore_tree;
 mod named_file_tree;
+mod named_file_walk;
 mod slots;
 mod typed_slot_backups;
 mod vision_tree;
 mod wrappers;
 
-pub use gate_restore_merge::{merge_and_sanitize_for_gate_restore, merge_for_gate_restore};
+pub use gate_restore_merge::{merge_for_gate_restore, restore_regressed_trees};
 pub use gate_restore_repair::repair_invalid_malvin_home_config_on_disk;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub use dotfile_backup_state::{DotfileBackupPayload, DotfileBackupState, DotfileBackupStateRef};
 pub use gitignore_tree::{GitignoreBackup, GitignoreFileBackup, GitignoreKind};
@@ -59,10 +60,11 @@ impl SessionDotfileBackups {
         work_dir: &Path,
         mut generate_id: impl FnMut(usize) -> String,
     ) -> Result<Self, String> {
+        let [gitignores, visions] = protected_tree_relpaths(work_dir);
         Ok(Self {
             malvin_checks: MalvinChecksBackup::backup(work_dir, &mut generate_id)?,
-            gitignore: GitignoreBackup::backup(work_dir, &mut generate_id)?,
-            vision: VisionBackup::backup(work_dir, &mut generate_id)?,
+            gitignore: GitignoreBackup::backup_rels(work_dir, &gitignores, &mut generate_id)?,
+            vision: VisionBackup::backup_rels(work_dir, &visions, &mut generate_id)?,
         })
     }
 
@@ -75,6 +77,23 @@ impl SessionDotfileBackups {
     pub fn restore_excluding_malvin_checks(&self, work_dir: &Path) -> Result<(), String> {
         restore_workspace_session_dotfiles_excluding_malvin_checks(work_dir, self)
     }
+
+    #[allow(clippy::missing_errors_doc)]
+    pub fn restore_malvin_checks(&self, work_dir: &Path) -> Result<(), String> {
+        self.malvin_checks.restore(work_dir)?;
+        crate::remove_legacy_malvin_checks_file(work_dir);
+        Ok(())
+    }
+}
+
+fn protected_tree_relpaths(work_dir: &Path) -> [Vec<PathBuf>; 2] {
+    named_file_walk::collect_named_file_relpaths(
+        work_dir,
+        [
+            GitignoreKind::POLICY.file_name,
+            VisionKind::POLICY.file_name,
+        ],
+    )
 }
 
 #[allow(clippy::missing_errors_doc)]
@@ -83,10 +102,7 @@ pub fn restore_workspace_session_dotfiles(
     bundle: &SessionDotfileBackups,
 ) -> Result<(), String> {
     restore_workspace_session_dotfiles_excluding_malvin_checks(work_dir, bundle)?;
-    bundle
-        .malvin_checks
-        .restore(work_dir)
-        .map(|()| crate::remove_legacy_malvin_checks_file(work_dir))
+    bundle.restore_malvin_checks(work_dir)
 }
 
 #[allow(clippy::missing_errors_doc)]
@@ -94,8 +110,9 @@ pub fn restore_workspace_session_dotfiles_excluding_malvin_checks(
     work_dir: &Path,
     bundle: &SessionDotfileBackups,
 ) -> Result<(), String> {
-    bundle.gitignore.restore(work_dir)?;
-    bundle.vision.restore(work_dir)
+    let [gitignores, visions] = protected_tree_relpaths(work_dir);
+    bundle.gitignore.restore_over(work_dir, &gitignores)?;
+    bundle.vision.restore_over(work_dir, &visions)
 }
 
 #[cfg(test)]

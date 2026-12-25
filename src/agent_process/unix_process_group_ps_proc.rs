@@ -1,4 +1,8 @@
 use std::collections::HashSet;
+use std::io::Read;
+use std::path::Path;
+
+const STAT_PREFIX_BYTES: usize = 256;
 
 pub(crate) struct ProcRow {
     pub pid: u32,
@@ -29,9 +33,15 @@ pub(super) fn list_proc_rows_from_proc() -> Option<Vec<ProcRow>> {
     Some(rows)
 }
 
+fn read_stat_prefix(path: &Path) -> Option<String> {
+    let mut prefix = [0u8; STAT_PREFIX_BYTES];
+    let len = std::fs::File::open(path).ok()?.read(&mut prefix).ok()?;
+    Some(String::from_utf8_lossy(&prefix[..len]).into_owned())
+}
+
 fn proc_row_from_dir_entry(entry: std::fs::DirEntry) -> Option<ProcRow> {
     let pid: u32 = entry.file_name().to_string_lossy().parse().ok()?;
-    let stat = std::fs::read_to_string(entry.path().join("stat")).ok()?;
+    let stat = read_stat_prefix(&entry.path().join("stat"))?;
     let after_comm = stat.rsplit_once(") ")?.1;
     let mut fields = after_comm.split_whitespace();
     let _state = fields.next()?;

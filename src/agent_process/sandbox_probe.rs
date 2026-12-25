@@ -5,6 +5,11 @@ use crate::agent_process::process_group_rss::MemorySample;
 use crate::agent_process::process_group_rss::pids_sandbox_sample;
 #[cfg(unix)]
 use crate::agent_process::sandbox_monitor_pids;
+#[cfg(unix)]
+use crate::agent_process::{
+    unix_process_group_kill_targets::{kill_targets_among, refresh_session_spawn_affiliation_from},
+    unix_process_group_ps::list_proc_rows,
+};
 
 #[must_use]
 pub fn malvin_session_rss_bytes(
@@ -27,8 +32,13 @@ pub(crate) fn sandbox_still_alive(
     agent_pgid: Option<u32>,
     session_baseline: &HashSet<u32>,
 ) -> bool {
-    crate::agent_process::refresh_session_spawn_affiliation(agent_pgid, session_baseline);
-    sandbox_monitor_pids(agent_pgid, session_baseline)
+    let rows = list_proc_rows().unwrap_or_default();
+    refresh_session_spawn_affiliation_from(&rows, agent_pgid, session_baseline);
+    kill_targets_among(&rows, agent_pgid, Some(session_baseline))
         .into_iter()
         .any(crate::agent_process::pid_alive)
 }
+
+#[cfg(all(test, unix))]
+#[path = "sandbox_probe_tests.rs"]
+mod sandbox_probe_tests;

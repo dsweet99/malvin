@@ -72,6 +72,31 @@ pub fn prune_logs_after_run_created(work_dir: &Path, protect_run: &Path) {
     emit_prune_result(prune_logs(work_dir, Some(protect_run)));
 }
 
+#[derive(Debug)]
+pub struct BackgroundPrune(Option<std::thread::JoinHandle<PruneResult>>);
+
+impl BackgroundPrune {
+    pub(crate) fn start(work_dir: &Path, protect_run: &Path) -> Self {
+        let work = work_dir.to_path_buf();
+        let protect = protect_run.to_path_buf();
+        let spawned = std::thread::Builder::new()
+            .name("log-prune".to_string())
+            .spawn(move || prune_logs(&work, Some(&protect)));
+        if spawned.is_err() {
+            prune_logs_after_run_created(work_dir, protect_run);
+        }
+        Self(spawned.ok())
+    }
+}
+
+impl Drop for BackgroundPrune {
+    fn drop(&mut self) {
+        if let Some(Ok(result)) = self.0.take().map(std::thread::JoinHandle::join) {
+            emit_prune_result(result);
+        }
+    }
+}
+
 #[cfg(test)]
 #[path = "log_gc_tests.rs"]
 mod log_gc_tests;

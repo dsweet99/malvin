@@ -14,9 +14,8 @@ pub use create::{
 pub use crate::session_dotfile_backup::{
     GitignoreBackup, MalvinChecksBackup, SessionDotfileBackups, VisionBackup,
     backup_workspace_malvin_checks_if_present, backup_workspace_malvin_checks_if_present_with_id,
-    merge_and_sanitize_for_gate_restore, merge_for_gate_restore,
-    repair_invalid_malvin_home_config_on_disk, restore_workspace_malvin_checks_backup,
-    restore_workspace_session_dotfiles,
+    merge_for_gate_restore, repair_invalid_malvin_home_config_on_disk,
+    restore_workspace_malvin_checks_backup, restore_workspace_session_dotfiles,
 };
 
 pub use layout::AgentDirs;

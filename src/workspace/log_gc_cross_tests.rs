@@ -206,3 +206,25 @@ fn merged_prune_logs_after_run_created_applies_retention_across_hash_buckets() {
     prune_run_dirs_never_deletes_protected_active_run();
     prune_leaves_nonempty_foreign_bucket_with_non_run_content();
 }
+
+#[test]
+fn dropping_background_prune_waits_for_the_deletions() {
+    crate::test_support::test_utils::with_isolated_home(|work| {
+        let config_path = crate::malvin_home_config_path();
+        std::fs::create_dir_all(config_path.parent().expect("parent")).expect("mkdir");
+        std::fs::write(&config_path, AGE_ONLY_TOML).expect("write config");
+        let bucket = malvin_logs_root(work);
+        let old = bucket.join(RUN_OLD_AGE);
+        let active = bucket.join("20200102_000000_active01");
+        for run in [&old, &active] {
+            for i in 0..200 {
+                let dir = run.join(format!("d{i}"));
+                std::fs::create_dir_all(&dir).expect("mkdir");
+                std::fs::write(dir.join("f"), "x").expect("write");
+            }
+        }
+        drop(BackgroundPrune::start(work, &active));
+        assert!(!old.exists(), "the aged run must be gone once dropped");
+        assert!(active.join("d199/f").is_file(), "the active run is kept");
+    });
+}
