@@ -1,4 +1,4 @@
-use super::protocol::{BridgeEvent, BridgeRequest, decode_event, encode_request};
+use super::protocol::{BridgeEvent, BridgeRequest, ToolIo, decode_event, encode_request};
 
 #[test]
 fn encode_create_uses_camel_case_api_key() {
@@ -46,4 +46,24 @@ fn decode_tool_call_with_enriched_summary() {
         }
         other => panic!("unexpected {other:?}"),
     }
+}
+
+#[test]
+fn decode_tool_call_with_and_without_tool_io() {
+    let io_of = |line: &str| match decode_event(line).expect("decode") {
+        BridgeEvent::ToolCall { io, .. } => io,
+        other => panic!("unexpected {other:?}"),
+    };
+    let old_bridge = io_of(r#"{"event":"tool_call","phase":"start","name":"shell"}"#);
+    assert_eq!(old_bridge, ToolIo::default());
+    let io = io_of(
+        r#"{"event":"tool_call","phase":"complete","input":{"a":1},"output":[],"exitCode":3,"backendTruncated":{"result":true}}"#,
+    );
+    assert_eq!(io.input, Some(serde_json::json!({"a": 1})));
+    assert_eq!(io.output, Some(serde_json::json!([])));
+    assert_eq!(io.exit_code, Some(3));
+    assert_eq!(
+        io.backend_truncated,
+        Some(serde_json::json!({"result": true}))
+    );
 }

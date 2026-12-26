@@ -30,6 +30,11 @@ pub fn load_mem_limit_gb() -> u64 {
 }
 
 #[must_use]
+pub fn tool_io_enabled() -> bool {
+    load_malvin_config().tool_io
+}
+
+#[must_use]
 pub fn facts_enabled() -> bool {
     load_malvin_config().experimental.facts
 }

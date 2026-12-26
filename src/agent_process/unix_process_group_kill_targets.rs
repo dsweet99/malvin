@@ -10,9 +10,9 @@ use super::unix_process_group_ps::{
     process_group_member_pids, read_proc_cmdline,
 };
 #[cfg(any(test, debug_assertions))]
-pub(crate) use session_spawn_affiliation::refresh_session_spawn_affiliation;
-#[cfg(any(test, debug_assertions))]
 pub(crate) use session_spawn_affiliation::note_session_affiliated_pid;
+#[cfg(any(test, debug_assertions))]
+pub(crate) use session_spawn_affiliation::refresh_session_spawn_affiliation;
 pub(crate) use session_spawn_affiliation::{
     clear_session_spawn_affiliation, has_noted_session_affiliated_pids, is_session_affiliated_pid,
     refresh_session_spawn_affiliation_from, session_affiliated_or_agent,

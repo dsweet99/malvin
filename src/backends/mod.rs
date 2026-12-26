@@ -45,6 +45,8 @@ pub(super) mod agy_cli_auth;
 pub mod agy_cli_discover;
 #[path = "agy_cli/map_event.rs"]
 pub(super) mod agy_cli_map_event;
+#[path = "agy_cli/map_event_summary.rs"]
+pub(crate) mod agy_cli_map_event_summary;
 #[path = "agy_cli/map_event_usage.rs"]
 pub(super) mod agy_cli_map_event_usage;
 #[path = "agy_cli/models_list.rs"]
@@ -101,6 +103,10 @@ pub(super) mod bridge_sdk_stdout_coalesce_buf_worker;
 pub(super) mod bridge_sdk_stream_log;
 #[path = "bridge_sdk/timing.rs"]
 pub(super) mod bridge_sdk_timing;
+#[path = "bridge_sdk/tool_io.rs"]
+pub(super) mod bridge_sdk_tool_io;
+#[path = "bridge_sdk/tool_io_text.rs"]
+pub(super) mod bridge_sdk_tool_io_text;
 #[path = "bridge_sdk/turn_protocol.rs"]
 pub(super) mod bridge_sdk_turn_protocol;
 #[path = "bridge_sdk/turn_timeout.rs"]
@@ -127,6 +133,8 @@ pub(super) mod codex_sdk_discover;
 pub(super) mod codex_sdk_family_alias;
 #[path = "codex_sdk/map_event.rs"]
 pub(super) mod codex_sdk_map_event;
+#[path = "codex_sdk/map_event_io.rs"]
+pub(super) mod codex_sdk_map_event_io;
 #[path = "codex_sdk/map_event_summary.rs"]
 pub(super) mod codex_sdk_map_event_summary;
 #[path = "codex_sdk/map_event_usage.rs"]

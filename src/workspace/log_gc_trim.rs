@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use crate::malvin_constants::{
     COMMAND_LOG, MAIN_DIR, QUALITY_GATES_LOG, REQUEST_SUMMARY_TXT, RUN_META_DIR, SANDBOX_OOM_JSON,
-    STATUS_SUMMARY_TXT, STDOUT_LOG, TRACE_JSONL,
+    STATUS_SUMMARY_TXT, STDOUT_LOG, TOOL_IO_JSONL, TRACE_JSONL,
 };
 use crate::output::print_log_warning;
 use crate::run_timing::RUN_TIMING_JSON_FILE;
@@ -41,7 +41,7 @@ pub(crate) fn is_run_record(relative: &Path) -> bool {
                 || has_affixes(name, "", ".md")
                 || has_affixes(name, "router_", ".log")
         }
-        Some(MAIN_DIR) => name == STDOUT_LOG || name == TRACE_JSONL,
+        Some(MAIN_DIR) => [STDOUT_LOG, TRACE_JSONL, TOOL_IO_JSONL].contains(&name),
         Some(RUN_META_DIR) => name == "understanding.md" || has_affixes(name, "exp_log_", ".md"),
         _ => false,
     }

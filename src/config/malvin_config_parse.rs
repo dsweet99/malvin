@@ -36,6 +36,7 @@ pub(crate) fn config_from_value(text: &toml::Value) -> MalvinConfig {
         token_cost_rates,
         token_costs_updated,
         logs,
+        tool_io: parse_bool_default_true(text.get("logs"), "tool_io", "[logs].tool_io"),
         agent,
         dm_on_emit: parse_dm_on_emit(text),
         time_since_last_call_seconds: parse_or_warn(
@@ -94,17 +95,19 @@ fn parse_top_level_keys(text: &toml::Value) -> (u64, u32, TerminalTheme, bool) {
             DEFAULT_CONTEXT_SIZE,
         ),
         parse_or_warn(parse_theme(text), "theme", TerminalTheme::Dark),
-        parse_auto_setup_costs(text),
+        parse_bool_default_true(Some(text), "auto_setup_costs", "auto_setup_costs"),
     )
 }
 
-fn parse_auto_setup_costs(value: &toml::Value) -> bool {
-    value.get("auto_setup_costs").is_none_or(|value| {
-        value.as_bool().unwrap_or_else(|| {
-            warn_config_once("could not parse auto_setup_costs: must be a boolean");
-            true
+fn parse_bool_default_true(section: Option<&toml::Value>, key: &str, label: &str) -> bool {
+    section
+        .and_then(|section| section.get(key))
+        .is_none_or(|value| {
+            value.as_bool().unwrap_or_else(|| {
+                warn_config_once(&format!("could not parse {label}: must be a boolean"));
+                true
+            })
         })
-    })
 }
 
 fn parse_config_sections(

@@ -276,6 +276,7 @@ async function handleSend(req) {
       name: "shell",
       summary: "Run long compile",
       toolCallId: toolId,
+      input: { command: "make a-long-compile" },
     });
     for (let i = 0; i < pulses; i++) {
       await sleep(periodMs);
@@ -287,6 +288,8 @@ async function handleSend(req) {
       name: "shell",
       summary: "Run long compile",
       toolCallId: toolId,
+      output: "compiled",
+      exitCode: 0,
     });
     emit({
       event: "run_done",

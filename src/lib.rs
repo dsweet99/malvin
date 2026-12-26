@@ -125,6 +125,7 @@ pub(crate) mod pid_lock;
 pub mod pricing;
 #[cfg(test)]
 pub(crate) mod sdk_bridge_build;
+pub(crate) mod secret_mask;
 pub(crate) mod tag_list;
 pub mod tool_summary;
 pub use agent_process::{AgentError, AgentFault, AgentIoOptions, AuthError, CoderPromptOptions};

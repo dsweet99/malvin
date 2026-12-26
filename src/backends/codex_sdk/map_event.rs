@@ -89,6 +89,7 @@ fn tool_from_item(item: &Value, default_phase: &str) -> Option<BridgeEvent> {
         summary: Some(summary),
         tool_call_id: item.get("id").and_then(Value::as_str).map(str::to_string),
         error: None,
+        io: super::codex_sdk::map_event_io::tool_io(ty, item),
     })
 }
 

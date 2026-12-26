@@ -1,12 +1,13 @@
 use crate::sync_recover::MutexExt;
 use serde_json::{Value, json};
 
-use super::map_event::{TurnEnd, TurnState, map_agy_event, tool_summary};
+use super::map_event::{TurnEnd, TurnState, map_agy_event};
 use super::session::AgySession;
 use super::session_spawn::{agy_args, is_teardown_cancel_line};
 use super::session_turn::{finish_turn, prefer_turn_error, run_done_event, user_message};
 use crate::agent_process::AgentError;
-use crate::backends::cursor_sdk::protocol::{BridgeEvent, RunDoneStatus};
+use crate::backends::agy_cli_map_event_summary::tool_summary;
+use crate::backends::cursor_sdk::protocol::{BridgeEvent, RunDoneStatus, ToolIo};
 use crate::config::model_id::parse_model_id;
 
 const RECORDED_TOOL_TURN: &str = r#"{"event":"init","conversation_id":"c1","init":{"model":"gemini-4-hydrogen-low","cwd":"/tmp/p","tools":["run_command"],"permission_mode":"always-proceed"}}
@@ -548,4 +549,29 @@ async fn step_sum_turn_advances_the_session_total() {
     assert_eq!(counters.tokens_in, Some(180));
     assert_eq!(counters.tokens_out, Some(20));
     let _ = session.shutdown().await;
+}
+
+fn tool_ios(events: &[BridgeEvent]) -> Vec<ToolIo> {
+    events
+        .iter()
+        .filter_map(|ev| match ev {
+            BridgeEvent::ToolCall { io, .. } => Some(io.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn recorded_tool_turn_carries_parameters_and_output() {
+    let ios = tool_ios(&replay(RECORDED_TOOL_TURN, &mut TurnState::default()));
+    let input = Some(json!({"CommandLine": "echo probe-ok"}));
+    assert_eq!(ios.len(), 2);
+    assert_eq!((&ios[0].input, &ios[0].output), (&input, &None));
+    assert_eq!(ios[1].input, input);
+    assert_eq!(
+        ios[1].output,
+        Some(json!(
+            "Command exited with code 0.\n\nCommand output:\nprobe-ok\r\n"
+        ))
+    );
 }

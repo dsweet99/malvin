@@ -7,7 +7,7 @@ export type BridgeEvent =
   | { event: "ok"; agentId?: string }
   | { event: "assistant"; text: string }
   | { event: "thinking"; text: string }
-  | { event: "tool_call"; phase: "start" | "complete" | "error"; name?: string; summary?: string; toolCallId?: string }
+  | { event: "tool_call"; phase: "start" | "complete" | "error"; name?: string; summary?: string; toolCallId?: string; input?: unknown; output?: unknown }
   | { event: "step"; kind?: string }
   | { event: "usage"; usage: Record<string, number> }
   | { event: "run_done"; status: "finished" | "error" | "cancelled"; result?: string; usage?: Record<string, number>; error?: string; durationMs?: number }

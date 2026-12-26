@@ -144,3 +144,17 @@ fn maps_collab_image_gen_and_write_tools() {
         [BridgeEvent::ToolCall { summary, .. }] if summary.as_deref() == Some("Edit a.rs")
     ));
 }
+
+#[test]
+fn completed_command_event_carries_its_output_and_exit_code() {
+    let params = serde_json::json!({"item": {
+        "type": "commandExecution", "id": "c", "command": "false", "cwd": "/w",
+        "status": "failed", "aggregatedOutput": "oops", "exitCode": 1
+    }});
+    let events = super::map_event::map_codex_stream_events("item/completed", &params);
+    let [BridgeEvent::ToolCall { io, .. }] = events.as_slice() else {
+        panic!("unexpected {events:?}");
+    };
+    assert_eq!(io.output, Some(serde_json::json!("oops")));
+    assert_eq!(io.exit_code, Some(1));
+}

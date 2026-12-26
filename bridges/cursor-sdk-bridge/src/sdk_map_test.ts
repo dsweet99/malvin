@@ -71,6 +71,24 @@ describe("sdk_map", () => {
     }
   });
 
+  it("carries full input, result, exit code and the SDK's truncation note", () => {
+    const args = { command: `echo ${"x".repeat(200)}` };
+    const result = { status: "success", value: { exitCode: 0, stdout: "out" } };
+    const ev = bridgeEventFromSdk({
+      type: "tool_call",
+      name: "shell",
+      status: "completed",
+      args,
+      result,
+      truncated: { result: true },
+    });
+    assert.ok(ev?.event === "tool_call");
+    assert.deepEqual(ev.input, args);
+    assert.deepEqual(ev.output, result);
+    assert.equal(ev.exitCode, 0);
+    assert.deepEqual(ev.backendTruncated, { result: true });
+  });
+
   it("enriches read complete with byte size", () => {
     const ev = bridgeEventFromSdk({
       type: "tool_call",

@@ -188,6 +188,10 @@ export function bridgeEventFromSdk(msg) {
             name: msg.name,
             toolCallId: msg.call_id ?? msg.toolCallId,
             summary,
+            input: msg.args,
+            output: msg.result,
+            exitCode: extractExitCode(msg.result),
+            backendTruncated: msg.truncated,
         };
     }
     if (t === "usage" && msg.usage) {

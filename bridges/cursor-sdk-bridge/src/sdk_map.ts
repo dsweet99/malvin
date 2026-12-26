@@ -14,6 +14,7 @@ type SdkMessage = {
   status?: string;
   args?: unknown;
   result?: unknown;
+  truncated?: { args?: boolean; result?: boolean };
   usage?: Record<string, number>;
   message?: { content?: ContentBlock[] };
 };
@@ -219,6 +220,10 @@ export function bridgeEventFromSdk(msg: SdkMessage): BridgeEvent | null {
       name: msg.name,
       toolCallId: msg.call_id ?? msg.toolCallId,
       summary,
+      input: msg.args,
+      output: msg.result,
+      exitCode: extractExitCode(msg.result),
+      backendTruncated: msg.truncated,
     };
   }
   if (t === "usage" && msg.usage) {

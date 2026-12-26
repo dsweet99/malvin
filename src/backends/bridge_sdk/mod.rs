@@ -15,6 +15,8 @@ pub(crate) use super::bridge_sdk_stdio_teardown as stdio_teardown;
 pub(crate) use super::bridge_sdk_stdout_coalesce_buf as stdout_coalesce_buf;
 pub(crate) use super::bridge_sdk_stream_log as stream_log;
 pub(crate) use super::bridge_sdk_timing as timing;
+pub(crate) use super::bridge_sdk_tool_io as tool_io;
+pub(crate) use super::bridge_sdk_tool_io_text as tool_io_text;
 pub(crate) use super::bridge_sdk_turn_protocol as turn_protocol;
 pub(crate) use super::bridge_sdk_turn_timeout as turn_timeout;
 

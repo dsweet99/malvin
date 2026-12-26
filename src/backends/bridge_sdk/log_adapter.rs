@@ -16,6 +16,9 @@ fn notify_herdr_on_sdk_tool_activity(ev: &BridgeEvent) {
 
 pub fn handle_stream_event(session: &StreamLog, ev: &BridgeEvent) {
     notify_herdr_on_sdk_tool_activity(ev);
+    if let Some(tool_io) = &session.tool_io {
+        tool_io.record(ev);
+    }
     match ev {
         BridgeEvent::Assistant { text } => emit_assistant(session, text),
         BridgeEvent::Thinking { text } => emit_thinking(session, text),
@@ -25,6 +28,7 @@ pub fn handle_stream_event(session: &StreamLog, ev: &BridgeEvent) {
             summary,
             tool_call_id,
             error,
+            ..
         } => {
             flush_stdout_coalesce(session);
             emit_tool(

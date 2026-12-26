@@ -35,6 +35,7 @@ fn parse_malvin_config_falls_back_when_values_invalid_or_missing() {
         token_cost_rates: cfg.token_cost_rates.clone(),
         token_costs_updated: cfg.token_costs_updated.clone(),
         logs: cfg.logs,
+        tool_io: cfg.tool_io,
         agent: cfg.agent.clone(),
         dm_on_emit: cfg.dm_on_emit.clone(),
         time_since_last_call_seconds: cfg.time_since_last_call_seconds,
@@ -50,6 +51,20 @@ fn auto_setup_costs_defaults_to_true_and_accepts_false() {
     assert!(super::parse_malvin_config("").auto_setup_costs);
     assert!(!super::parse_malvin_config("auto_setup_costs = false").auto_setup_costs);
     assert!(super::parse_malvin_config("auto_setup_costs = \"no\"").auto_setup_costs);
+}
+
+#[test]
+fn tool_io_is_on_unless_the_logs_section_turns_it_off() {
+    for (text, on) in [
+        ("", true),
+        ("[logs]\nmax_count = 3", true),
+        ("[logs]\ntool_io = true", true),
+        ("[logs]\ntool_io = false", false),
+        ("[logs]\ntool_io = \"no\"", true),
+        ("tool_io = false", true),
+    ] {
+        assert_eq!(super::parse_malvin_config(text).tool_io, on, "{text:?}");
+    }
 }
 
 #[test]

@@ -1,6 +1,7 @@
 pub(crate) use super::codex_sdk_auth as auth;
 pub(crate) use super::codex_sdk_discover as discover;
 pub(crate) use super::codex_sdk_map_event as map_event;
+pub(crate) use super::codex_sdk_map_event_io as map_event_io;
 pub(crate) use super::codex_sdk_map_event_summary as map_event_summary;
 pub(crate) use super::codex_sdk_map_event_usage as map_event_usage;
 pub(crate) use super::codex_sdk_session as session;

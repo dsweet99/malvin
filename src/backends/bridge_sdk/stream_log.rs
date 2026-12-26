@@ -8,6 +8,8 @@ use crate::agent_process::AgentIoOptions;
 
 use super::bridge_sdk::spawn_args::ToolCallStart;
 use super::bridge_sdk::stdout_coalesce_buf::StdoutCoalesceBuf;
+use super::bridge_sdk::tool_io::ToolIoLog;
+use crate::secret_mask::SecretMasker;
 
 pub struct StreamLog {
     pub io: AgentIoOptions,
@@ -16,6 +18,7 @@ pub struct StreamLog {
     pub run_dir: Option<PathBuf>,
     pub gate_iteration: crate::gate_loop_session::GateIterationCell,
     pub trace_path: Option<PathBuf>,
+    pub tool_io: Option<ToolIoLog>,
     pub started_at: Instant,
     pub(crate) stdout_coalesce: StdoutCoalesceBuf,
     pub tool_starts: Mutex<HashMap<String, ToolCallStart>>,
@@ -32,6 +35,7 @@ impl StreamLog {
             run_dir: None,
             gate_iteration: crate::gate_loop_session::GateIterationCell::default(),
             trace_path: None,
+            tool_io: None,
             started_at: Instant::now(),
             stdout_coalesce: StdoutCoalesceBuf::new(io),
             tool_starts: Mutex::new(HashMap::new()),
@@ -50,6 +54,11 @@ impl StreamLog {
                 .as_ref()
                 .map(|dir| dir.join(crate::malvin_constants::TRACE_JSONL))
         });
+        log.tool_io = log
+            .trace_path
+            .as_deref()
+            .filter(|_| crate::config::malvin_config_file::tool_io_enabled())
+            .map(|trace| ToolIoLog::beside_trace(trace, SecretMasker::from_env()));
         log.thinking = args.thinking;
         log
     }

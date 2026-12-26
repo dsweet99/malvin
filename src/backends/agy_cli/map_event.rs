@@ -2,22 +2,10 @@ use std::collections::{HashMap, HashSet};
 
 use serde_json::Value;
 
+use super::agy_cli_map_event_summary::tool_summary;
 use super::agy_cli_map_event_usage::{add_usage, usage_from_agy};
-use crate::backends::cursor_sdk::protocol::BridgeEvent;
-use crate::tool_summary::{TOOL_DISPLAY_MAX_WIDTH, shorten_middle};
+use crate::backends::cursor_sdk::protocol::{BridgeEvent, ToolIo};
 
-const SUMMARY_ARG_KEYS: [&str; 10] = [
-    "CommandLine",
-    "Action",
-    "Path",
-    "AbsolutePath",
-    "TargetFile",
-    "SearchPath",
-    "DirectoryPath",
-    "Query",
-    "Url",
-    "Prompt",
-];
 const STEP_DONE: &str = "DONE";
 const STEP_ERROR: &str = "ERROR";
 const RESULT_SUCCESS: &str = "SUCCESS";
@@ -103,6 +91,7 @@ struct ToolStep {
     index: u64,
     name: Option<String>,
     summary: String,
+    io: ToolIo,
 }
 
 impl ToolStep {
@@ -113,11 +102,17 @@ impl ToolStep {
             .or_else(|| info.and_then(|i| i.get("name")))
             .and_then(Value::as_str)
             .map(str::to_string);
-        let summary = tool_summary(name.as_deref(), info.and_then(|i| i.get("parameters")));
+        let input = info.and_then(|i| i.get("parameters"));
+        let summary = tool_summary(name.as_deref(), input);
         Self {
             index: step.get("step_index").and_then(Value::as_u64).unwrap_or(0),
             name,
             summary,
+            io: ToolIo {
+                input: input.cloned(),
+                output: info.and_then(|i| i.get("output")).cloned(),
+                ..ToolIo::default()
+            },
         }
     }
 
@@ -128,6 +123,7 @@ impl ToolStep {
             summary: Some(self.summary.clone()),
             tool_call_id: Some(format!("agy-step-{}", self.index)),
             error,
+            io: self.io.clone(),
         }
     }
 }
@@ -181,41 +177,6 @@ fn tool_error_text(error: &Value) -> String {
         .get("message")
         .and_then(Value::as_str)
         .map_or_else(|| error.to_string(), str::to_string)
-}
-
-pub(crate) fn tool_summary(name: Option<&str>, params: Option<&Value>) -> String {
-    let label = name
-        .map(str::trim)
-        .filter(|n| !n.is_empty())
-        .unwrap_or("tool");
-    let params = params.and_then(Value::as_object);
-    let arg = SUMMARY_ARG_KEYS
-        .iter()
-        .find_map(|key| {
-            let value = params?
-                .iter()
-                .find_map(|(wire, value)| wire.eq_ignore_ascii_case(key).then_some(value))?;
-            summary_arg_text(value)
-        })
-        .or_else(|| params.and_then(fallback_summary_arg));
-    arg.map_or_else(
-        || label.to_string(),
-        |arg| format!("{label} {}", shorten_middle(&arg, TOOL_DISPLAY_MAX_WIDTH)),
-    )
-}
-
-fn summary_arg_text(value: &Value) -> Option<String> {
-    value
-        .as_str()
-        .map(|text| text.split_whitespace().collect::<Vec<_>>().join(" "))
-        .filter(|text| !text.is_empty())
-}
-
-fn fallback_summary_arg(params: &serde_json::Map<String, Value>) -> Option<String> {
-    (!params.is_empty())
-        .then(|| serde_json::to_string(&Value::Object(params.clone())).ok())
-        .flatten()
-        .filter(|text| !text.is_empty())
 }
 
 fn turn_end(result: &Value, state: &TurnState) -> TurnEnd {

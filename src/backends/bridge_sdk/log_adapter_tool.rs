@@ -7,6 +7,7 @@ use crate::tool_summary::{humanize_duration, tool_summary_stdout_display};
 
 use super::bridge_sdk::spawn_args::ToolCallStart;
 use super::bridge_sdk::stream_log::StreamLog;
+use super::bridge_sdk::tool_io::canonical_tool_phase;
 
 pub(crate) fn append_trace_line(session: &StreamLog, line: &str) {
     let Some(path) = session.trace_path.as_ref() else {
@@ -45,10 +46,7 @@ pub(crate) fn emit_tool(session: &StreamLog, fields: ToolCallFields<'_>) {
     }
     append_trace_line(session, &payload.to_string());
     let subject = summary.or(name).unwrap_or("tool");
-    let phase = match phase {
-        "end" | "done" => "complete",
-        other => other,
-    };
+    let phase = canonical_tool_phase(phase);
     match phase {
         "start" => note_tool_start(session, tool_call_id, subject),
         "complete" | "error" => finish_tool_call(

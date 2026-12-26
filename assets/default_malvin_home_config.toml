@@ -64,3 +64,6 @@ max_age_days = 90
 # Trim runs older than this many days: keep malvin's own records and text files of at most 64 KiB,
 # and permanently delete all other files. 0 = never trim.
 trim_age_days = 7
+# Record the full input and the output (at most 8 KiB) of each tool call in tool_io.jsonl, beside
+# trace.jsonl. Values of secret-named environment variables are masked. false = do not record.
+tool_io = true

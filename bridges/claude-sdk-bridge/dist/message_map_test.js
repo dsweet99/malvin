@@ -18,8 +18,8 @@ test("maps tool results to terminal lifecycle events", () => {
         },
         parent_tool_use_id: null,
     });
-    assert.deepEqual(complete, [{ event: "tool_call", phase: "complete", toolCallId: "tool-1" }]);
-    assert.deepEqual(error, [{ event: "tool_call", phase: "error", toolCallId: "tool-2" }]);
+    assert.deepEqual(complete, [{ event: "tool_call", phase: "complete", toolCallId: "tool-1", output: "done" }]);
+    assert.deepEqual(error, [{ event: "tool_call", phase: "error", toolCallId: "tool-2", output: "failed" }]);
 });
 test("tool_use start and result carry name and summary", () => {
     const start = mapMessage({
@@ -31,7 +31,7 @@ test("tool_use start and result carry name and summary", () => {
         parent_tool_use_id: null,
     });
     assert.deepEqual(start, [
-        { event: "tool_call", phase: "start", name: "Bash", toolCallId: "t-9", summary: "Run ls -l" },
+        { event: "tool_call", phase: "start", name: "Bash", toolCallId: "t-9", summary: "Run ls -l", input: { command: "ls  -l" } },
     ]);
     const done = mapMessage({
         type: "user",
@@ -39,7 +39,7 @@ test("tool_use start and result carry name and summary", () => {
         parent_tool_use_id: null,
     });
     assert.deepEqual(done, [
-        { event: "tool_call", phase: "complete", toolCallId: "t-9", name: "Bash", summary: "Run ls -l" },
+        { event: "tool_call", phase: "complete", toolCallId: "t-9", output: "x", name: "Bash", summary: "Run ls -l" },
     ]);
 });
 test("each API call emits the turn's usage so far, and the result usage replaces it", () => {

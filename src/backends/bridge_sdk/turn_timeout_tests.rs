@@ -4,7 +4,7 @@ use tokio::process::{Child, ChildStdin, ChildStdout};
 
 use super::{BridgeSession, ChildProcessSession, StdioChild, StreamLog, TurnWait};
 use crate::agent_process::AgentIoOptions;
-use crate::backends::cursor_sdk::protocol::BridgeEvent;
+use crate::backends::cursor_sdk::protocol::{BridgeEvent, ToolIo};
 
 pub(crate) fn teeing_log() -> StreamLog {
     StreamLog::new(AgentIoOptions::Tee {
@@ -19,6 +19,7 @@ pub(crate) fn tool_start() -> BridgeEvent {
         summary: Some("Run sleep 1".into()),
         tool_call_id: Some("t1".into()),
         error: None,
+        io: ToolIo::default(),
     }
 }
 

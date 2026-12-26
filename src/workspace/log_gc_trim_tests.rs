@@ -88,6 +88,7 @@ fn records_survive_at_any_size() {
         "sandbox_oom.json",
         "main/stdout.log",
         "main/trace.jsonl",
+        "main/tool_io.jsonl",
         "_run/exp_log_20200101_000000_oldrun01_g1.md",
         "_run/understanding.md",
     ];

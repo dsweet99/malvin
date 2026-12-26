@@ -56,6 +56,10 @@ export type BridgeEvent =
       name?: string;
       summary?: string;
       toolCallId?: string;
+      input?: unknown;
+      output?: unknown;
+      exitCode?: number;
+      backendTruncated?: { args?: boolean; result?: boolean };
     }
   | { event: "step"; kind?: string }
   | { event: "usage"; usage: Record<string, number> }

@@ -38,6 +38,7 @@ pub struct MalvinConfig {
     pub token_cost_rates: BTreeMap<String, TokenCostRates>,
     pub token_costs_updated: BTreeMap<String, chrono::NaiveDate>,
     pub logs: LogsGcConfig,
+    pub tool_io: bool,
     pub agent: AgentConfig,
     pub dm_on_emit: Option<String>,
     pub time_since_last_call_seconds: u64,

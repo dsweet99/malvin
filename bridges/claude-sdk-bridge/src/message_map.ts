@@ -40,7 +40,7 @@ function mapAssistant(message: SDKMessage, events: BridgeEvent[]): void {
     if (block.type === "tool_use") {
       const summary = toolSummary(block.name, block.input);
       pendingTools.set(block.id, { name: block.name, summary });
-      events.push({ event: "tool_call", phase: "start", name: block.name, toolCallId: block.id, summary });
+      events.push({ event: "tool_call", phase: "start", name: block.name, toolCallId: block.id, summary, input: block.input });
     }
   }
 }
@@ -71,6 +71,7 @@ function mapToolResults(message: SDKMessage, events: BridgeEvent[]): void {
       event: "tool_call",
       phase: block.is_error ? "error" : "complete",
       toolCallId: block.tool_use_id,
+      output: block.content,
       ...(known ? { name: known.name, summary: known.summary } : {}),
     });
   }

@@ -1,7 +1,7 @@
 use serde_json::Value;
 
 use crate::agent_process::AgentError;
-use crate::backends::cursor_sdk::protocol::BridgeEvent;
+use crate::backends::cursor_sdk::protocol::{BridgeEvent, ToolIo};
 
 pub(super) use super::pi_backend::extension_ui::auto_reply_extension_ui;
 
@@ -178,5 +178,10 @@ fn tool_call(value: &Value, phase: &str) -> BridgeEvent {
         summary,
         tool_call_id,
         error: None,
+        io: ToolIo {
+            input: args.cloned(),
+            output: value.get("result").cloned(),
+            ..ToolIo::default()
+        },
     }
 }

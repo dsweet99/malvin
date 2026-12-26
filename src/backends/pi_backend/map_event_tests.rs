@@ -140,3 +140,33 @@ fn agent_end_with_provider_error_records_turn_error() {
     let err = state.end_error.expect("provider error captured");
     assert_eq!(err.message, "pi turn failed: no credits");
 }
+
+#[test]
+fn tool_events_carry_args_and_only_the_final_result() {
+    let mut state = TurnState::default();
+    let args = serde_json::json!({"command": "ls"});
+    let result = serde_json::json!({"content": [{"type": "text", "text": "a"}], "details": {}});
+    let mut io_of = |event: serde_json::Value| match map_npm_pi_event(&event, &mut state).remove(0)
+    {
+        BridgeEvent::ToolCall { io, .. } => (io.input, io.output),
+        other => panic!("unexpected {other:?}"),
+    };
+    assert_eq!(
+        io_of(
+            serde_json::json!({"type": "tool_execution_start", "toolCallId": "t", "toolName": "bash", "args": args})
+        ),
+        (Some(args.clone()), None)
+    );
+    assert_eq!(
+        io_of(
+            serde_json::json!({"type": "tool_execution_update", "toolCallId": "t", "toolName": "bash", "args": args, "partialResult": result})
+        ),
+        (Some(args), None)
+    );
+    assert_eq!(
+        io_of(
+            serde_json::json!({"type": "tool_execution_end", "toolCallId": "t", "toolName": "bash", "result": result, "isError": false})
+        ),
+        (None, Some(result))
+    );
+}

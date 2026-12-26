@@ -102,6 +102,7 @@ async fn long_tool_turn_runs_past_two_idle_windows() {
         "expected wall time past 2×150ms, got {elapsed:?}"
     );
     assert_long_tool_turn_done(&client, tmp.path());
+    assert_tool_io_recorded(tmp.path());
     client.end_coder_session().await.expect("end");
 }
 
@@ -158,4 +159,17 @@ async fn run_progress_prompt(
         )
         .await
         .expect("progress pulses must keep drain alive");
+}
+
+fn assert_tool_io_recorded(run_dir: &std::path::Path) {
+    let text = std::fs::read_to_string(run_dir.join("tool_io.jsonl")).expect("tool_io.jsonl");
+    let records: Vec<serde_json::Value> = text
+        .lines()
+        .map(|line| serde_json::from_str(line).expect("json line"))
+        .collect();
+    assert_eq!(records.len(), 2, "{text}");
+    assert_eq!(records[0]["input"]["command"], "make a-long-compile");
+    assert_eq!(records[1]["output"], "compiled");
+    assert_eq!(records[1]["exitCode"], 0);
+    assert_eq!(records[1]["toolCallId"], "mock-long-shell");
 }
