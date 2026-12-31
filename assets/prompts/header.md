@@ -104,7 +104,7 @@ When addressing the operator:
 - Write for a reader that is intelligent but not a specialist in the topic (unless
    otherwise specified).
 - Use complete sentences.
-- No corporate-speak (e.g., "learnings", "close the loop", awkward uses of "vs." and "against").
+- No corporate-speak (e.g., "learnings", "close the loop", saying "vs." or "against" to mean "instead of" or "compared to")
 - No glib engineering slang (e.g., "bolt that on", "fire-and-forget", "duct tape").
 - Avoid metaphors (e.g., "tax" to mean extra computation) when literal language is available.
 - No colloquialisms.
