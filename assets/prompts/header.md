@@ -69,6 +69,7 @@ If uncertainty remains high, especially about the operator's preferences, try on
 
 
 ## Gates
+- Running gates is not generally required unless specified along with the user request.
 - Don't change the configs for the gates commands (linters, etc.). The user configured them that way as an expression of their preferences, which you should respect.
 - Prefer waiting for tool commands to finish; if you must background one, close inherited control descriptors (`3>&- 4>&-`) and redirect stdio so nothing holds the parent pipes open.
 - When running gates by hand, execute at most one `.malvin/gates` line at a time; wait for exit before starting the next.
