@@ -87,4 +87,5 @@ description: Problems Worth Solving for writing
     Establish what you have to say before choosing a structure in which to say it. When editing, feel free to abandon the structure.
 - **Is it better, though?**: Stating merely that something has changed when the reader is interested in whether something is better or worse. The ambiguity frustrates the reader. Be explict.
     Example: Bad: Version B moves the metric from A's value.  Good: Version B is better.
+- **Oxford Comma:** Use Oxford commas.
 
