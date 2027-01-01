@@ -13,8 +13,6 @@ description: Problems Worth Solving for writing
     Example: "The test failed because of a problem with the environment." would be better as "The test failed because MALVIN_CODEX was not set."
 - **Negative parallelisms**: Contrast framing ("It's not X, it's Y") corrects a claim nobody made, which adds false drama. It's better to just state Y then discuss it.
     Example: "The optimization didn't improve because of good luck. It improved because we used RAASP sampling." would be better as "The optimization improved because we used RAASP sampling."
-- **Reflexive rule of three**: The rule of three is a good one, but don't use it if there aren't really three things to communicate.
-    Example: "The new runner is faster, safer, and more reliable" Better: "The new runner finishes in 40 seconds instead of 90."
 - **Inflated style vocabulary**: These are fancy verbs and adjectives that add tone but no content. (The word "delves" comes up a lot.)
     Example: "This study delves into the intricate interplay between caching and latency, underscoring its crucial role." Better: "This study measures how caching changes latency."
 - **List of sentences**: Each sentence in a paragraph is individually clear and relevant but lacks a logical connection to the next. (This often happens during editing, when sentences are polished independently, destroying the paragraph’s natural progression of ideas. ) Transition words won't fix the underlying problem. Try given-new information flow, thematic progression, entity continuation, or rhetorical relation.
@@ -36,7 +34,6 @@ description: Problems Worth Solving for writing
     Example: Bad: "I created path/to/file.py, then wrote tests/test_file.py, then fixed a bug in path/to/file.py, then ran file.py and it reported 'mean = 7.2'.    Good: "The mean is 7.2."
 - **Roads not taken**: You mention the parts you've removed and the uncorrected versions of corrections.
     Example: The user says, "Write about apples, not bananas."   Bad: You write, "This paper is about apples. All discussion of bananas has been removed."  Good: "This paper is about apples."
-- **When in Rome**: Use the same names, terms, notations, etc. as are use by the context most familiar to the reader.
 - **Orphan acronyms**: You define a parenthetical acronym at first mention and never use it again. Define an acronym only if you reuse it later; otherwise write the full phrase and omit the abbreviation.
     Example: Bad: "We used atomic force microscopy (AFM) to image the sample." (when AFM never appears again).  Good: "We used atomic force microscopy to image the sample."
 - **Unanchored time**: You use relative time words ("to date", "yet", "now", "recently") for claims from an older source, silently extending that snapshot to the present. Anchor time-sensitive claims to the source's reporting date.
@@ -47,7 +44,6 @@ description: Problems Worth Solving for writing
     Example: Bad: Table 2 reports "runs" while Section 4 reports "reactions".  Good: Table 2 and Section 4 both report "reactions".
 - **Scope bleed**: You merge multiple accurate sources into one sentence so that a method or qualifier from one source attaches to items it does not cover. Keep each claim scoped to the sources that support it.
     Example: Bad: "Gradient boosting enabled Models A, B, and C." (when only Model A used gradient boosting).  Good: "Model A used gradient boosting; Models B and C used random forests."
-- **Speak the Language**: Consult comparable writing (publicly available and/or local) from the same genre, field, time, social group, etc. to understand the appropriate lexicon. Use it.
 - **Just-so story**: You observe an effect, invent a plausible mechanism that would produce it, then present that mechanism as an explanation. Distinguish between mechanisms you've established and mechanisms you've hypothesized. [kpop is your friend here, too.]
     Example: Bad: "RAASP improved performance because it reduced the number of irrelevant dimensions perturbed." Good: "RAASP improved performance. We suspect that it did so by reducing the number of irrelevant dimensions perturbed."
     Test: What else would the proposed mechanism predict? Have you checked?
